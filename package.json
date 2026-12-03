@@ -8,7 +8,9 @@
     "start": "node tools/serve.mjs",
     "build": "node tools/build-bundle.mjs",
     "check": "node tools/qa/static-check.mjs .",
-    "test": "node tools/qa/run-all.mjs"
+    "test": "node tools/qa/run-all.mjs",
+    "qa:solve": "node tools/qa/solvability.mjs",
+    "qa:fuzz": "node tools/qa/fuzz.mjs"
   },
   "license": "MIT"
 }

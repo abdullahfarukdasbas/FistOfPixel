@@ -56,10 +56,12 @@ The in-game **KONTROLLER** screen lists every move.
 npm run build    # js/ modules -> js/bundle.js (needed for file:// play; commit it)
 npm run check    # static check: syntax, import paths, stray console.log
 npm test         # all QA suites (headless, Node, fake DOM / WebAudio)
+npm run qa:solve # solvability bot: plays every arena of every level, reports softlocks (~10 min)
+npm run qa:fuzz  # seeded random-input stress test (~4 min)
 ```
 
 - The game is plain ES modules under `js/`; `index.html` loads them directly over HTTP and uses `js/bundle.js` on `file://`. After changing anything in `js/`, run `npm run build`.
-- `tools/qa/` holds a Node test harness and 25 test suites, plus `fuzz.mjs`, a seeded random-input stress test that plays every level and flags crashes, NaNs, stuck arenas and entities inside walls.
+- `tools/qa/` holds a Node test harness and 25 test suites, plus two slower tools: `fuzz.mjs`, a seeded random-input stress test that flags crashes, NaNs and entities inside walls, and `solvability.mjs`, a bot that fights through every arena of all 18 levels and reports softlocks (an enemy stuck outside the arena, unreachable, or never spawning). It was validated by re-introducing a real bug: the bot catches it.
 - `PROGRESS.md` is the long development log (Turkish): design decisions, mechanics, and what was verified by eye vs. by test. `BOLUM_TASARIM_PLANI.md` is the level design plan.
 
 ## License
