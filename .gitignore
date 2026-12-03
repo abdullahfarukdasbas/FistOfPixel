@@ -1,0 +1,9 @@
+# Yerel yedekler, gece görev kayıtları ve araç ayarları
+_backups/
+LIMIT_KAYDI.md
+SABAH_RAPORU.md
+.claude/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

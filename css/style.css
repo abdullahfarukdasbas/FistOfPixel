@@ -1,0 +1,70 @@
+/* FIST OF PIXEL — sahne ve pixel-perfect sunum */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0a12;
+  color: #e8e6f0;
+  font-family: monospace;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at center, #16131f 0%, #0b0a12 70%);
+}
+
+#game {
+  display: block;
+  /* Renderer.js genişlik/yüksekliği tam sayı katıyla ayarlar */
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+  box-shadow: 0 0 0 2px #000, 0 0 40px rgba(0, 0, 0, 0.8);
+  background: #000;
+}
+
+/* Hafif CRT scanline katmanı — canvas'ın tam üzerine oturur */
+#crt {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.18;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.55) 0px,
+    rgba(0, 0, 0, 0.55) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: multiply;
+}
+
+#crt.off {
+  display: none;
+}
+
+noscript {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}

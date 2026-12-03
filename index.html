@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>FIST OF PIXEL</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="384" height="216" tabindex="0" aria-label="FIST OF PIXEL oyun alanı"></canvas>
+    <div id="crt" aria-hidden="true"></div>
+  </div>
+  <noscript>FIST OF PIXEL için JavaScript gereklidir.</noscript>
+  <script>
+    // Çift tıklayıp file:// ile açılınca tarayıcılar ES modüllerini engeller:
+    // o durumda tek dosyalık derlenmiş sürüm (js/bundle.js) yüklenir.
+    // Sunucu (http://) üzerinden açılınca kaynak modüller doğrudan kullanılır.
+    (function () {
+      var s = document.createElement('script');
+      if (location.protocol === 'file:') {
+        s.src = 'js/bundle.js';
+      } else {
+        s.type = 'module';
+        s.src = 'js/main.js';
+      }
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

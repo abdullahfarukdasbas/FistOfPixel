@@ -1,0 +1,80 @@
+# FIST OF PIXEL
+
+A pixel-art side-scrolling beat 'em up that runs in your browser. Vanilla JavaScript + `<canvas>`: no framework, no dependencies, no assets to download. Every sprite, tile and sound is generated in code.
+
+**[▶ Play it in your browser](#)** <!-- GitHub Pages linkini buraya koy: https://KULLANICI.github.io/REPO/ -->
+
+![Neon rooftops](docs/img/02-neoncity.png)
+
+| | | |
+|---|---|---|
+| ![Sky tower](docs/img/03-skytower.png) | ![Desert ruins](docs/img/04-desert.png) | ![Village](docs/img/01-village.png) |
+
+> The game's UI and story are in **Turkish** (without special characters, in a pixel font). An English translation is on the wishlist. See [Türkçe](#türkçe) below.
+
+## Features
+
+- **16-level campaign in two acts**, from a village raid to the Omega Reactor, plus two secret bonus levels and a **Nightmare** replay with tougher rules.
+- **3 playable characters** (Rook, Kira, Titan) with their own skill trees, ultimate attacks and costumes.
+- **Bosses**: three-phase Cyber Emperor, Shadow Assassin, mini-bosses, and the three-phase final boss Omega Core.
+- **Combat**: punch combos, launchers, dive kicks, air dashes, thrown weapons (knife, shuriken, pistol, plasma cannon), rage meter ultimates.
+- **Modes**: campaign, endless **Survival**, **Boss Rush**, four difficulty levels, per-level challenges.
+- **Level mechanics**: conveyor belts, wind, lasers, quicksand, rising lava, low gravity, collapsing temples, chases, switches and gates, hidden crystals, shops.
+- Gamepad support, CRT scanline filter (F4), save system, procedural chiptune music.
+
+## Play
+
+Online: open the Pages link above.
+
+Locally (needs [Node.js](https://nodejs.org) 20+, nothing to install):
+
+```bash
+npm start        # http://localhost:8123
+```
+
+Or just double-click `index.html`; it falls back to the single-file `js/bundle.js`. Any static file server works too (`python -m http.server 8123`).
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | A / D or arrows | Left stick / D-pad |
+| Jump (press again: double jump) | Space (alt: Z) | A |
+| Punch combo | J (alt: X) | X |
+| Throw weapon / switch weapon | K (alt: C) / L (alt: V) | B / Y |
+| Dash / charge punch | Shift | LB |
+| Ultimate (full rage bar) | E / I | RB |
+| Shop / door | W / Up | Up |
+| Pause | Esc / P | Start |
+| Sound, CRT filter, debug | M, F4, F3 | |
+
+The in-game **KONTROLLER** screen lists every move.
+
+## Development
+
+```bash
+npm run build    # js/ modules -> js/bundle.js (needed for file:// play; commit it)
+npm run check    # static check: syntax, import paths, stray console.log
+npm test         # all QA suites (headless, Node, fake DOM / WebAudio)
+```
+
+- The game is plain ES modules under `js/`; `index.html` loads them directly over HTTP and uses `js/bundle.js` on `file://`. After changing anything in `js/`, run `npm run build`.
+- `tools/qa/` holds a Node test harness and 25 test suites, plus `fuzz.mjs`, a seeded random-input stress test that plays every level and flags crashes, NaNs, stuck arenas and entities inside walls.
+- `PROGRESS.md` is the long development log (Turkish): design decisions, mechanics, and what was verified by eye vs. by test. `BOLUM_TASARIM_PLANI.md` is the level design plan.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+## Türkçe
+
+**FIST OF PIXEL**, tarayıcıda çalışan piksel sanatı bir yan kaydırmalı dövüş oyunu. Saf JavaScript + canvas; kütüphane yok, indirilecek görsel/ses dosyası yok. Tüm sprite, zemin ve sesler kodla üretiliyor.
+
+- **16 bölümlük 2 kısımlı kampanya**, 2 gizli bonus bölüm ve daha zor kurallı **Kâbus** kampanyası.
+- **3 karakter** (Rook, Kira, Titan): yetenek ağacı, ULTI ve kostümler.
+- **Bosslar:** 3 fazlı Siber İmparator, Gölge Suikastçı, mini bosslar, 3 fazlı final boss Omega Çekirdek.
+- **Modlar:** kampanya, sonsuz **Hayatta Kalma**, **Boss Rush**, 4 zorluk, bölüm meydan okumaları.
+
+Yerelde çalıştırma: `npm start` (Node.js gerekir) ya da `index.html`'e çift tıkla. Kodda `js/` altını değiştirince `npm run build` ile `bundle.js`'i yenile. Ayrıntılı geliştirme günlüğü: [PROGRESS.md](PROGRESS.md).

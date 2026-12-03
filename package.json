@@ -1,0 +1,14 @@
+{
+  "name": "fist-of-pixel",
+  "version": "1.0.0",
+  "description": "Pixel-art side-scrolling beat 'em up in vanilla JavaScript and canvas. No dependencies, no build step needed to play.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build-bundle.mjs",
+    "check": "node tools/qa/static-check.mjs .",
+    "test": "node tools/qa/run-all.mjs"
+  },
+  "license": "MIT"
+}
