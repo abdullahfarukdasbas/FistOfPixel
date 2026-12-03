@@ -22,9 +22,15 @@ class ActionState {
 }
 
 export class Input {
-  /** @param {HTMLElement} target  odak/blur takibi için eleman */
-  constructor(target = window) {
+  /**
+   * @param {HTMLElement} target  odak/blur takibi için eleman
+   * @param {{keyboard?:boolean, pad?:boolean}} [opt]  Kapışma modunda girdi kaynakları ayrılır:
+   *   oyuncu 1 = yalnız klavye, oyuncu 2 = yalnız gamepad. Varsayılan ikisi de açık.
+   */
+  constructor(target = window, opt = {}) {
     this.target = target;
+    this.allowKeyboard = opt.keyboard !== false;
+    this.allowPad = opt.pad !== false;
     /** @type {Record<string, ActionState>} */
     this.actions = {};
     for (const a of ACTIONS) this.actions[a] = new ActionState();
@@ -160,6 +166,7 @@ export class Input {
   // ---------------- Olay işleyicileri ----------------
 
   _onKeyDown(e) {
+    if (!this.allowKeyboard) return;
     const actions = this._codeMap.get(e.code);
     if (!actions) return;
     // Tarayıcı kaydırma/sekme davranışlarını engelle (F3/F4 dahil)
@@ -175,6 +182,7 @@ export class Input {
   }
 
   _onKeyUp(e) {
+    if (!this.allowKeyboard) return;
     const actions = this._codeMap.get(e.code);
     if (!actions) return;
     e.preventDefault();
@@ -202,6 +210,7 @@ export class Input {
   }
 
   _pollGamepad() {
+    if (!this.allowPad) return;
     if (!navigator.getGamepads) return;
     const pads = navigator.getGamepads();
     if (!pads) return;

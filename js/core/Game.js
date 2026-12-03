@@ -106,6 +106,12 @@ export class Game {
     this.scenes.fadeTo('survival', { character });
   }
 
+  /** Kapışma (2 kişilik VS) modunu başlatır: karakter seçimi sahnenin içinde yapılır. */
+  startVersus(params = {}) {
+    this.nightmareRun = false;
+    this.scenes.fadeTo('versus', params);
+  }
+
   /** Boss Rush Modunu başlatır (Paket E). */
   startBossRush(charId = null) {
     const character = charId || this.save.selectedCharacter;

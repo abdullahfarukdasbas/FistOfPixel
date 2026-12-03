@@ -228,11 +228,12 @@ hk.sm.change('aim');
 await run(8);
 assert(hk.telegraph > 0, 'hooker: windup shows a telegraph before throwing');
 let sawHook = false;
-for (let i = 0; i < 90 && !sawHook; i++) { await run(1); if (hk.hook) sawHook = true; }
+for (let i = 0; i < 90 && !sawHook; i++) { p.invuln = 0; await run(1); if (hk.hook) sawHook = true; }
 assert(sawHook, 'hooker: throws a chain hook after the windup');
 let hooked = false;
 let faceOk = false;
 for (let i = 0; i < 60; i++) {
+  if (!hooked) p.invuln = 0;   // kanca isabet edene kadar dokunulmazlık hasarı yutmasın
   await run(1);
   if (p.sm.is('hooked')) { hooked = true; if (p.facing === 1) faceOk = true; }
 }

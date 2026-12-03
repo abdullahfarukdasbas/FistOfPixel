@@ -229,7 +229,7 @@ const STATES = {
       p.ghostTimer = 0;
       // Keskin Atılma (Kira yeteneği): atılma yolundaki düşmanlara hasar
       if (p.hasSkill('dashStrike')) {
-        p.attack = new AttackInstance(p, ATTACKS.dashstrike, 'player');
+        p.attack = new AttackInstance(p, ATTACKS.dashstrike, p.team);
         p.attack.damageMult = p.damageMult;
         p.attack.knockMult = p.knockMult;
         p.attack.box = boxToWorld(p, ATTACKS.dashstrike.box);
@@ -281,7 +281,7 @@ const STATES = {
       // Elde yakın dövüş silahı varsa hafif zincirin ilk iki vuruşu (jab / cross) silahla yapılır
       if (p.melee && (def.name === 'jab' || def.name === 'cross')) def = meleeDef(p.melee.id, def.name);
       if (p.dir !== 0) p.facing = p.dir;
-      p.attack = new AttackInstance(p, def, 'player');
+      p.attack = new AttackInstance(p, def, p.team);
       p.attack.damageMult = p.damageMult;
       p.attack.knockMult = p.knockMult;
       if (def.weapon) p.attack.onHit = (tgt, hit) => p.onMeleeHit(tgt, hit);
@@ -299,7 +299,7 @@ const STATES = {
       // Dev Çekiç (Titan kombo finali): yere vurduğu anda iki yana şok dalgası
       if (def === ATTACKS.finisher_titan && !a.waveDone && t >= def.active[0]) {
         a.waveDone = true;
-        const wave = new AttackInstance(p, ATTACKS.hammerwave, 'player');
+        const wave = new AttackInstance(p, ATTACKS.hammerwave, p.team);
         wave.damageMult = p.damageMult;
         wave.knockMult = p.knockMult;
         wave.box = boxToWorld(p, ATTACKS.hammerwave.box, true);
@@ -335,7 +335,7 @@ const STATES = {
     enter(p) {
       const def = ATTACKS.flykick;
       p.airAttackUsed = true;
-      p.attack = new AttackInstance(p, def, 'player');
+      p.attack = new AttackInstance(p, def, p.team);
       p.attack.damageMult = p.damageMult;
       p.attack.knockMult = p.knockMult;
       p.attack.onHit = () => p.onAirAttackHit();
@@ -390,7 +390,7 @@ const STATES = {
       p.vx = 0;
       const slamW = p.charDef.slamWidth || ATTACKS.slam.box.w;
       const slamBox = { fx: -slamW / 2, fy: ATTACKS.slam.box.fy, w: slamW, h: p.characterId === 'titan' ? 22 : ATTACKS.slam.box.h };
-      const shock = new AttackInstance(p, ATTACKS.slam, 'player');
+      const shock = new AttackInstance(p, ATTACKS.slam, p.team);
       shock.damageMult = p.damageMult;
       shock.knockMult = p.knockMult;
       shock.box = boxToWorld(p, slamBox, true);
@@ -420,7 +420,7 @@ const STATES = {
       const spec = w.projectile;
       const x = p.cx + p.facing * 9;
       const y = p.y + 10;
-      p.world.projectiles.spawn(spec, x, y, p.facing, 'player', p);
+      p.world.projectiles.spawn(spec, x, y, p.facing, p.team, p);
       if (w.recoil) p.vx -= p.facing * w.recoil;
       bus.emit('player:shoot', { weapon: w.id, x, y, facing: p.facing });
     },
@@ -445,7 +445,7 @@ const STATES = {
     enter(p) {
       const def = ATTACKS.dashpunch;
       if (p.dir !== 0) p.facing = p.dir;
-      p.attack = new AttackInstance(p, def, 'player');
+      p.attack = new AttackInstance(p, def, p.team);
       p.attack.damageMult = p.damageMult;
       p.attack.knockMult = p.knockMult;
       p.dashCd = SK.DASH_PUNCH_CD;
@@ -734,7 +734,7 @@ export class Player extends Entity {
 
   /** ULTI vuruşu: dünya kutusuna tek adımlık saldırı kaynağı ekler. */
   ultiHit(def, box) {
-    const src = new AttackInstance(this, def, 'player');
+    const src = new AttackInstance(this, def, this.team);
     src.damageMult = this.damageMult * (this.hasSkill('rageMaster') ? SK.RAGE_MASTER_DMG : 1);
     src.knockMult = this.knockMult;
     src.box = box;

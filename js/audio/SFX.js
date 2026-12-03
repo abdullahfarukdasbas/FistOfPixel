@@ -273,7 +273,7 @@ export class SFX {
   s_hit(e) {
     if (!this._gate('hit')) return;
     const tgt = e.target;
-    if (tgt && tgt.team === 'player') return; // oyuncu hasarı player:hurt'te
+    if (tgt && (tgt.team === 'player' || tgt.team === 'player2')) return; // oyuncu hasarı player:hurt'te
     if (tgt && tgt.team === 'prop') return;   // sandık sesleri ayrı
     if (e.def && e.def.weapon) return this.s_meleeHit(e.def.weapon, e);
     const heavy = !!e.heavy || !!e.finisher || !!e.launcher;

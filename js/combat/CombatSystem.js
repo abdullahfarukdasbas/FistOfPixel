@@ -98,7 +98,7 @@ export class CombatSystem {
     let crit = false;
     // Kritik şans: oyuncunun "Kritik Vurus Sansi" yükseltmesi dahil (Player.critChance)
     const critChance = owner && Number.isFinite(owner.critChance) ? owner.critChance : C.CRIT_CHANCE;
-    if (src.team === 'player' && !src.isProjectile && tgt.team !== 'prop' && (def.forceCrit || rng.chance(critChance))) {
+    if ((src.team === 'player' || src.team === 'player2') && !src.isProjectile && tgt.team !== 'prop' && (def.forceCrit || rng.chance(critChance))) {
       crit = true;
       mult *= C.CRIT_MULT;
     }

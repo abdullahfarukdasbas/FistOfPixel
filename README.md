@@ -18,7 +18,7 @@ A pixel-art side-scrolling beat 'em up that runs in your browser. Vanilla JavaSc
 - **3 playable characters** (Rook, Kira, Titan) with their own skill trees, ultimate attacks and costumes.
 - **Bosses**: three-phase Cyber Emperor, Shadow Assassin, mini-bosses, and the three-phase final boss Omega Core.
 - **Combat**: punch combos, launchers, dive kicks, air dashes, thrown weapons (knife, shuriken, pistol, plasma cannon), rage meter ultimates.
-- **Modes**: campaign, endless **Survival**, **Boss Rush**, four difficulty levels, per-level challenges.
+- **Modes**: campaign, endless **Survival**, **Boss Rush**, four difficulty levels, per-level challenges, and a local **2-player versus** mode (KAPISMA): one player on keyboard, the other on a gamepad, best of three rounds.
 - **Level mechanics**: conveyor belts, wind, lasers, quicksand, rising lava, low gravity, collapsing temples, chases, switches and gates, hidden crystals, shops.
 - Gamepad support, CRT scanline filter (F4), save system, procedural chiptune music.
 
@@ -50,6 +50,8 @@ Or just double-click `index.html`; it falls back to the single-file `js/bundle.j
 
 The in-game **KONTROLLER** screen lists every move.
 
+**Versus mode (2 players, one computer):** player 1 uses the keyboard (same keys as above), player 2 uses a gamepad (same buttons as above). Plug in the gamepad, press a button, pick characters, first to win 2 rounds wins.
+
 ## Development
 
 ```bash
@@ -78,5 +80,6 @@ npm run qa:fuzz  # seeded random-input stress test (~4 min)
 - **3 karakter** (Rook, Kira, Titan): yetenek ağacı, ULTI ve kostümler.
 - **Bosslar:** 3 fazlı Siber İmparator, Gölge Suikastçı, mini bosslar, 3 fazlı final boss Omega Çekirdek.
 - **Modlar:** kampanya, sonsuz **Hayatta Kalma**, **Boss Rush**, 4 zorluk, bölüm meydan okumaları.
+- **KAPISMA (2 kişi):** aynı bilgisayarda biri klavye, biri kolla birbirine karşı dövüşür; ilk 2 raundu alan kazanır.
 
 Yerelde çalıştırma: `npm start` (Node.js gerekir) ya da `index.html`'e çift tıkla. Kodda `js/` altını değiştirince `npm run build` ile `bundle.js`'i yenile. Ayrıntılı geliştirme günlüğü: [PROGRESS.md](PROGRESS.md).

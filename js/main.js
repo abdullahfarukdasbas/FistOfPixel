@@ -27,6 +27,7 @@ import { SkillTree } from './ui/SkillTree.js';
 import { CutsceneScene } from './scenes/CutsceneScene.js';
 import { SurvivalMode } from './world/modes/SurvivalMode.js';
 import { BossRushMode } from './world/modes/BossRushMode.js';
+import { VersusMode } from './world/modes/VersusMode.js';
 import { PLAYABLE_IDS, BONUS_IDS } from './world/LevelList.js';
 
 const LEVEL_IDS = [...PLAYABLE_IDS, ...BONUS_IDS, 'test'];
@@ -58,6 +59,7 @@ function boot() {
   game.scenes.register('level', (g) => new LevelScene(g));
   game.scenes.register('survival', (g) => new SurvivalMode(g));
   game.scenes.register('bossrush', (g) => new BossRushMode(g));
+  game.scenes.register('versus', (g) => new VersusMode(g));
   game.scenes.register('pause', (g) => new PauseMenu(g));
   game.scenes.register('gameover', (g) => new GameOverScene(g));
   game.scenes.register('complete', (g) => new LevelCompleteScene(g));

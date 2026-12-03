@@ -53,6 +53,7 @@ export class MainMenu extends Scene {
       { id: 'select' },
       { id: 'survival' },
       { id: 'bossrush' },
+      { id: 'versus' },
       { id: 'skills' },
       { id: 'difficulty' },
       { id: 'controls' },
@@ -69,6 +70,7 @@ export class MainMenu extends Scene {
       case 'select': return 'BOLUM SEC';
       case 'survival': return 'HAYATTA KALMA';
       case 'bossrush': return 'BOSS RUSH';
+      case 'versus': return 'KAPISMA (2 KISI)';
       case 'skills': {
         const pts = this.game.save.skillPoints(this.game.save.selectedCharacter);
         return pts > 0 ? `YETENEK AGACI (${pts} YP)` : 'YETENEK AGACI';
@@ -137,6 +139,10 @@ export class MainMenu extends Scene {
       case 'bossrush':
         bus.emit('ui:confirm', {});
         g.scenes.push('charselect', { target: 'bossrush' });
+        break;
+      case 'versus':
+        bus.emit('ui:confirm', {});
+        g.startVersus();
         break;
       case 'skills':
         bus.emit('ui:confirm', {});
@@ -220,8 +226,9 @@ export class MainMenu extends Scene {
 
   _drawItems(r) {
     const x = MENU_X;
-    const rowH = this.items.length > 8 ? 11 : 12;
-    const top = this.items.length > 8 ? 72 : 74;
+    const n = this.items.length;
+    const rowH = n > 9 ? 10 : n > 8 ? 11 : 12;
+    const top = n > 9 ? 66 : n > 8 ? 72 : 74;
     this.items.forEach((item, i) => {
       const sel = i === this.index;
       const y = top + i * rowH;
