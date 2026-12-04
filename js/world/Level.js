@@ -207,6 +207,14 @@ export class Level {
     }
   }
 
+  /**
+   * Havada asılı duran altın izi (zıplama yayı): her nokta (px) için { x, y } — y altının alt kenarı.
+   * Yerçekimi uygulanmaz (çukurun üstünde düşüp kaybolmaz).
+   */
+  placeCoinTrail(points) {
+    for (const p of points) this.objects.push({ type: 'pickup:coin', x: p.x, y: p.y, hover: true });
+  }
+
   /** Bir tile sütununun zeminine (tile koordinatı) obje yerleştirir. */
   place(type, tx, groundRow) {
     this.objects.push({ type, x: tx * TS + TS / 2, y: groundRow * TS });

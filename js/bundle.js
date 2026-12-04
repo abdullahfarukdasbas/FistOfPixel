@@ -5524,7 +5524,7 @@ const STORY = Object.freeze({
     theme: 'train', music: 'train',
     lines: [
       { who: 'n', text: 'SAMPIYONUN SOZLERI DOGRU CIKTI: ZIRHLI TREN ISTASYONDAN AYRILMAK UZEREYDI.' },
-      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! ON VAGONA KADAR ILERLE, LOKOMOTIFTEKI FRENI CEK!' },
+      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! SON VAGONA KADAR ILERLE, LOKOMOTIFTEKI FRENI CEK!' },
       { who: 'hero', text: 'BILETIM YOK AMA YUMRUGUM VAR.' },
       { who: 'n', text: 'ARKA VAGONLARDA PATLAYICI YUKLU... VE FITIL COKTAN YANIYORDU.' },
     ],
@@ -17970,7 +17970,8 @@ __M["js/world/levels/level5_train.js"] = (function () {
 //   W2) Kargo vagonu: içeriden geçilir — DAR ALAN pusu (alçak tavan); rafta Kristal 1
 //   W3) Zırhlı vagon: çatıda Milo'nun seyyar dükkânı → hemen ardından ALARM
 //   *** KOPAN VAGONLAR (unutulmaz an): arka vagonlar patlayarak kopar, patlama cephesi ekranı ileri iter ***
-//   W4) Zırhlı vagon: tünel kirişleri hâlâ var (EGIL!) — çatı kulesinde Kristal 2 (kirişler arasında zıpla)
+//   W4) AÇIK YÜK VAGONU + VAGON ATLAYIŞI: çatıdan alçak vagona in, sandık basamaklarına çık, 3 tile'lık
+//       boşluğu zıpla (altın izi yayı izler); boşluğun üstünde Kristal 2 (basamak tepesinden ÇİFT ZIPLA) → zırhlı vagonda tek haydut
 //   W5) Zırhlı vagon: çatı kulelerinde nişancılar (koşarken dövüş)
 //   W6) Lokomotif: fren kolu (hedef) · kazanın tepesinde Kristal 3 · kabin kapısı (çıkış)
 // Harita 100×16 tile. Vagonlar arası boşluk (W3→W4, W4→W5) çukurdur.
@@ -18047,12 +18048,30 @@ function buildTrain() {
     banner: 'ARKA VAGONLAR PATLIYOR! KOS!', endBanner: 'FRENE ULAS!',
   });
 
-  // ---------------- W4) Zırhlı vagon + tünel kirişleri (52-69) ----------------
-  armoredCar(L, 52, 69);
-  L.addBeamZone(53, 68, ROOF, 3.4);
-  L.fill(61, 7, 62, 8, S);                   // çatı kulesi (tepesinde Kristal 2: kirişler arasında)
-  L.addCrystal(61, 7);
-  L.placeCoins(55, 58, ROOF, 1);
+  // ---------------- W4) Açık yük vagonu + vagon atlayışı (52-69) ----------------
+  // Vagon A (52-58): alçak, üstü açık; zemini DECK (W3 çatısından iki tile aşağı → çukurdan inilir)
+  L.fill(52, DECK, 58, 13, S);
+  L.addDecor('wheel', 53, 13);
+  L.addDecor('wheel', 56, 13);
+  L.fill(55, DECK - 1, 55, DECK - 1, S);     // sandık basamağı 1 (1 tile)
+  L.fill(56, DECK - 2, 56, DECK - 1, S);     // sandık basamağı 2 (2 tile)
+  L.fill(57, DECK - 3, 58, DECK - 1, S);     // sandık yığını (3 tile; tepesi vagon B çatısının 1 tile üstü → atlayış biraz alçalır)
+  // 59-61: 3 tile'lık gerçek boşluk (çukur). Kristal 2 boşluğun ortasında, çift zıplamayla alınır.
+  // (yığın tepesi y=128: tek zıplamada kafa en çok y≈53'e çıkar, çift zıplamada y≈27-36: kristal kutusu 26-42 → yalnız çift zıplama alır)
+  L.addCrystal(60, 2.75);
+  // Altın izi: yığının tepesinden boşluğun üstünden vagon B'ye tek zıplama yayını izler (havada asılı, düşmez)
+  L.placeCoinTrail([
+    { x: 950, y: 124 },
+    { x: 959, y: 106 },
+    { x: 968, y: 96 },
+    { x: 977, y: 106 },
+    { x: 986, y: 124 },
+  ]);
+  // Vagon B (62-69): zırhlı vagon; inince tek haydut atlar (pusu, kilitsiz)
+  armoredCar(L, 62, 69);
+  L.addAmbush('wagonAmbush', 62, { x: 62 * TS, y: 0, w: 8 * TS, h: 14 * TS }, [
+    [{ type: 'thug', side: 'right' }],
+  ], { groundY: ROOF * TS });
 
   // ---------------- W5) Zırhlı vagon: çatıda nişancılar (72-86) ----------------
   armoredCar(L, 72, 86);
@@ -18097,7 +18116,7 @@ function buildTrain() {
     { x: 6 * TS, y: 6 * TS + 8, text: 'GOREV: FRENI CEK' },
     { x: 22 * TS, y: 5 * TS - 2, text: 'KARGO VAGONU: ICERIDEN GEC' },
     { x: 51 * TS, y: 6 * TS, text: '<- SEYYAR DUKKAN (W)' },
-    { x: 58 * TS, y: 6 * TS, text: 'TUNEL! EGIL! UYARISINDA S' },
+    { x: 54 * TS, y: 8 * TS, text: 'ATLA! ->' },
     { x: 85 * TS, y: 5 * TS, text: 'FREN KOLU ->' },
   ];
   return L;
@@ -22325,6 +22344,14 @@ class Level {
         this.objects.push({ type: 'pickup:coin', x: tx * TS + 4 + i * 8, y: groundRow * TS - i * 6 });
       }
     }
+  }
+
+  /**
+   * Havada asılı duran altın izi (zıplama yayı): her nokta (px) için { x, y } — y altının alt kenarı.
+   * Yerçekimi uygulanmaz (çukurun üstünde düşüp kaybolmaz).
+   */
+  placeCoinTrail(points) {
+    for (const p of points) this.objects.push({ type: 'pickup:coin', x: p.x, y: p.y, hover: true });
   }
 
   /** Bir tile sütununun zeminine (tile koordinatı) obje yerleştirir. */
@@ -27333,6 +27360,7 @@ class Pickup {
     this.hitWall = 0;
     this.hitCeiling = false;
     this.animOffset = rng.range(0, 1);
+    this.hover = false;      // haritaya havada yerleştirilmiş eşya (altın izi): yerçekimi yok
   }
 }
 
@@ -27398,7 +27426,7 @@ class Pickups {
         p.vy = dy * inv * p.magnetSpeed;
         p.x += dx * inv * step;
         p.y += dy * inv * step;
-      } else {
+      } else if (!p.hover) {
         p.vy = Math.min(CONFIG.PHYSICS.MAX_FALL, p.vy + CONFIG.PHYSICS.GRAVITY * 0.9 * dt);
         const preVy = p.vy;
         const preVx = p.vx;
@@ -36835,6 +36863,7 @@ class LevelScene extends Scene {
         p.vx = 0;
         p.vy = 0;
         p.life = Infinity;  // haritaya yerleştirilmiş eşya kaybolmaz
+        if (o.hover) p.hover = true;
       } else this.breakables.push(new Breakable(o.type, o.x - BREAKABLE_DEFS[o.type].w / 2, o.y, sprites));
     }
     this.walls = this.level.walls.map((d) => new BreakableWall(d, this.level));
@@ -40235,7 +40264,7 @@ const ROWS = [
   ['ZIPLA (HAVADA: CIFT ZIPLA)', 'SPACE  (ALT: Z)', 'A', 'ZIPLA'],
   ['PLATFORMDAN IN', 'S + SPACE', 'ASAGI + A', 'CUBUK ASAGI + ZIPLA'],
   ['YUKARI BAK', 'W / YUKARI OK', 'YUKARI', 'CUBUK YUKARI'],
-  ['EGIL (TUNEL KIRISI)', 'S / ASAGI OK', 'ASAGI', 'CUBUK ASAGI'],
+  ['EGIL', 'S / ASAGI OK', 'ASAGI', 'CUBUK ASAGI'],
   ['DOVUS', null, null],
   ['YUMRUK KOMBOSU (J-J-J)', 'J  (ALT: X)', 'X', 'VUR'],
   ['APARKAT', 'W + J', 'YUKARI + X', 'CUBUK YUKARI + VUR'],

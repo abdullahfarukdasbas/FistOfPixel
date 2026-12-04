@@ -5,6 +5,7 @@ const { boot, run, tap, key, errors } = H;
 const ROOT = process.argv[2];
 const assert = (c, m) => { if (!c) { console.log('FAIL:', m); process.exitCode = 1; } else console.log('ok  ', m); };
 const TS = 16;
+const { CONFIG } = await import(new URL('file:///' + ROOT.replace(/\\/g, '/') + '/js/config.js').href);
 const game = await boot(ROOT);
 key('KeyS'); key('KeyS', 'keyup');
 await run(30);
@@ -125,28 +126,92 @@ console.log('   after shop top', top(), game.scenes.stack.map(s=>s.name).join('>
 L = game.scenes.top; p = L.player;
 assert(L.levelId === 'train' && game.music.playing === 'train', 'forest -> train');
 
-// ---------- Train (beam + crouch) ----------
-// F3: tren kovalamacalı; kiriş testinde patlama cephesi devre dışı
+// ---------- Train (acik yuk vagonu + vagon atlayisi) ----------
+// F3: tren kovalamacali; atlayis testinde patlama cephesi devre disi
 L.features.chase.state = 'done';
-const BX = 57;
-p.x = BX * TS; p.y = 9 * TS - p.h - 1; p.vx = 0; p.vy = 0; p.invuln = 0; p.hp = p.maxHp;
-let beamHits = 0, warns = 0;
-const o1 = game.bus.on('player:beam', () => beamHits++);
-const o2 = game.bus.on('beam:warn', () => warns++);
-for (let i = 0; i < 60 * 6; i++) await run(1);
-assert(warns >= 1, 'EGIL warning shown in beam zone');
-assert(beamHits >= 1, 'standing player gets hit by beam (' + beamHits + ')');
-// crouch: hold S
-p.invuln = 0; p.hp = p.maxHp; beamHits = 0;
-p.x = BX * TS; p.y = 9 * TS - p.h - 1; p.vx = 0;
-key('KeyS');
-let crouchSeen = false;
-for (let i = 0; i < 60 * 9; i++) { await run(1); if (p.crouching) crouchSeen = true; p.x = BX * TS; }
-key('KeyS', 'keyup');
-o1(); o2();
-assert(crouchSeen, 'S enters crouch on ground');
-assert(beamHits === 0, 'crouching player is not hit by beams');
-assert(L.hazards.beams.length >= 0 && errors.length === 0, 'no errors in train');
+assert(L.level.beamZones.length === 0 && L.hazards.beams.length === 0, 'train: no tunnel-beam zones');
+assert(L.features.crystalTotal === 3 && L.level.crystals.map((c) => c.index).join() === '0,1,2', 'train: exactly 3 crystals, indices 0,1,2');
+{
+  const lv = L.level;
+  const solid = (tx, ty) => lv.get(tx, ty) !== 0;
+  let gapEmpty = true;
+  for (let tx = 59; tx <= 61; tx++) for (let ty = 0; ty < lv.rows; ty++) if (lv.get(tx, ty) !== 0) gapEmpty = false;
+  assert(gapEmpty, 'train: 3-tile gap 59-61 is empty down to the bottom');
+  assert(solid(55, 10) && !solid(55, 9) && solid(56, 9) && !solid(56, 8) && solid(57, 8) && solid(58, 8) && !solid(57, 7) && solid(52, 11) && !solid(52, 10),
+    'train: car A stairs (rows 10 / 9 / 8 stack), open top');
+  assert(solid(62, 9) && lv.arenas.some((a) => a.id === 'wagonAmbush'), 'train: car B roof + ambush defined');
+}
+const CRY = L.features.crystals[1];
+const onB = () => p.onGround && p.x > 62 * TS - 8 && p.y < 9 * TS;
+const reset = async (x, y) => {
+  key('KeyD', 'keyup'); key('Space', 'keyup');
+  p.x = x; p.y = y; p.vx = 0; p.vy = 0; p.invuln = 99; p.hp = p.maxHp; p.facing = 1;
+  CRY.got = false;
+  for (const a of L.arenas) if (a.id === 'wagonAmbush') { a.state = 'idle'; a.waveIndex = -1; a.queue = []; a.members = []; }
+  await run(25);
+};
+// Vagon A merdivenleri: kosarak + zipla ile yigin tepesine cik
+await reset(53 * TS, 11 * TS - p.h - 0.01);
+let topped = false;
+for (let att = 0; att < 14 && !topped; att++) {
+  // kisa sicrama: zipla, havada yonu birak (basamak basamak cik)
+  key('KeyD'); key('Space');
+  for (let f = 0; f < 90; f++) {
+    await run(1);
+    if (f === 3) key('KeyD', 'keyup');
+    if (f === 14) key('Space', 'keyup');
+    if (f > 4 && p.onGround) break;
+  }
+  key('Space', 'keyup'); key('KeyD', 'keyup');
+  await run(8);
+  if (p.onGround && p.x > 57 * TS && p.y < 9 * TS) topped = true;
+}
+assert(topped, 'train: player climbs car A stairs to the crate stack top (x ' + Math.round(p.x) + ', y ' + Math.round(p.y) + ')');
+// Boslugu zipla (tek zıplama, kosarak): vagon B'ye ini, kristal ALINMAZ, haydut pusu tetiklenir
+for (const ch of ['rook', 'titan', 'kira']) {
+  p.charDef = CONFIG.CHARACTERS[ch]; p.characterId = ch;
+  await reset(57 * TS + 1, 8 * TS - p.h - 0.01);
+  key('KeyD'); await run(4); key('Space');
+  let lastY = 0;
+  for (let i = 0; i < 70; i++) { await run(1); if (i === 40) key('Space', 'keyup'); if (i > 6 && p.onGround) break; }
+  key('Space', 'keyup'); key('KeyD', 'keyup');
+  assert(onB(), 'train: ' + ch + ' single jump clears the 3-tile gap onto car B (x ' + Math.round(p.x) + ', y ' + Math.round(p.y) + ')');
+  assert(!CRY.got, 'train: ' + ch + ' single jump does NOT collect crystal 2');
+  await run(30);
+  const amb = L.arenas.find((a) => a.id === 'wagonAmbush');
+  assert(amb.state !== 'idle', 'train: ' + ch + ' landing on car B triggers the thug ambush');
+  const th = amb.members.filter((m) => m.alive !== false);
+  assert(th.length <= 1, 'train: ambush spawns a single enemy');
+  for (const m of amb.members) {
+    const tl = Math.floor(m.x / TS), tr = Math.floor((m.x + m.w - 1) / TS);
+    let inside = false;
+    for (let tx = tl; tx <= tr; tx++) for (let ty = Math.floor(m.y / TS); ty <= Math.floor((m.y + m.h - 1) / TS); ty++) if (L.level.get(tx, ty) !== 0) inside = true;
+    assert(!inside, 'train: ambush enemy not spawned inside solid tiles');
+  }
+  for (const e of L.enemies) { e.alive = false; e.removed = true; }
+  L.enemies.length = 0;
+}
+// Cift zıplama: yigin tepesinden zipla, tepe noktasinda ikinci zipla → kristal 2 alinir, vagon B'ye ini
+for (const ch of ['rook', 'titan', 'kira']) {
+  p.charDef = CONFIG.CHARACTERS[ch]; p.characterId = ch;
+  await reset(57 * TS + 1, 8 * TS - p.h - 0.01);
+  key('KeyD'); await run(4); key('Space');
+  for (let i = 0; i < 80; i++) {
+    await run(1);
+    if (i === 17) key('Space', 'keyup');
+    if (i === 18) key('Space');
+    if (i === 24) key('Space', 'keyup');
+    if (i > 26 && p.onGround) break;
+  }
+  key('Space', 'keyup'); key('KeyD', 'keyup');
+  assert(CRY.got, 'train: ' + ch + ' double jump from stack top collects crystal 2');
+  assert(onB(), 'train: ' + ch + ' double jump still lands on car B (x ' + Math.round(p.x) + ')');
+}
+for (const e of L.enemies) { e.alive = false; e.removed = true; }
+L.enemies.length = 0;
+for (const a of L.arenas) if (a.id === 'wagonAmbush') a.state = 'cleared';
+p.charDef = CONFIG.CHARACTERS.rook; p.characterId = 'rook';
+assert(errors.length === 0, 'no errors in train');
 // train traversal
 for (const cx of [5, 22, 40, 57, 78, 88]) { p.x = cx * TS; p.y = 2 * TS; p.vx = 0; p.vy = 0; p.invuln = 99; await run(40); }
 assert(errors.length === 0, 'train traversal ok');

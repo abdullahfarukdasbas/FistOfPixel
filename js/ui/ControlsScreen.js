@@ -13,7 +13,7 @@ const ROWS = [
   ['ZIPLA (HAVADA: CIFT ZIPLA)', 'SPACE  (ALT: Z)', 'A', 'ZIPLA'],
   ['PLATFORMDAN IN', 'S + SPACE', 'ASAGI + A', 'CUBUK ASAGI + ZIPLA'],
   ['YUKARI BAK', 'W / YUKARI OK', 'YUKARI', 'CUBUK YUKARI'],
-  ['EGIL (TUNEL KIRISI)', 'S / ASAGI OK', 'ASAGI', 'CUBUK ASAGI'],
+  ['EGIL', 'S / ASAGI OK', 'ASAGI', 'CUBUK ASAGI'],
   ['DOVUS', null, null],
   ['YUMRUK KOMBOSU (J-J-J)', 'J  (ALT: X)', 'X', 'VUR'],
   ['APARKAT', 'W + J', 'YUKARI + X', 'CUBUK YUKARI + VUR'],

@@ -60,6 +60,7 @@ class Pickup {
     this.hitWall = 0;
     this.hitCeiling = false;
     this.animOffset = rng.range(0, 1);
+    this.hover = false;      // haritaya havada yerleştirilmiş eşya (altın izi): yerçekimi yok
   }
 }
 
@@ -125,7 +126,7 @@ export class Pickups {
         p.vy = dy * inv * p.magnetSpeed;
         p.x += dx * inv * step;
         p.y += dy * inv * step;
-      } else {
+      } else if (!p.hover) {
         p.vy = Math.min(CONFIG.PHYSICS.MAX_FALL, p.vy + CONFIG.PHYSICS.GRAVITY * 0.9 * dt);
         const preVy = p.vy;
         const preVx = p.vx;

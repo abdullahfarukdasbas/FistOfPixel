@@ -169,6 +169,7 @@ export class LevelScene extends Scene {
         p.vx = 0;
         p.vy = 0;
         p.life = Infinity;  // haritaya yerleştirilmiş eşya kaybolmaz
+        if (o.hover) p.hover = true;
       } else this.breakables.push(new Breakable(o.type, o.x - BREAKABLE_DEFS[o.type].w / 2, o.y, sprites));
     }
     this.walls = this.level.walls.map((d) => new BreakableWall(d, this.level));

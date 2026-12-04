@@ -97,7 +97,7 @@ export const STORY = Object.freeze({
     theme: 'train', music: 'train',
     lines: [
       { who: 'n', text: 'SAMPIYONUN SOZLERI DOGRU CIKTI: ZIRHLI TREN ISTASYONDAN AYRILMAK UZEREYDI.' },
-      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! ON VAGONA KADAR ILERLE, LOKOMOTIFTEKI FRENI CEK!' },
+      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! SON VAGONA KADAR ILERLE, LOKOMOTIFTEKI FRENI CEK!' },
       { who: 'hero', text: 'BILETIM YOK AMA YUMRUGUM VAR.' },
       { who: 'n', text: 'ARKA VAGONLARDA PATLAYICI YUKLU... VE FITIL COKTAN YANIYORDU.' },
     ],
