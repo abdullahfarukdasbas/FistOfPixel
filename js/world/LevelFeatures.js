@@ -21,7 +21,8 @@ const GATE_OPEN_TIME = 0.55;
 const FREED_TIME = 4.2;     // F5: kurtarılan köylü sevinir, konuşur, koşup gider (konuşma balonu bu süre boyunca)
 const FRIEND_RANGE = 44;    // F5: yan karakterin konuşmaya başladığı yatay mesafe (px)
 const FRIEND_TALK_TIME = 4.5;
-const LIFT_LEFT_GAP = 3 * TS;      // F5: oyuncu asansör tabanından bu kadar aşağıdaysa "kaçırdı" sayılır
+const LIFT_FELL_GAP = 3 * TS;      // asansör tabanından bu kadar aşağı düşen düşman olmuş sayılır
+const LIFT_LEFT_GAP = 3 * TS;     // F5: oyuncu asansör tabanından bu kadar aşağıdaysa "kaçırdı" sayılır
 const LIFT_RETURN_DELAY = 1.5;     // bu süre aşağıda kalınca asansör geri iner (sn)
 const LIFT_RETURN_SPEED = 1.8;     // iniş hızı çarpanı (çıkış hızına göre)
 let nextId = 900000;
@@ -476,6 +477,15 @@ class Lift {
         }
       }
     } else if (this.state === 'hold') {
+      // Asansörden düşüp şaftın dibinde kalan düşman olmuş sayılır (çukur KO'su gibi); yoksa dalga bitmez, asansör bekler
+      if (this.arena) {
+        for (const m of this.arena.members) {
+          if (m.alive && !m.removed && m.y > this.y + LIFT_FELL_GAP) {
+            bus.emit('enemy:envko', { enemy: m, kind: 'pit', x: m.cx, y: m.cy });
+            m.die(null);
+          }
+        }
+      }
       if (!this.arena || this.arena.state === 'cleared') {
         this.stopIndex++;
         this.arena = null;
