@@ -78,9 +78,12 @@ assert(new SaveSystem().perks.shopDiscount === 1, 'discount perk persists in sto
 L = await load('volcano');
 fr = L.features.friends[0];
 const toasts = []; const _st = L._showToast.bind(L); L._showToast = (t, d) => { toasts.push(t); _st(t, d); };
+const shown = []; const _tk = L._tickUi.bind(L); L._tickUi = (dt) => { _tk(dt); if (L.toast && shown[shown.length - 1] !== L.toast.text) shown.push(L.toast.text); };
 standAt(L, fr); await run(10);
 assert(game.save.perks.shopDiscount === 2 && Math.abs(game.save.shopDiscount() - 0.25) < 1e-9, 'Hasan again in volcano: bonus makes it 25%');
 assert(toasts.some((t) => /EK %5/.test(t)), 'bonus notification: ' + toasts.join('|'));
+await run(400);
+assert(shown.some((t) => /EK %5/.test(t)), 'perk toast is actually displayed even if a gift toast follows: ' + shown.join('|'));
 game.scenes.push('shop', { player: L.player, mode: 'shop' });
 await run(10);
 assert(game.scenes.top.discount === 0.25, 'shop opens with 25% discount');

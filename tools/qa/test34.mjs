@@ -61,6 +61,25 @@ async function checkFriend(levelId) {
 }
 for (const id of ['forest', 'factory', 'desert', 'volcano', 'biolab', 'omega']) await checkFriend(id);
 
+// Bildirim kuyrugu: iki bildirim arka arkaya, ikisi de sirayla gosterilir; kopya ve tasma yok
+{
+  game.scenes.set('level', { level: 'village' });
+  await run(10);
+  const L = game.scenes.top;
+  L.toast = null; L.toastQueue = [];
+  const shown = [];
+  const _tk = L._tickUi.bind(L); L._tickUi = (dt) => { _tk(dt); if (L.toast && shown[shown.length - 1] !== L.toast.text) shown.push(L.toast.text); };
+  L._showToast('AAA', 1.0); L._showToast('BBB', 1.0); L._showToast('BBB', 1.0); L._showToast('AAA', 1.0);
+  assert(L.toast.text === 'AAA' && L.toastQueue.length === 1, 'kuyruk: kopyalar eklenmez');
+  for (let i = 0; i < 10; i++) L._showToast('X' + i, 1.0);
+  assert(L.toastQueue.length <= 4, 'kuyruk sinirli (' + L.toastQueue.length + ')');
+  L.toast = null; L.toastQueue = []; shown.length = 0;
+  L._showToast('AAA', 1.0); L._showToast('BBB', 1.0);
+  await run(300);
+  assert(shown.join(',') === 'AAA,BBB', 'kuyruk: ikisi de sirayla gosterildi (' + shown.join(',') + ')');
+  assert(!L.toast && L.toastQueue.length === 0, 'kuyruk bosaldi');
+}
+
 assert(errors.length === 0, 'zero runtime errors (' + errors.length + ')');
 console.log(fail === 0 ? 'ALL PASSED (test34)' : `${fail} FAILED (test34)`);
 process.exit(fail === 0 ? 0 : 1);

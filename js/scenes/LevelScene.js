@@ -200,6 +200,7 @@ export class LevelScene extends Scene {
     this.whiteFlash = 0;
     this.hudFlash = { gold: 0, ammo: 0 };
     this.toast = null;
+    this.toastQueue = [];
     this.bossBarAlpha = 0;
 
     // FAZ 4 durumları
@@ -1191,8 +1192,14 @@ export class LevelScene extends Scene {
     this.banner = { text, t };
   }
 
+  /** Bildirim kuyrugu: gosterilen bildirim ezilmez, yenisi sirada bekler (en fazla 4; ayni metin tekrar eklenmez). */
   _showToast(text, t = 1.6) {
-    this.toast = { text, t };
+    if (!this.toast) { this.toast = { text, t }; return; }
+    if (this.toast.text === text) { this.toast.t = Math.max(this.toast.t, t); return; }
+    const q = this.toastQueue;
+    if (q.some((x) => x.text === text)) return;
+    q.push({ text, t });
+    if (q.length > 4) q.shift();
   }
 
   /** Aktif arena: kilitli olan öncelikli (kilitsiz pusu açıkken bile boss arenasının duvarları çalışsın). */
@@ -1643,8 +1650,9 @@ export class LevelScene extends Scene {
       if (this.banner.t <= 0) this.banner = null;
     }
     if (this.toast) {
-      this.toast.t -= dt;
-      if (this.toast.t <= 0) this.toast = null;
+      // Sirada bekleyen varsa mevcut bildirim biraz hizli biter (kuyruk geride kalmasin)
+      this.toast.t -= this.toastQueue.length ? dt * 1.6 : dt;
+      if (this.toast.t <= 0) this.toast = this.toastQueue.shift() || null;
     }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt);
     this.whiteFlash = Math.max(0, this.whiteFlash - dt);

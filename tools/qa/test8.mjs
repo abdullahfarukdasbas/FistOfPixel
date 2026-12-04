@@ -221,6 +221,7 @@ assert(laserHit >= 1, 'moving laser damages player when beam is active');
 p.invuln = 99; p.hp = p.maxHp;
 ex = L.level.exit;
 p.x = ex.x + ex.w / 2 - p.w / 2; p.y = ex.y + ex.h - p.h - 1; p.vx = 0; p.vy = 0;
+L.toast = null; L.toastQueue = [];
 await run(45); await tap('KeyW'); await run(10);   // önceki lazer vuruşunun "hurt" durumu bitsin
 assert(top() === 'level' && !L.leaving && L.toast && L.toast.text.includes('KILITLI'),
   'station exit locked until control panel is activated (' + (L.toast ? L.toast.text : 'no toast') + ', near ' + L.nearExit + ', ' + p.sm.current + ', ground ' + p.onGround + ', arenas ' + L.arenas.filter((a) => a.active).map((a) => a.id).join('/') + ')');

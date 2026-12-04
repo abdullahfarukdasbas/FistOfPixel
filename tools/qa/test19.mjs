@@ -168,6 +168,7 @@ atk.length = 0;
 let sawBreak = false;
 let partsAfter = 0;
 let toastBreak = false;
+L.toast = null; L.toastQueue = [];
 H.key('KeyJ'); await run(2); H.key('KeyJ', 'keyup');
 for (let i = 0; i < 40; i++) {
   await run(1);

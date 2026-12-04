@@ -62,6 +62,7 @@ stand(L, 21, 12); await run(40);
 const strike = L.enemies.find((e) => e.type === 'shadow_strike');
 assert(strike && strike.alive, 'hit-and-run: Shadow Assassin ambushes on the rooftop');
 const flee = ev('shadow:flee');
+L.toast = null; L.toastQueue = [];
 for (let i = 0; i < 6 && strike.alive; i++) { strike.receiveHit({ damage: 30, knockX: 0, knockY: 0, stun: 0, dir: 1, def: {} }); await run(1); }
 await run(3);
 flee.off();
