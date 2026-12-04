@@ -2072,13 +2072,18 @@ export class LevelScene extends Scene {
     if (this.leaving || !this.player.alive) return;
     const tm = this.game.time;
     const bob = Math.round(Math.sin(tm * 6) * 1.5);
+    const touch = this.game.input.lastDevice === 'touch';
     const draw = (x, y, label) => {
-      const w = label.length * 4 + 14;
+      const w = touch ? label.length * 4 + 6 : label.length * 4 + 14;
       r.rect(x - w / 2 - 1, y - 1 + bob, w + 2, 11, PAL.outline);
       r.rect(x - w / 2, y + bob, w, 9, PAL.white);
-      r.rect(x - w / 2 + 2, y + 1 + bob, 7, 7, PAL.ink);
-      r.text('W', x - w / 2 + 4, y + 2 + bob, PAL.white);
-      r.text(label, x - w / 2 + 11, y + 2 + bob, PAL.ink);
+      if (touch) {
+        r.text(label, x - w / 2 + 3, y + 2 + bob, PAL.ink);
+      } else {
+        r.rect(x - w / 2 + 2, y + 1 + bob, 7, 7, PAL.ink);
+        r.text('W', x - w / 2 + 4, y + 2 + bob, PAL.white);
+        r.text(label, x - w / 2 + 11, y + 2 + bob, PAL.ink);
+      }
       r.rect(x - 1, y + 9 + bob, 3, 2, PAL.white);
     };
     if (this.nearShop) draw(this.nearShop.x, this.nearShop.y - 72, t('DUKKAN'));

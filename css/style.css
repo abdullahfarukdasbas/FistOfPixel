@@ -47,6 +47,12 @@ body.ready #game {
   opacity: 1;
 }
 
+@media (pointer: coarse) {
+  #game {
+    box-shadow: none;
+  }
+}
+
 #boot {
   position: fixed;
   inset: 0;

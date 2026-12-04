@@ -1,5 +1,5 @@
 // FIST OF PIXEL — PWA Service Worker (stale-while-revalidate for instant launch + offline play).
-const CACHE = 'fist-of-pixel-v2';
+const CACHE = 'fist-of-pixel-v3';
 const CORE = [
   './',
   './index.html',

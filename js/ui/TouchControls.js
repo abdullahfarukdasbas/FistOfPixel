@@ -17,6 +17,7 @@ const PLAY_BUTTONS = [
   { id: 'dash', label: 'ATIL', actions: ['dash'], r: 5, b: 25, size: 13, color: '#8aa0c8' },
   { id: 'swap', label: 'DEGIS', actions: ['swap'], r: 39, b: 3, size: 11, color: '#c0cbdc' },
   { id: 'special', label: 'ULTI', actions: ['special'], r: 38, b: 16, size: 12, color: '#b55088', ulti: true },
+  { id: 'interact', label: 'GIR', actions: ['up'], r: 20, b: 39, size: 14, color: '#ffe762', interact: true },
 ];
 const MENU_BUTTONS = [
   { id: 'ok', label: 'TAMAM', actions: ['confirm'], r: 3, b: 6, size: 17, color: '#3ce0a0' },
@@ -328,16 +329,26 @@ export class TouchControls {
     const mode = PLAY_SCENES.has(name) ? 'play' : name === 'versus' ? 'none' : 'menu';
     const p = mode === 'play' && top ? top.player : null;
     const ulti = !!(p && p.hasSkill && p.hasSkill('ultimate'));
-    if (mode !== this.mode || name !== this._sceneName || ulti !== this._ulti) {
+    const interactLabel = mode === 'play' && top
+      ? (top.nearShop ? 'DUKKAN'
+        : (top.nearExit ? 'GIR'
+          : (top.env && p && top.env.canInteract && top.env.canInteract(p) ? 'GIR' : '')))
+      : '';
+    if (mode !== this.mode || name !== this._sceneName || ulti !== this._ulti || interactLabel !== this._interact) {
       if (mode !== this.mode) this._releaseAll();
       this.mode = mode;
       this._sceneName = name;
       this._ulti = ulti;
+      this._interact = interactLabel;
       for (const b of this.buttons) {
         const d = b.def;
         let vis = d.mode === mode;
         if (vis && d.scenes) vis = d.scenes.includes(name);
         if (vis && d.ulti) vis = ulti;
+        if (vis && d.interact) {
+          vis = !!interactLabel;
+          if (vis) b.el.textContent = t(interactLabel);
+        }
         b.el.classList.toggle('hide', !vis);
       }
       const stickOn = mode !== 'none';

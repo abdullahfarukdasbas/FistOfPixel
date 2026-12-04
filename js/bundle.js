@@ -2730,13 +2730,12 @@ class Renderer {
     }
     let cssW = this.width * this.scale;
     let cssH = this.height * this.scale;
-    // 16:10 veya 20:9/21:9 gibi geniş ekranlarda uniform ölçek yanlarda siyah boşluk bırakır.
-    // Yatay tam ekranda (mobilde 21:9'a kadar %45, masaüstünde %20) görüntü pencereyi tam doldurur.
+    // 16:10 gibi 16:9'a çok yakın ekranlarda hafif esnetip boşluğu kapat;
+    // 20:9 / 21:9 geniş telefonlarda pikselleri bozmadan tam yükseklik (oran koruyan) sun.
     if (fs && availW >= availH) {
       const ax = availW / cssW;
       const ay = availH / cssH;
-      const maxStretch = (this.fill || isMobilePwa) ? 1.45 : 1.2;
-      if (Math.max(ax, ay) / Math.min(ax, ay) <= maxStretch) { cssW = availW; cssH = availH; }
+      if (Math.max(ax, ay) / Math.min(ax, ay) <= 1.12) { cssW = availW; cssH = availH; }
     }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
@@ -8113,6 +8112,7 @@ const PLAY_BUTTONS = [
   { id: 'dash', label: 'ATIL', actions: ['dash'], r: 5, b: 25, size: 13, color: '#8aa0c8' },
   { id: 'swap', label: 'DEGIS', actions: ['swap'], r: 39, b: 3, size: 11, color: '#c0cbdc' },
   { id: 'special', label: 'ULTI', actions: ['special'], r: 38, b: 16, size: 12, color: '#b55088', ulti: true },
+  { id: 'interact', label: 'GIR', actions: ['up'], r: 20, b: 39, size: 14, color: '#ffe762', interact: true },
 ];
 const MENU_BUTTONS = [
   { id: 'ok', label: 'TAMAM', actions: ['confirm'], r: 3, b: 6, size: 17, color: '#3ce0a0' },
@@ -8424,16 +8424,26 @@ class TouchControls {
     const mode = PLAY_SCENES.has(name) ? 'play' : name === 'versus' ? 'none' : 'menu';
     const p = mode === 'play' && top ? top.player : null;
     const ulti = !!(p && p.hasSkill && p.hasSkill('ultimate'));
-    if (mode !== this.mode || name !== this._sceneName || ulti !== this._ulti) {
+    const interactLabel = mode === 'play' && top
+      ? (top.nearShop ? 'DUKKAN'
+        : (top.nearExit ? 'GIR'
+          : (top.env && p && top.env.canInteract && top.env.canInteract(p) ? 'GIR' : '')))
+      : '';
+    if (mode !== this.mode || name !== this._sceneName || ulti !== this._ulti || interactLabel !== this._interact) {
       if (mode !== this.mode) this._releaseAll();
       this.mode = mode;
       this._sceneName = name;
       this._ulti = ulti;
+      this._interact = interactLabel;
       for (const b of this.buttons) {
         const d = b.def;
         let vis = d.mode === mode;
         if (vis && d.scenes) vis = d.scenes.includes(name);
         if (vis && d.ulti) vis = ulti;
+        if (vis && d.interact) {
+          vis = !!interactLabel;
+          if (vis) b.el.textContent = t(interactLabel);
+        }
         b.el.classList.toggle('hide', !vis);
       }
       const stickOn = mode !== 'none';
@@ -39962,13 +39972,18 @@ class LevelScene extends Scene {
     if (this.leaving || !this.player.alive) return;
     const tm = this.game.time;
     const bob = Math.round(Math.sin(tm * 6) * 1.5);
+    const touch = this.game.input.lastDevice === 'touch';
     const draw = (x, y, label) => {
-      const w = label.length * 4 + 14;
+      const w = touch ? label.length * 4 + 6 : label.length * 4 + 14;
       r.rect(x - w / 2 - 1, y - 1 + bob, w + 2, 11, PAL.outline);
       r.rect(x - w / 2, y + bob, w, 9, PAL.white);
-      r.rect(x - w / 2 + 2, y + 1 + bob, 7, 7, PAL.ink);
-      r.text('W', x - w / 2 + 4, y + 2 + bob, PAL.white);
-      r.text(label, x - w / 2 + 11, y + 2 + bob, PAL.ink);
+      if (touch) {
+        r.text(label, x - w / 2 + 3, y + 2 + bob, PAL.ink);
+      } else {
+        r.rect(x - w / 2 + 2, y + 1 + bob, 7, 7, PAL.ink);
+        r.text('W', x - w / 2 + 4, y + 2 + bob, PAL.white);
+        r.text(label, x - w / 2 + 11, y + 2 + bob, PAL.ink);
+      }
       r.rect(x - 1, y + 9 + bob, 3, 2, PAL.white);
     };
     if (this.nearShop) draw(this.nearShop.x, this.nearShop.y - 72, t('DUKKAN'));

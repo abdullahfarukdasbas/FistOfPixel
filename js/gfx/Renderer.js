@@ -152,13 +152,12 @@ export class Renderer {
     }
     let cssW = this.width * this.scale;
     let cssH = this.height * this.scale;
-    // 16:10 veya 20:9/21:9 gibi geniş ekranlarda uniform ölçek yanlarda siyah boşluk bırakır.
-    // Yatay tam ekranda (mobilde 21:9'a kadar %45, masaüstünde %20) görüntü pencereyi tam doldurur.
+    // 16:10 gibi 16:9'a çok yakın ekranlarda hafif esnetip boşluğu kapat;
+    // 20:9 / 21:9 geniş telefonlarda pikselleri bozmadan tam yükseklik (oran koruyan) sun.
     if (fs && availW >= availH) {
       const ax = availW / cssW;
       const ay = availH / cssH;
-      const maxStretch = (this.fill || isMobilePwa) ? 1.45 : 1.2;
-      if (Math.max(ax, ay) / Math.min(ax, ay) <= maxStretch) { cssW = availW; cssH = availH; }
+      if (Math.max(ax, ay) / Math.min(ax, ay) <= 1.12) { cssW = availW; cssH = availH; }
     }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
