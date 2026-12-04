@@ -2122,6 +2122,9 @@ export class LevelScene extends Scene {
       r.setAlpha(1);
     }
 
+    // Köylü / esir konuşma balonları afiş ve toast'un ÜSTÜNDE (okunabilir kalsın)
+    this.speechRects = this.features ? this.features.renderSpeechBubbles(r, this.camera) : [];
+
     // Boss sonrası konuşma kutusu (her şeyin üstünde)
     if (this.dialogue) this.dialogue.render(r, sprites, this.game.time);
   }

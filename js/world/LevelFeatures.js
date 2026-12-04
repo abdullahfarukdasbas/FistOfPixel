@@ -71,8 +71,9 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   const rows = name ? [name, ...lines] : lines;
   const w = Math.max(...rows.map((l) => PixelFont.measure(l).w)) + 8;
   const h = rows.length * 9 + 5;
-  const x0 = cx - Math.round(w / 2);
-  const y0 = tipY - 2 - h;
+  // Ekran icinde kal (kamera dunyasindan ekrana cevrilmis koordinatla cagrilir)
+  const x0 = Math.max(2, Math.min(r.width - w - 2, cx - Math.round(w / 2)));
+  const y0 = Math.max(2, tipY - 2 - h);
   r.setAlpha(alpha);
   r.rect(x0 - 1, y0, w + 2, h, PAL.speechEdge);
   r.rect(x0, y0 - 1, w, h + 2, PAL.speechEdge);
@@ -85,6 +86,7 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
     PixelFont.draw(r, l, cx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
   });
   r.setAlpha(1);
+  return { x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 };
 }
 
 class Objective {
@@ -202,14 +204,14 @@ class Objective {
   }
 
   /** Kurtarılan köylünün söylediği söz: başının üstünde konuşma balonu (sözcüklere göre satır kırar). */
-  renderSpeech(r, t) {
-    if (this.freedT <= 0 || !this.def.say || (this.kind !== 'cage' && this.kind !== 'cell')) return;
+  renderSpeech(r, t, ox = 0, oy = 0) {
+    if (this.freedT <= 0 || !this.def.say || (this.kind !== 'cage' && this.kind !== 'cell')) return null;
     const el = FREED_TIME - this.freedT;
     const dir = this.kind === 'cage' ? -1 : 1;
     const run = Math.max(0, el - 1.4) * 70;
     const cx = Math.round(this.cx + run * dir);
     const by = this.y + this.h - 2 - Math.round(Math.min(1, el * 6) * 2);
-    drawSpeechBubble(r, cx, by - 30, this.def.say, Math.min(1, this.freedT * 2.5, el * 6));
+    return drawSpeechBubble(r, cx - ox, by - 30 - oy, this.def.say, Math.min(1, this.freedT * 2.5, el * 6));
   }
 
   _renderCell(r, x, y, t) {
@@ -1153,14 +1155,29 @@ export class LevelFeatures {
     r.rect(x - 1, y - 4, 1, 3, light);
   }
 
-  /** Ön katman: çığ duvarı. */
-  renderFront(r, alpha, cam) {
-    for (const o of this.objectives) o.renderSpeech(r, this.t);
+  /**
+   * Köylü / esir / yan karakter konuşma balonları. Dünya katmanında değil, HUD geçişinde
+   * (LevelScene._drawHud, büyük yazı bandından SONRA) çizilir; böylece afiş/toast altında kalmaz.
+   * Dünya koordinatları kameraya göre ekrana çevrilir. @returns {{x,y,w,h}[]} çizilen balon dikdörtgenleri
+   */
+  renderSpeechBubbles(r, cam) {
+    const rects = [];
+    const ox = Math.round(cam.x);
+    const oy = Math.round(cam.y);
+    for (const o of this.objectives) {
+      const b = o.renderSpeech(r, this.t, ox, oy);
+      if (b) rects.push(b);
+    }
     for (const f of this.friends) {
       if (f.talkT <= 0) continue;
       const el = FRIEND_TALK_TIME - f.talkT;
-      drawSpeechBubble(r, Math.round(f.x), Math.round(f.y) - 30, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6));
+      rects.push(drawSpeechBubble(r, Math.round(f.x) - ox, Math.round(f.y) - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6)));
     }
+    return rects;
+  }
+
+  /** Ön katman: çığ duvarı. */
+  renderFront(r, alpha, cam) {
     const c = this.chase;
     if (!c || c.state !== 'run') return;
     const x = c.prevX + (c.x - c.prevX) * alpha;
