@@ -1,7 +1,9 @@
 // Ana menü (FAZ 5 → Paket E): arka planda kayan köy paralaksı, "FIST OF PIXEL" piksel logosu.
-// Seçenekler (384×216 içine temiz yerleşim):
-//   DEVAM ET (kayıtlı ilerleme varsa) · YENI OYUN · BOLUM SEC · HAYATTA KALMA · BOSS RUSH · YETENEK AGACI ·
-//   ZORLUK (F5: KOLAY / NORMAL / ZOR / EKSTREM — Enter veya sol/sağ) · KONTROLLER · SES
+// İki seviyeli menü (384×216 içine temiz yerleşim):
+//   Üst: DEVAM ET (kayıtlı ilerleme varsa) · OYNA > · MODLAR > · YETENEK AGACI · BASARIMLAR · AYARLAR >
+//   OYNA: YENI OYUN, BOLUM SEC · MODLAR: HAYATTA KALMA, BOSS RUSH, KAPISMA · AYARLAR: ZORLUK, SES, DIL, KONTROLLER
+//   Alt menülerin son satırı GERI; ESC alt menüden üst seviyeye döner (imleç girilen satırda).
+//   ZORLUK (F5: KOLAY / NORMAL / ZOR / EKSTREM — Enter veya sol/sağ)
 // Yeni Oyun, Hayatta Kalma ve Boss Rush önce Karakter Seçim ekranını (CharacterSelect) açar.
 
 import { CONFIG } from '../config.js';
@@ -22,6 +24,13 @@ const SCROLL_SPEED = 26;
 const GROUND_Y = CONFIG.VIEW_H - 26;
 const MENU_X = 22;            // logo + menü sol hizası
 const HERO_X = 262;           // koşan kahraman sağdaki açık manzarada
+// Alt menüler: üst seviyedeki satır id'si -> alt menü satırları
+const SUBMENUS = {
+  play: ['new', 'select'],
+  modes: ['survival', 'bossrush', 'versus'],
+  settings: ['difficulty', 'sound', 'lang', 'controls'],
+};
+const SUB_TITLES = { play: 'OYNA', modes: 'MODLAR', settings: 'AYARLAR' };
 const levelLabel = (id) => (levelInfo(id) ? t('BOLUM {n}: {name}', { n: levelInfo(id).num, name: t(levelInfo(id).name) }) : '');
 
 export class MainMenu extends Scene {
@@ -30,12 +39,14 @@ export class MainMenu extends Scene {
     this.camX = 0;
     this.parallax = new Parallax(CONFIG.VIEW_W, CONFIG.VIEW_H, { seed: 7, groundY: GROUND_Y, theme: 'village' });
     this.index = 0;
+    this.sub = null;        // null = üst seviye, yoksa 'play' | 'modes' | 'settings'
     this.repeat = 0;
     this._buildItems();
     this.game.music.play('title');
     this.game.audio.duckMusic(false);
     // Bonus / Kâbus bölümü bitince Bölüm Seç doğrudan açılır (Game.toLevelSelect)
     if (params && params.openLevelSelect) {
+      this.openSub('play');
       this.index = Math.max(0, this.items.findIndex((i) => i.id === 'select'));
       this.game.scenes.push('levelselect', { nightmare: !!params.nightmare });
     }
@@ -48,28 +59,40 @@ export class MainMenu extends Scene {
 
   _buildItems() {
     const save = this.game.save;
-    const items = [];
-    if (save.hasProgress) items.push({ id: 'continue' });
-    items.push(
-      { id: 'new' },
-      { id: 'select' },
-      { id: 'survival' },
-      { id: 'bossrush' },
-      { id: 'versus' },
-      { id: 'skills' },
-      { id: 'achievements' },
-      { id: 'difficulty' },
-      { id: 'controls' },
-      { id: 'sound' },
-      { id: 'lang' }
-    );
+    let items = [];
+    if (this.sub) {
+      items = SUBMENUS[this.sub].map((id) => ({ id }));
+      items.push({ id: 'back' });
+    } else {
+      if (save.hasProgress) items.push({ id: 'continue' });
+      items.push({ id: 'play', sub: 'play' }, { id: 'modes', sub: 'modes' }, { id: 'skills' }, { id: 'achievements' }, { id: 'settings', sub: 'settings' });
+    }
     this.items = items;
     this.index = Math.min(this.index, items.length - 1);
+  }
+
+  /** Alt menüyü açar (imleç ilk satırda); girilen üst satır geri dönüşte hatırlanır. */
+  openSub(sub) {
+    this.parentIndex = Math.max(0, this.items.findIndex((i) => i.id === sub));
+    this.sub = sub;
+    this.index = 0;
+    this._buildItems();
+  }
+
+  /** Üst seviyeye döner; imleç girilen satırda. */
+  closeSub() {
+    this.sub = null;
+    this._buildItems();
+    this.index = Math.min(this.parentIndex || 0, this.items.length - 1);
   }
 
   _label(item) {
     switch (item.id) {
       case 'continue': return t('DEVAM ET');
+      case 'play': return t('OYNA') + ' >';
+      case 'modes': return t('MODLAR') + ' >';
+      case 'settings': return t('AYARLAR') + ' >';
+      case 'back': return t('GERI');
       case 'new': return t('YENI OYUN');
       case 'select': return t('BOLUM SEC');
       case 'survival': return t('HAYATTA KALMA');
@@ -114,6 +137,10 @@ export class MainMenu extends Scene {
       bus.emit('ui:move', {});
     }
     if (input.pressed('confirm')) this._select();
+    else if (this.sub && input.pressed('back')) {
+      this.closeSub();
+      bus.emit('ui:back', {});
+    }
   }
 
   _move(d) {
@@ -126,6 +153,16 @@ export class MainMenu extends Scene {
     const item = this.items[this.index];
     const g = this.game;
     switch (item.id) {
+      case 'play':
+      case 'modes':
+      case 'settings':
+        this.openSub(item.id);
+        bus.emit('ui:confirm', {});
+        break;
+      case 'back':
+        this.closeSub();
+        bus.emit('ui:back', {});
+        break;
       case 'continue':
         bus.emit('ui:confirm', {});
         g.continueRun();
@@ -241,8 +278,13 @@ export class MainMenu extends Scene {
   _drawItems(r) {
     const x = MENU_X;
     const n = this.items.length;
-    const rowH = n > 10 ? 9 : n > 9 ? 10 : n > 8 ? 11 : 12;
-    const top = n > 10 ? 64 : n > 9 ? 66 : n > 8 ? 72 : 74;
+    const rowH = 12;
+    let top = 74;
+    if (this.sub) {
+      // Alt menü başlığı logonun altında
+      PixelFont.draw(r, t(SUB_TITLES[this.sub]), x, 66, PAL.gold, { shadow: PAL.outline });
+      top = 80;
+    }
     this.items.forEach((item, i) => {
       const sel = i === this.index;
       const y = top + i * rowH;
@@ -267,6 +309,7 @@ export class MainMenu extends Scene {
     const save = this.game.save;
     switch (item.id) {
       case 'continue': return save.progress ? levelLabel(save.progress.level) : '';
+      case 'play': return levelLabel(save.progress ? save.progress.level : 'village');
       case 'new': return t('KARAKTER: {c}', { c: t(save.selectedCharacter.toUpperCase()) });
       case 'survival': return t('EN IYI DALGA {n}', { n: save.survivalBestWave });
       case 'bossrush': return t('EN IYI SURE {s}', { s: save.bossRushBestTime !== null ? fmtChrono(save.bossRushBestTime) : '--:--.--' });
@@ -283,7 +326,7 @@ export class MainMenu extends Scene {
   _drawFooter(r) {
     const save = this.game.save;
     const y = r.height - 12;
-    r.text(t('W/S SEC   ENTER ONAYLA'), MENU_X, y, PAL.stoneLight, { shadow: PAL.outline });
+    r.text(this.sub ? t('W/S SEC   ENTER ONAYLA   ESC GERI') : t('W/S SEC   ENTER ONAYLA'), MENU_X, y, PAL.stoneLight, { shadow: PAL.outline });
     r.text(t('REKOR {s}   KOMBO {c}', { s: String(save.highScore).padStart(7, '0'), c: save.bestCombo }), r.width - 8, y, PAL.gold, { align: 'right', shadow: PAL.outline });
     if (!this.game.audio.unlocked && Math.floor(this.t * 2) % 2 === 0) {
       r.text(t('SES ICIN BIR TUSA BASIN'), r.width - 8, 14, PAL.white, { align: 'right', shadow: PAL.outline });

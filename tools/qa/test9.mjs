@@ -37,10 +37,15 @@ assert(game.save.selectedCharacter === 'rook' && game.save.survivalBestWave === 
   'Paket E save fields initialized cleanly on legacy save');
 
 const menuIds = game.scenes.top.items.map((i) => i.id).join(',');
-assert(menuIds === 'continue,new,select,survival,bossrush,versus,skills,achievements,difficulty,controls,sound,lang',
-  'MainMenu displays all 12 ordered options (incl. KAPISMA, BASARIMLAR) incl. YETENEK AGACI + ZORLUK (' + menuIds + ')');
+assert(menuIds === 'continue,play,modes,skills,achievements,settings',
+  'MainMenu top level: DEVAM ET, OYNA, MODLAR, YETENEK AGACI, BASARIMLAR, AYARLAR (' + menuIds + ')');
+const subIds = (k) => { game.scenes.top.openSub(k); const s = game.scenes.top.items.map((i) => i.id).join(','); game.scenes.top.closeSub(); return s; };
+assert(subIds('play') === 'new,select,back' && subIds('modes') === 'survival,bossrush,versus,back' &&
+  subIds('settings') === 'difficulty,sound,lang,controls,back', 'submenus hold the expected rows ending in GERI');
 
 // ---------- 2) Karakter Seçim Ekranı + KIRA (Hızlı Suikastçı) ----------
+game.scenes.top.closeSub && game.scenes.top.sub && game.scenes.top.closeSub();
+game.scenes.top.openSub('play');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'new');
 await tap('Enter'); await run(20);
 assert(top() === 'charselect', 'YENI OYUN opens CharacterSelect first');
@@ -82,6 +87,8 @@ assert(p.x - xBeforeDash > 36, 'KIRA air-dash bursts forward rapidly (' + (p.x -
 
 // ---------- 3) TITAN (Ağır Dövüşçü) + Geniş Ground Slam ----------
 game.toMenu(); await run(45);
+game.scenes.top.closeSub && game.scenes.top.sub && game.scenes.top.closeSub();
+game.scenes.top.openSub('play');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'new');
 await tap('Enter'); await run(20);
 await tap('KeyD'); await run(5); // Kira -> Titan
@@ -119,6 +126,8 @@ assert(farEnemy.hp < farHp0, 'TITAN wide Ground Slam shockwave hits distant enem
 
 // ---------- 4) SONSUZ HAYATTA KALMA MODU (SurvivalMode) ----------
 game.toMenu(); await run(45);
+game.scenes.top.closeSub && game.scenes.top.sub && game.scenes.top.closeSub();
+game.scenes.top.openSub('modes');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'survival');
 await tap('Enter'); await run(20);
 assert(top() === 'charselect' && game.scenes.top.target === 'survival', 'HAYATTA KALMA opens CharacterSelect');
@@ -192,6 +201,8 @@ assert(game.save.survivalBestWave === 5 && game.save.survivalBestScore === 7770,
 
 // ---------- 5) BOSS RUSH MODU (BossRushMode) ----------
 game.toMenu(); await run(45);
+game.scenes.top.closeSub && game.scenes.top.sub && game.scenes.top.closeSub();
+game.scenes.top.openSub('modes');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'bossrush');
 await tap('Enter'); await run(20);
 assert(top() === 'charselect' && game.scenes.top.target === 'bossrush', 'BOSS RUSH opens CharacterSelect');

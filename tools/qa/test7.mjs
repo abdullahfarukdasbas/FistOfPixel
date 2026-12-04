@@ -300,6 +300,8 @@ assert(top() === 'complete', 'defeating Shadow Assassin completes level 12');
 // Bölüm Seç ekranında Kısım 2 kartları
 game.toMenu(); await run(60);
 const menu = game.scenes.top;
+menu.closeSub && menu.sub && menu.closeSub();
+menu.openSub('play');
 menu.index = menu.items.findIndex((i) => i.id === 'select');
 await tap('Enter'); await run(15);
 assert(top() === 'levelselect', 'level select opens');

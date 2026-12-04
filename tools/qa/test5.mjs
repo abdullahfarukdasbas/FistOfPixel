@@ -239,6 +239,8 @@ assert(LEVELS.length === 16 && LEVELS.slice(0, 12).every((l) => l.built), '16-le
 assert(['factory', 'skytower', 'citadel', 'desert'].every((id) => game.save.isUnlocked(id)), 'levels 6-9 unlocked in save');
 game.toMenu(); await run(60);
 const menu = game.scenes.top;
+menu.closeSub && menu.sub && menu.closeSub();
+menu.openSub('play');
 menu.index = menu.items.findIndex((i) => i.id === 'select');
 await tap('Enter'); await run(10);
 assert(top() === 'levelselect', 'level select opens');

@@ -20,6 +20,7 @@ const sceneName = () => (top() ? top().name : '?');
 
 // ---------- 1) Menü ve seçim ekranı ----------
 let menu = top();
+menu.openSub('modes');
 assert(menu.name === 'menu' && menu.items.some((i) => i.id === 'versus'), 'main menu has a KAPISMA item');
 assert(menu._label({ id: 'versus' }) === 'KAPISMA (2 KISI)', 'menu label');
 game.startVersus();

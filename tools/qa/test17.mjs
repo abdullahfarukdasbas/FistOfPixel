@@ -20,6 +20,8 @@ assert(difficultyId() === 'normal' && game.settings.difficulty === 'normal', 'de
 assert(CONFIG.DIFFICULTY_ORDER.join(',') === 'easy,normal,hard,extreme', 'four modes: KOLAY, NORMAL, ZOR, EKSTREM');
 const menu = game.scenes.top;
 assert(top() === 'menu', 'main menu open');
+menu.closeSub && menu.sub && menu.closeSub();
+menu.openSub('settings');
 menu.index = menu.items.findIndex((i) => i.id === 'difficulty');
 assert(menu.index >= 0 && menu._label(menu.items[menu.index]) === 'ZORLUK: < NORMAL >', 'menu shows ZORLUK: < NORMAL > when selected');
 await tap('KeyD'); await run(3);

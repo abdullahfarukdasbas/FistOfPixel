@@ -238,6 +238,8 @@ assert(top() === 'level' && game.scenes.top.levelId === 'factory', 'train -> fac
 game.toMenu(); await run(60);
 assert(top() === 'menu', 'back to menu');
 const menu = game.scenes.top;
+if (menu.sub) menu.closeSub();
+menu.openSub('play');
 const selIdx = menu.items.findIndex((i) => i.id === 'select');
 assert(selIdx >= 0, 'BOLUM SEC visible (' + menu.items.map((i) => i.id).join(',') + ')');
 menu.index = selIdx;

@@ -41,6 +41,8 @@ for (const [sid, s] of Object.entries(STORY)) {
 assert(missing.length === 0, 'all actor sprites, hero poses and glyphs valid; text fits 3 rows (' + missing.slice(0, 4).join(' | ') + ')');
 
 // ---------- 2) YENI OYUN → giriş sahnesi ----------
+game.scenes.top.closeSub && game.scenes.top.sub && game.scenes.top.closeSub();
+game.scenes.top.openSub('play');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'new');
 await tap('Enter'); await run(20);
 assert(top() === 'charselect', 'YENI OYUN opens character select');

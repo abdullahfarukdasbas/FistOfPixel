@@ -23,6 +23,7 @@ assert(game.settings.muted === true, 'M mutes');
 await tap('KeyM');
 assert(game.settings.muted === false, 'M unmutes');
 // Controls screen (navigate to KONTROLLER item in expanded 6/7-item MainMenu)
+game.scenes.top.openSub('settings');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'controls');
 await tap('Enter');
 await run(20);
@@ -30,6 +31,8 @@ assert(top() === 'controls', 'controls screen opens');
 await tap('Escape');
 await run(3);
 assert(top() === 'menu', 'controls closes back to menu');
+game.scenes.top.closeSub();
+game.scenes.top.openSub('play');
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'new');
 const baseBus = busCount();
 await tap('Enter');
