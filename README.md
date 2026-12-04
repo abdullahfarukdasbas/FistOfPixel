@@ -75,6 +75,7 @@ npm run qa:fuzz  # seeded random-input stress test (~4 min)
 - `tools/qa/` holds a Node test harness and 35 test suites, plus two slower tools: `fuzz.mjs`, a seeded random-input stress test that flags crashes, NaNs and entities inside walls, and `solvability.mjs`, a bot that fights through every arena of all 18 levels and reports softlocks (an enemy stuck outside the arena, unreachable, or never spawning). It was validated by re-introducing a real bug: the bot catches it.
 - Translations live in `js/i18n/`; `node tools/i18n_missing.mjs` lists any text without an English version.
 - URL options: `?level=<id>` jumps straight into a level (ids in `js/world/LevelList.js`), `?lang=en|tr` picks the language, `?debug` enables the F3 debug overlay.
+- **Development note:** Built and iterated using AI-assisted development workflows, verified by automated static checks, 35 QA suites, a solvability bot, and fuzz testing.
 
 ## License
 
@@ -103,3 +104,5 @@ Oyun **Türkçe** ve **İngilizce** oynanabilir: AYARLAR → DIL.
 Ana menü gruplu: **OYNA** (yeni oyun, bölüm seç), **MODLAR** (Hayatta Kalma, Boss Rush, Kapışma), **AYARLAR** (zorluk, ses, dil, kontroller). ESC geri döner.
 
 Yerelde çalıştırma: `npm start` (Node.js gerekir) ya da `index.html`'e çift tıkla. Kodda `js/` altını değiştirince `npm run build` ile `bundle.js`'i yenile.
+
+*Not: Bu proje yapay zekâ destekli geliştirme süreciyle geliştirilmiş ve otomatik testler, çözülebilirlik botu ile stres testleriyle doğrulanmıştır.*
