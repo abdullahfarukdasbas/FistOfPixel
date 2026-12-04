@@ -67,6 +67,7 @@ import { BossDialogue, DIALOGUE_KEYS } from '../ui/BossDialogue.js';
 import { LevelFeatures } from '../world/LevelFeatures.js';
 import { PixelFont } from '../ui/PixelFont.js';
 import { POWER_COLORS, powerPickupType, randomPower, rollPowerDrop } from '../world/PowerUps.js';
+import { t } from '../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const CB = CONFIG.COMBAT;
@@ -270,7 +271,7 @@ export class LevelScene extends Scene {
   announceBonus(id) {
     if (this.bonusAnnounced.includes(id)) return;
     this.bonusAnnounced.push(id);
-    this._showBanner('BONUS BOLUM ACILDI!', 2.8);
+    this._showBanner(t('BONUS BOLUM ACILDI!'), 2.8);
     bus.emit('bonus:unlocked', { id });
   }
 
@@ -310,7 +311,7 @@ export class LevelScene extends Scene {
     const gained = this.game.save.addXp(ch, amount);
     if (gained > 0) {
       const lvl = this.game.save.skillState(ch).level;
-      const msg = `SEVIYE ${lvl}! +${gained} YETENEK PUANI`;
+      const msg = t('SEVIYE {l}! +{g} YETENEK PUANI', { l: lvl, g: gained });
       if (this.banner) this._showToast(msg);
       else this._showBanner(msg, 2.4);
       bus.emit('skill:levelup', { character: ch, level: lvl, x: this.player.cx, y: this.player.cy });
@@ -422,10 +423,10 @@ export class LevelScene extends Scene {
       cam.addTrauma(0.5);
     }, this);
     bus.on('weapon:swap', (e) => {
-      this._showToast(`${WEAPON_DEFS[e.id].label} x${e.ammo}`);
+      this._showToast(`${t(WEAPON_DEFS[e.id].label)} x${e.ammo}`);
       this.hudFlash.ammo = 0.3;
     }, this);
-    bus.on('weapon:empty', () => this._showToast('CEPHANE YOK!'), this);
+    bus.on('weapon:empty', () => this._showToast(t('CEPHANE YOK!')), this);
 
     // ---------------- Dövüş ----------------
     bus.on('combat:hit', (hit) => {
@@ -443,14 +444,14 @@ export class LevelScene extends Scene {
     }, this);
 
     // ---------------- Yetenek Ağacı: özel vuruşlar ve ULTI ----------------
-    const ULTI_NAMES = { rook: 'PIKSEL FIRTINASI!', kira: 'GOLGE DANSI!', titan: 'DEPREM!' };
+    const ULTI_NAMES = { rook: t('PIKSEL FIRTINASI!'), kira: t('GOLGE DANSI!'), titan: t('DEPREM!') };
     const ULTI_COLORS = { rook: PAL.bandana, kira: PAL.kiraTrim, titan: PAL.titanOrange };
     bus.on('player:dashpunch', (e) => {
       this.particles.dust(e.x, e.y, 4, 8, -e.facing);
       cam.addTrauma(0.12, e.facing);
     }, this);
     bus.on('player:ultimate', (e) => {
-      this._showBanner(ULTI_NAMES[e.character] || 'ULTI!', 1.4);
+      this._showBanner(ULTI_NAMES[e.character] || t('ULTI!'), 1.4);
       this.whiteFlash = 0.18;
       cam.addTrauma(0.35);
       this.particles.ring(e.x, e.y, 4, 140, ULTI_COLORS[e.character] || PAL.gold, 0.3);
@@ -473,8 +474,8 @@ export class LevelScene extends Scene {
       this.particles.ring(e.x, e.y - 4, 4, 260, PAL.titanOrange, 0.4);
       for (let dx = -e.width / 2; dx <= e.width / 2; dx += 34) this.particles.landDust(e.x + dx, e.y, 1.2);
     }, this);
-    bus.on('player:rageFull', () => this._showToast('OFKE DOLU! E / I: ULTI'), this);
-    bus.on('player:rageNotReady', () => this._showToast('OFKE BARI HENUZ DOLMADI'), this);
+    bus.on('player:rageFull', () => this._showToast(t('OFKE DOLU! E / I: ULTI')), this);
+    bus.on('player:rageNotReady', () => this._showToast(t('OFKE BARI HENUZ DOLMADI')), this);
     bus.on('combat:block', (hit) => {
       this.particles.hitSpark(hit.x, hit.y, -hit.dir, false, true);
       cam.addTrauma(0.08, hit.dir);
@@ -495,10 +496,10 @@ export class LevelScene extends Scene {
       const col = POWER_COLORS[e.id][0];
       this.particles.ring(e.x, e.y, 3, 120, col, 0.3);
       this.particles.sparkle(e.x, e.y - 6, POWER_COLORS[e.id][1]);
-      this._showBanner(`${def.LABEL}! ${def.DESC}`, 1.8);
+      this._showBanner(t('{a}! {b}', { a: t(def.LABEL), b: t(def.DESC) }), 1.8);
     }, this);
     bus.on('power:end', (e) => {
-      if (this.player.alive) this._showToast(`${CONFIG.POWERUPS.TYPES[e.id].LABEL} BITTI`, 1.2);
+      if (this.player.alive) this._showToast(t('{x} BITTI', { x: t(CONFIG.POWERUPS.TYPES[e.id].LABEL) }), 1.2);
     }, this);
     bus.on('pickup:collect', (e) => {
       if (e.type === 'coin') {
@@ -508,11 +509,11 @@ export class LevelScene extends Scene {
         this.score += e.amount * SC.GOLD;
       } else if (e.type === 'apple' || e.type === 'chicken') {
         this.particles.sparkle(e.x, e.y, PAL.grassLight);
-        this._showToast(`+${e.amount} CAN`);
+        this._showToast(t('+{n} CAN', { n: e.amount }));
       } else if (!e.type.startsWith('pow_')) {
         this.particles.sparkle(e.x, e.y, PAL.metalLight);
         this.hudFlash.ammo = 0.3;
-        this._showToast(e.amount > 0 ? `+${e.amount} CEPHANE` : 'CEPHANE DOLU');
+        this._showToast(e.amount > 0 ? t('+{n} CEPHANE', { n: e.amount }) : t('CEPHANE DOLU'));
       }
     }, this);
 
@@ -528,7 +529,7 @@ export class LevelScene extends Scene {
       }
       cam.addTrauma(0.4);
       this.hitStop.heavy();
-      this._showToast('DUVAR YIKILDI!');
+      this._showToast(t('DUVAR YIKILDI!'));
     }, this);
     bus.on('crusher:slam', (e) => {
       if (!this.camera.isVisible(e.x - 16, e.y - 24, 32, 24, 0)) return;
@@ -543,13 +544,13 @@ export class LevelScene extends Scene {
       this.particles.sparkle(e.x, e.y - 2, lava ? PAL.lava : PAL.acid);
       this.particles.sparkle(e.x - 6, e.y, lava ? PAL.lavaLight : PAL.acidLight);
       cam.addTrauma(0.25);
-      this._showToast(lava ? 'LAV!' : 'ASIT!');
+      this._showToast(lava ? t('LAV!') : t('ASIT!'));
     }, this);
     // ---------------- Paket B tehlikeleri ----------------
     bus.on('player:laser', (e) => {
       this.particles.hitSpark(e.x, e.y, 1, true);
       cam.addTrauma(0.35);
-      this._showToast('LAZER!');
+      this._showToast(t('LAZER!'));
     }, this);
     bus.on('laser:fire', (e) => {
       if (this.camera.isVisible(e.x - 8, e.y, 16, 120, 0)) cam.addTrauma(0.05);
@@ -562,7 +563,7 @@ export class LevelScene extends Scene {
       // İlk esintide bir kez ipucu (her döngüde yazı çıkmasın)
       if (this._windHint) return;
       this._windHint = true;
-      this._showToast('RUZGAR! YONUNE DIKKAT');
+      this._showToast(t('RUZGAR! YONUNE DIKKAT'));
     }, this);
     // ---------------- Paket C tehlikeleri ve düşmanları ----------------
     bus.on('bomb:explode', (e) => {
@@ -576,7 +577,7 @@ export class LevelScene extends Scene {
     bus.on('player:quicksand', (e) => {
       this.particles.dust(e.x, e.y, 4, 8);
       cam.addTrauma(0.24);
-      this._showToast('BATAN KUM! SPACE ILE ZIPLA');
+      this._showToast(t('BATAN KUM! SPACE ILE ZIPLA'));
     }, this);
     bus.on('player:quicksandJump', (e) => {
       this.particles.dust(e.x, e.y, 3, 6);
@@ -593,7 +594,7 @@ export class LevelScene extends Scene {
     bus.on('player:icicle', (e) => {
       this.particles.sparkle(e.x, e.y, PAL.iceLight);
       cam.addTrauma(0.3);
-      this._showToast('BUZ SARKITI!');
+      this._showToast(t('BUZ SARKITI!'));
     }, this);
     bus.on('shadow:clone', (e) => {
       this.particles.ring(e.x, e.y, 3, 95, PAL.neonPink, 0.25);
@@ -603,7 +604,7 @@ export class LevelScene extends Scene {
       this.particles.sparkle(e.x, e.y - 4, PAL.flame);
       this.particles.sparkle(e.x + 4, e.y, PAL.flameCore);
       cam.addTrauma(0.28);
-      this._showToast('ALEV BORUSU!');
+      this._showToast(t('ALEV BORUSU!'));
     }, this);
     bus.on('acidDrop:splash', (e) => {
       if (this.camera.isVisible(e.x - 8, e.y - 12, 16, 16, 0)) {
@@ -633,7 +634,7 @@ export class LevelScene extends Scene {
     bus.on('enemy:healStart', (e) => {
       if (!this._medicHint) {
         this._medicHint = true;
-        this._showToast('SIFACI IYILESTIRIYOR! ONCE ONU VUR', 2.4);
+        this._showToast(t('SIFACI IYILESTIRIYOR! ONCE ONU VUR'), 2.4);
       }
       this.particles.sparkle(e.x, e.y - 6, ENEMY_PAL.medic.healLight);
     }, this);
@@ -679,7 +680,7 @@ export class LevelScene extends Scene {
     bus.on('enemy:guardbreak', (e) => {
       this.particles.debris(e.x, e.y, 'barrel', 10);
       this.particles.hitSpark(e.x, e.y, e.enemy.facing, true);
-      this._showToast('KALKAN KIRILDI!');
+      this._showToast(t('KALKAN KIRILDI!'));
       cam.addTrauma(0.3);
     }, this);
     // Düşman çeşitliliği: şok dalgası, patlama, kanca
@@ -706,7 +707,7 @@ export class LevelScene extends Scene {
 
     // ---------------- Yakın dövüş silahları ve etkileşimli ortam öğeleri ----------------
     bus.on('melee:pickup', (e) => {
-      this._showToast(`${meleeStats(e.id).LABEL} ALINDI`);
+      this._showToast(t('{x} ALINDI', { x: t(meleeStats(e.id).LABEL) }));
       this.particles.sparkle(e.x, e.y, MELEE_PAL[e.id].spark);
       this.hudFlash.ammo = 0.3;
     }, this);
@@ -730,7 +731,7 @@ export class LevelScene extends Scene {
       this.particles.hitSpark(e.x, e.y, e.facing || 1, true);
       cam.addTrauma(0.3);
       this.hitStop.heavy();
-      this._showToast('SILAH KIRILDI!');
+      this._showToast(t('SILAH KIRILDI!'));
     }, this);
     bus.on('barrel:pick', (e) => this.particles.dust(e.x, e.y + 6, 2, 5), this);
     bus.on('barrel:throw', (e) => {
@@ -752,7 +753,7 @@ export class LevelScene extends Scene {
     bus.on('chandelier:warn', (e) => {
       this.particles.sparkle(e.x, e.y, ENV_PAL.chandelier.warn);
       cam.addTrauma(0.12);
-      this._showToast('AVIZE KOPUYOR!');
+      this._showToast(t('AVIZE KOPUYOR!'));
     }, this);
     bus.on('chandelier:land', (e) => {
       this.particles.debris(e.x, e.y - 4, 'castle', 14);
@@ -770,7 +771,7 @@ export class LevelScene extends Scene {
     bus.on('puddle:warn', (e) => {
       if (!this._elecHint) {
         this._elecHint = true;
-        this._showToast('ELEKTRIK! SUDAN UZAK DUR');
+        this._showToast(t('ELEKTRIK! SUDAN UZAK DUR'));
       }
       if (this.camera.isVisible(e.x - 40, e.y - 20, 80, 30, 0)) cam.addTrauma(0.05);
     }, this);
@@ -786,7 +787,7 @@ export class LevelScene extends Scene {
 
     // ---------------- Arena ----------------
     bus.on('arena:start', (e) => {
-      if (!e.arena.isBoss) this._showBanner(e.arena.isAmbush ? 'PUSU!' : 'SAVAS!');
+      if (!e.arena.isBoss) this._showBanner(e.arena.isAmbush ? t('PUSU!') : t('SAVAS!'));
     }, this);
 
     // ---------------- F1: hedefler, şalterler, kapılar, kristaller, kovalamaca ----------------
@@ -806,14 +807,14 @@ export class LevelScene extends Scene {
       }
     }, this);
     bus.on('objective:done', (e) => {
-      const label = this.level.objectiveLabel || 'HEDEF';
+      const label = t(this.level.objectiveLabel || 'HEDEF');
       // F5: köylü / esir sözleri başının üstünde konuşma balonunda (LevelFeatures.renderSpeech); diğerleri daha uzun bildirim
       const speaks = e.obj && (e.obj.kind === 'cage' || e.obj.kind === 'cell');
       // Balon çıkacaksa büyük afiş hiç açılmaz (üst üste binmesin); sayaç HUD'da zaten görünür
       const bubble = speaks && !!e.say;
       if (!bubble) {
         if (e.all) {
-          this._showBanner(this.level.exitLocked ? `${label} TAMAM! CIKIS ACILDI` : `${label} TAMAM!`, 2.6);
+          this._showBanner(this.level.exitLocked ? t('{x} TAMAM! CIKIS ACILDI', { x: label }) : t('{x} TAMAM!', { x: label }), 2.6);
         } else {
           this._showBanner(`${label} ${e.count}/${e.total}`, 2.0);
         }
@@ -829,7 +830,7 @@ export class LevelScene extends Scene {
       this.particles.ring(e.x, e.y, 4, 110, PAL.gold, 0.3);
     }, this);    bus.on('switch:on', (e) => {
       this.particles.hitSpark(e.x, e.y, 1, true);
-      this._showToast('SALTER ACILDI!');
+      this._showToast(t('SALTER ACILDI!'));
     }, this);
     bus.on('gate:open', (e) => {
       cam.addTrauma(0.25);
@@ -839,18 +840,18 @@ export class LevelScene extends Scene {
       this.score += SC.SECRET;
       this.particles.ring(e.x, e.y, 4, 130, PAL.crystalGlow, 0.3);
       this.particles.sparkle(e.x, e.y, PAL.crystalLight);
-      this._showBanner(`PIKSEL KRISTALI ${e.count}/${e.total}`, 2.0);
+      this._showBanner(t('PIKSEL KRISTALI {a}/{b}', { a: e.count, b: e.total }), 2.0);
     }, this);
     bus.on('wall:deny', () => {
       if (this._denyHint) return;
       this._denyHint = true;
-      this._showToast('CELIK KAPAK: HUCUM YUMRUGU GEREKIR');
+      this._showToast(t('CELIK KAPAK: HUCUM YUMRUGU GEREKIR'));
     }, this);
     bus.on('chase:start', (e) => {
-      this._showBanner(e.banner || 'KAC!', 2.2);
+      this._showBanner(e.banner || t('KAC!'), 2.2);
       cam.addTrauma(0.6);
     }, this);
-    const CAUGHT = { avalanche: 'CIG SENI YAKALADI!', blast: 'PATLAMA SENI SAVURDU!', lava: 'LAV SENI YAKTI!', collapse: 'TAVAN USTUNE COKTU!' };
+    const CAUGHT = { avalanche: t('CIG SENI YAKALADI!'), blast: t('PATLAMA SENI SAVURDU!'), lava: t('LAV SENI YAKTI!'), collapse: t('TAVAN USTUNE COKTU!') };
     bus.on('chase:caught', (e) => {
       const kind = this.level.chase ? this.level.chase.kind : 'avalanche';
       this.particles.sparkle(e.x, e.y, kind === 'avalanche' ? PAL.avalanche : PAL.fire);
@@ -858,7 +859,7 @@ export class LevelScene extends Scene {
     }, this);
     bus.on('chase:end', () => {
       cam.addTrauma(0.5);
-      this._showBanner((this.level.chase && this.level.chase.endBanner) || 'KURTULDUN!', 2.0);
+      this._showBanner((this.level.chase && this.level.chase.endBanner) || t('KURTULDUN!'), 2.0);
     }, this);
     bus.on('chase:boom', (e) => {
       this.particles.explosion(e.x, e.y, Math.random() < 0.35);
@@ -868,7 +869,7 @@ export class LevelScene extends Scene {
     // F4 (S5): geri sayım
     bus.on('timer:expired', () => {
       const p = this.player;
-      this._showBanner('SURE DOLDU!', 2.4);
+      this._showBanner(t('SURE DOLDU!'), 2.4);
       if (p.alive) {
         p.invuln = 0;
         p.ultiActive = false;
@@ -876,32 +877,32 @@ export class LevelScene extends Scene {
       }
     }, this);
     bus.on('timer:stopped', (e) => {
-      if (e.left > 0) this._showToast(`SURE DURDU! KALAN ${Math.ceil(e.left)} SN`);
+      if (e.left > 0) this._showToast(t('SURE DURDU! KALAN {n} SN', { n: Math.ceil(e.left) }));
     }, this);
     // F3: asansör, asma köprü, ortam KO'su
-    bus.on('lift:start', () => this._showToast('ASANSOR HAREKET EDIYOR...'), this);
+    bus.on('lift:start', () => this._showToast(t('ASANSOR HAREKET EDIYOR...')), this);
     bus.on('lift:stop', (e) => {
-      this._showBanner(e.banner || 'ASANSOR DURDU! SAVUN!', 2.0);
+      this._showBanner(e.banner || t('ASANSOR DURDU! SAVUN!'), 2.0);
       cam.addTrauma(0.3);
     }, this);
-    bus.on('lift:top', () => this._showToast('ZIRVE!'), this);
-    bus.on('lift:return', () => this._showToast('ASANSOR GERI INIYOR...'), this);
+    bus.on('lift:top', () => this._showToast(t('ZIRVE!')), this);
+    bus.on('lift:return', () => this._showToast(t('ASANSOR GERI INIYOR...')), this);
     bus.on('bridge:down', (e) => {
       cam.addTrauma(0.45);
       this.particles.landDust(e.x, e.y, 1.6);
-      this._showBanner('ASMA KOPRU INDI!', 2.0);
+      this._showBanner(t('ASMA KOPRU INDI!'), 2.0);
     }, this);
     bus.on('enemy:envko', (e) => {
       const bonus = SC.ENV_KO ?? 150;
       this.score += bonus;
       this._gainXp(Math.round(bonus / CONFIG.SKILLS.KILL_XP_DIV));
       this.particles.ring(e.x, e.y, 3, 120, PAL.gold, 0.25);
-      this._showToast(`ORTAM KO! +${bonus}`);
+      this._showToast(t('ORTAM KO! +{n}', { n: bonus }));
       this.stats.envKo = (this.stats.envKo || 0) + 1;
     }, this);
     bus.on('feature:event', (e) => this._onFeatureEvent(e), this);
     bus.on('arena:wave', (e) => {
-      if (!e.arena.isBoss && e.index > 0) this._showToast(`DALGA ${e.index + 1}`);
+      if (!e.arena.isBoss && e.index > 0) this._showToast(t('DALGA {n}', { n: e.index + 1 }));
       // Biyo-Laboratuvar: yeni dalga başlarken arenadaki sağlam cam kapsüller kırılır
       const b = e.arena.bounds;
       let brokenNow = 0;
@@ -918,7 +919,7 @@ export class LevelScene extends Scene {
       }
     }, this);
     bus.on('arena:clear', (e) => {
-      if (!e.arena.isBoss) this._showBanner('TEMIZLENDI!');
+      if (!e.arena.isBoss) this._showBanner(t('TEMIZLENDI!'));
     }, this);
 
     // ---------------- Boss ----------------
@@ -931,7 +932,7 @@ export class LevelScene extends Scene {
       if (e.count >= SC.COMBO_MIN) {
         const bonus = e.count * SC.COMBO_PER_HIT;
         this.score += bonus;
-        this._showToast(`${e.count} KOMBO! +${bonus}`);
+        this._showToast(t('{c} KOMBO! +{n}', { c: e.count, n: bonus }));
       }
     }, this);
     bus.on('boss:step', (e) => {
@@ -939,7 +940,7 @@ export class LevelScene extends Scene {
       this.particles.dust(e.x, e.y, 2, 6);
     }, this);
     bus.on('boss:punch', () => cam.addTrauma(0.1), this);
-    bus.on('boss:rockets', () => this._showToast('ROKET!'), this);
+    bus.on('boss:rockets', () => this._showToast(t('ROKET!')), this);
     bus.on('boss:rocketHit', (e) => {
       this.particles.explosion(e.x, e.y - 6, false);
       cam.addTrauma(0.22);
@@ -959,7 +960,7 @@ export class LevelScene extends Scene {
       this.particles.slam(e.x, e.y);
       cam.addTrauma(0.5);
     }, this);
-    bus.on('boss:summon', () => this._showToast('TAKVIYE!'), this);
+    bus.on('boss:summon', () => this._showToast(t('TAKVIYE!')), this);
     bus.on('boss:phase2start', (e) => {
       cam.addTrauma(0.6);
       this.whiteFlash = 0.2;
@@ -971,10 +972,10 @@ export class LevelScene extends Scene {
       this.particles.explosion(e.x + 10, e.y - 16, true);
       const bt = e.boss ? e.boss.type : '';
       this._showBanner(
-        bt === 'omega' ? 'FAZ 2: CEKIRDEK ACILISI!'
-          : bt === 'emperor' ? 'FAZ 2: KIZIL AURA!'
-          : bt === 'shadow' ? 'FAZ 2: GOLGE KLONU!'
-          : 'FAZ 2: OFKE!'
+        bt === 'omega' ? t('FAZ 2: CEKIRDEK ACILISI!')
+          : bt === 'emperor' ? t('FAZ 2: KIZIL AURA!')
+          : bt === 'shadow' ? t('FAZ 2: GOLGE KLONU!')
+          : t('FAZ 2: OFKE!')
       );
     }, this);
     // ---------------- Paket B & D: 3 Fazlı Boss'lar ----------------
@@ -984,24 +985,24 @@ export class LevelScene extends Scene {
       this.particles.explosion(e.x - 10, e.y - 10, true);
       this.particles.explosion(e.x + 12, e.y + 4, true);
       const bt = e.boss ? e.boss.type : '';
-      this._showBanner(bt === 'omega' ? 'FAZ 3: KRITIK ERIME!' : 'FAZ 3: ASIRI YUKLENME!');
+      this._showBanner(bt === 'omega' ? t('FAZ 3: KRITIK ERIME!') : t('FAZ 3: ASIRI YUKLENME!'));
     }, this);
     bus.on('omega:lowgrav', () => {
       cam.addTrauma(0.18);
-      this._showToast('DUSUK YERCEKIMI AKTIF!');
+      this._showToast(t('DUSUK YERCEKIMI AKTIF!'));
     }, this);
     bus.on('omega:finalBlow', (e) => {
       this.hitStop.trigger(0.65);
       this.whiteFlash = 0.5;
       cam.addTrauma(1);
       this.particles.explosion(e.x, e.y, true);
-      this._showBanner('CEKIRDEK COKUYOR!', 1.5);
+      this._showBanner(t('CEKIRDEK COKUYOR!'), 1.5);
     }, this);
     bus.on('omega:powerDown', (e) => {
       this.whiteFlash = 0.45;
       cam.addTrauma(0.85);
       this.particles.ring(e.x, e.y, 4, 150, PAL.white, 0.35);
-      this._showToast('REAKTOR SONDU!');
+      this._showToast(t('REAKTOR SONDU!'));
     }, this);
     bus.on('emperor:teleWarn', (e) => {
       this.particles.ring(e.from, this.player.cy, 3, 80, '#2ce8f5', 0.25);
@@ -1013,13 +1014,13 @@ export class LevelScene extends Scene {
     }, this);
     bus.on('emperor:slash', () => cam.addTrauma(0.1), this);
     bus.on('emperor:laser', () => cam.addTrauma(0.2), this);
-    bus.on('emperor:orb', () => this._showToast('PLAZMA KURESI!'), this);
+    bus.on('emperor:orb', () => this._showToast(t('PLAZMA KURESI!')), this);
     bus.on('emperor:orbPop', (e) => this.particles.hitSpark(e.x, e.y, 1, false, true), this);
     bus.on('emperor:column', (e) => {
       this.particles.dust(e.x, e.y, 2, 8);
       cam.addTrauma(0.12);
     }, this);
-    bus.on('emperor:columns', () => this._showToast('ENERJI SUTUNLARI! ORTAYA KAC'), this);
+    bus.on('emperor:columns', () => this._showToast(t('ENERJI SUTUNLARI! ORTAYA KAC')), this);
     bus.on('emperor:dash', () => cam.addTrauma(0.25), this);
     bus.on('emperor:finalBlow', (e) => {
       // Dramatik ölüm: uzun donma, beyaz flaş, güçlü sarsıntı
@@ -1043,13 +1044,13 @@ export class LevelScene extends Scene {
       this._showBanner(e.boss.name);
       cam.addTrauma(0.4);
       const tm = this.features.timer;
-      if (tm && tm.running) this._showToast('SAYAC DURAKLADI!', 2.2);
+      if (tm && tm.running) this._showToast(t('SAYAC DURAKLADI!'), 2.2);
     }, this);
     bus.on('miniboss:phase2', (e) => {
       cam.addTrauma(0.6);
       this.whiteFlash = 0.15;
       this.particles.explosion(e.x, e.y, false);
-      this._showBanner(`FAZ 2: ${e.boss.phase2Text}`);
+      this._showBanner(t('FAZ 2: {x}', { x: t(e.boss.phase2Text) }));
     }, this);
     bus.on('miniboss:cartBreak', (e) => {
       this.particles.debris(e.x, e.y - 10, 'wood', 14);
@@ -1065,8 +1066,8 @@ export class LevelScene extends Scene {
     bus.on('miniboss:steam', (e) => {
       this.particles.spawn({ type: 'px', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 24, vy: -36 - Math.random() * 30, gravity: -20, life: 0.5, color: MB.cranebot.steam, size: 2 });
     }, this);
-    bus.on('miniboss:overheat', () => this._showToast('ASIRI ISINDI! SIMDI VUR!', 1.8), this);
-    bus.on('miniboss:magnet', (e) => this._showToast(e.caught ? 'MIKNATIS CEKTI!' : 'KACTIN! ROBOT ISINIYOR', 1.4), this);
+    bus.on('miniboss:overheat', () => this._showToast(t('ASIRI ISINDI! SIMDI VUR!'), 1.8), this);
+    bus.on('miniboss:magnet', (e) => this._showToast(e.caught ? t('MIKNATIS CEKTI!') : t('KACTIN! ROBOT ISINIYOR'), 1.4), this);
     bus.on('miniboss:zap', (e) => {
       this.particles.ring(e.x, e.y, 3, 100, MB.cranebot.arc, 0.25);
       cam.addTrauma(0.3);
@@ -1129,7 +1130,7 @@ export class LevelScene extends Scene {
     this.whiteFlash = 0.25;
     this.camera.addTrauma(0.8);
     this.particles.explosion(e.x, e.y, true);
-    this._showBanner(`${b.name} YENILDI!`, 2.4);
+    this._showBanner(t('{x} YENILDI!', { x: t(b.name) }), 2.4);
     // Ara boss ödülü: garanti güçlendirme
     const drops = globalThis.__FOP_NO_POWERDROPS ? 0 : CONFIG.POWERUPS.MINIBOSS_DROP;
     for (let i = 0; i < drops; i++) this.pickups.spawn(powerPickupType(randomPower()), e.x, e.y - 8, 0.7);
@@ -1140,13 +1141,13 @@ export class LevelScene extends Scene {
     this.whiteFlash = 0.35;
     this.camera.addTrauma(1);
     this.particles.explosion(e.x, e.y, true);
-    const t = e.boss ? e.boss.type : '';
+    const bt = e.boss ? e.boss.type : '';
     this._showBanner(
-      t === 'omega' ? 'OMEGA CEKIRDEK YOK EDILDI!'
-        : t === 'champion' ? 'SAMPIYON YENILDI!'
-        : t === 'shadow' ? 'SUIKASTCI YENILDI!'
-        : t === 'emperor' ? 'IMPARATOR DUSTU!'
-        : 'BOSS YENILDI!',
+      bt === 'omega' ? t('OMEGA CEKIRDEK YOK EDILDI!')
+        : bt === 'champion' ? t('SAMPIYON YENILDI!')
+        : bt === 'shadow' ? t('SUIKASTCI YENILDI!')
+        : bt === 'emperor' ? t('IMPARATOR DUSTU!')
+        : t('BOSS YENILDI!'),
       3
     );
     this.game.music.stop(1.2);
@@ -1158,7 +1159,7 @@ export class LevelScene extends Scene {
     }
     if (this.levelId !== 'test') this.victoryTimer = VICTORY_DELAY;
     // Son söz: kısa oyun içi diyalog (zafer sayacı diyalog kapanana dek bekler), ardından mevcut after_* / tamamlandı akışı
-    this._queueDialogue(t);
+    this._queueDialogue(bt);
   }
 
   resume() {
@@ -1186,17 +1187,18 @@ export class LevelScene extends Scene {
     this.particles.spawn({ type: 'px', x: p.x + Math.random() * p.w, y: p.y + Math.random() * p.h, vx: (Math.random() - 0.5) * 16, vy: -30 - Math.random() * 20, gravity: -10, life: 0.45, color: Math.random() < 0.5 ? c[0] : c[1], size: 1 });
   }
 
-  _showBanner(text, t = 2.2) {
-    this.banner = { text, t };
+  _showBanner(text, dur = 2.2) {
+    this.banner = { text: t(text), t: dur };
   }
 
   /** Bildirim kuyrugu: gosterilen bildirim ezilmez, yenisi sirada bekler (en fazla 4; ayni metin tekrar eklenmez). */
-  _showToast(text, t = 1.6) {
-    if (!this.toast) { this.toast = { text, t }; return; }
-    if (this.toast.text === text) { this.toast.t = Math.max(this.toast.t, t); return; }
+  _showToast(text, dur = 1.6) {
+    text = t(text);
+    if (!this.toast) { this.toast = { text, t: dur }; return; }
+    if (this.toast.text === text) { this.toast.t = Math.max(this.toast.t, dur); return; }
     const q = this.toastQueue;
     if (q.some((x) => x.text === text)) return;
-    q.push({ text, t });
+    q.push({ text, t: dur });
     if (q.length > 4) q.shift();
   }
 
@@ -1262,7 +1264,7 @@ export class LevelScene extends Scene {
       input.consume('up');
       if (!this.features.exitOpen) {
         const f = this.features;
-        this._showToast(`KILITLI! ONCE ${this.level.objectiveLabel || 'HEDEF'} ${f.objectiveCount}/${f.objectiveTotal}`);
+        this._showToast(t('KILITLI! ONCE {x} {a}/{b}', { x: t(this.level.objectiveLabel || 'HEDEF'), a: f.objectiveCount, b: f.objectiveTotal }));
         bus.emit('shop:deny', {});
         return;
       }
@@ -1388,9 +1390,9 @@ export class LevelScene extends Scene {
     if (bonusGold > 0) player.gold += bonusGold;
     // Bölüm Tamamlandı bildirimi: yeni bonus bölüm / Kâbus kampanyası açıldı / Kâbus fethedildi
     let notice = '';
-    if (this.bonusAnnounced.length > 0) notice = 'BONUS BOLUM ACILDI!';
-    else if (this.nightmare && victory) notice = 'KABUS FETHEDILDI!';
-    else if (victory && chal.campaignNew) notice = 'KABUS HIKAYESI ACILDI!';
+    if (this.bonusAnnounced.length > 0) notice = t('BONUS BOLUM ACILDI!');
+    else if (this.nightmare && victory) notice = t('KABUS FETHEDILDI!');
+    else if (victory && chal.campaignNew) notice = t('KABUS HIKAYESI ACILDI!');
     const next = this.level.next;
     g.music.stop(0.4);
     const nightTitle = this.nightmare && victory;
@@ -1400,19 +1402,19 @@ export class LevelScene extends Scene {
       notice,
       nightmare: this.nightmare,
       title: nightTitle
-        ? 'KABUS FETHEDILDI!'
+        ? t('KABUS FETHEDILDI!')
         : victory
-          ? this.level.victoryTitle || 'ZAFER!'
+          ? this.level.victoryTitle || t('ZAFER!')
           : this.nightmare
-            ? `KABUS: BOLUM ${levelNumber(this.levelId)} TAMAM!`
-            : this.level.completeTitle || `BOLUM ${levelNumber(this.levelId) || ''} TAMAMLANDI!`,
+            ? t('KABUS: BOLUM {n} TAMAM!', { n: levelNumber(this.levelId) })
+            : t(this.level.completeTitle || t('BOLUM {n} TAMAMLANDI!', { n: levelNumber(this.levelId) || '' })),
       subtitle: nightTitle
-        ? 'TUM BOLUMLER KABUS MODUNDA TAMAMLANDI!'
+        ? t('TUM BOLUMLER KABUS MODUNDA TAMAMLANDI!')
         : victory
-          ? this.level.victoryText || 'TUM BOLUMLER TAMAMLANDI!'
+          ? this.level.victoryText || t('TUM BOLUMLER TAMAMLANDI!')
           : bonusGold > 0 && this.level.completeSubtitle
-            ? `${this.level.completeSubtitle}  +${bonusGold} ALTIN`
-            : this.level.completeSubtitle || this.level.title,
+            ? t('{x}  +{n} ALTIN', { x: t(this.level.completeSubtitle), n: bonusGold })
+            : t(this.level.completeSubtitle || this.level.title),
       stats: {
         time: st.time,
         kills: st.kills,
@@ -1447,7 +1449,7 @@ export class LevelScene extends Scene {
         scene.game.scenes.replace('shop', {
           player,
           mode: 'transition',
-          subtitle: levelInfo(next) ? `SIRADAKI: BOLUM ${levelInfo(next).num} - ${levelInfo(next).name}` : 'YOLA CIKMADAN ONCE HAZIRLAN!',
+          subtitle: levelInfo(next) ? t('SIRADAKI: BOLUM {n} - {x}', { n: levelInfo(next).num, x: t(levelInfo(next).name) }) : t('YOLA CIKMADAN ONCE HAZIRLAN!'),
           onClose: () => g.gotoLevel(next, { ...player.exportProgress(), score: this.score }),
         });
       },
@@ -1553,7 +1555,7 @@ export class LevelScene extends Scene {
         s.justFound = false;
         this.stats.secrets++;
         this.score += SC.SECRET;
-        this._showBanner('GIZLI ODA BULUNDU!');
+        this._showBanner(t('GIZLI ODA BULUNDU!'));
         bus.emit('secret:found', { secret: s });
       }
     }
@@ -1565,7 +1567,7 @@ export class LevelScene extends Scene {
     const goal = this.level.goal;
     if (!this.goalReached && goal && aabbOverlap(this.player, goal)) {
       this.goalReached = true;
-      this._showBanner('TEST HARITASI TAMAMLANDI!');
+      this._showBanner(t('TEST HARITASI TAMAMLANDI!'));
       bus.emit('level:goal', {});
     }
 
@@ -2068,8 +2070,8 @@ export class LevelScene extends Scene {
   /** Etkileşim ipuçları: dükkan ve kapı üstünde zıplayan "W" balonu. */
   _drawPrompts(r) {
     if (this.leaving || !this.player.alive) return;
-    const t = this.game.time;
-    const bob = Math.round(Math.sin(t * 6) * 1.5);
+    const tm = this.game.time;
+    const bob = Math.round(Math.sin(tm * 6) * 1.5);
     const draw = (x, y, label) => {
       const w = label.length * 4 + 14;
       r.rect(x - w / 2 - 1, y - 1 + bob, w + 2, 11, PAL.outline);
@@ -2079,8 +2081,8 @@ export class LevelScene extends Scene {
       r.text(label, x - w / 2 + 11, y + 2 + bob, PAL.ink);
       r.rect(x - 1, y + 9 + bob, 3, 2, PAL.white);
     };
-    if (this.nearShop) draw(this.nearShop.x, this.nearShop.y - 72, 'DUKKAN');
-    else if (this.nearExit) draw(this.level.exit.x + this.level.exit.w / 2, this.level.exit.y - 14, this.features.exitOpen ? 'GIR' : 'KILITLI');
+    if (this.nearShop) draw(this.nearShop.x, this.nearShop.y - 72, t('DUKKAN'));
+    else if (this.nearExit) draw(this.level.exit.x + this.level.exit.w / 2, this.level.exit.y - 14, this.features.exitOpen ? t('GIR') : t('KILITLI'));
     else {
       const ep = this.env.prompt();
       if (ep) draw(ep.x, ep.y, ep.label);

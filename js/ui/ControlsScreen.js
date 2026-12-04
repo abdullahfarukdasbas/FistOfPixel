@@ -5,6 +5,7 @@ import { Scene } from '../core/SceneManager.js';
 import { bus } from '../core/EventBus.js';
 import { PAL } from '../gfx/Palette.js';
 import { PixelFont } from './PixelFont.js';
+import { t } from '../core/i18n.js';
 
 // [eylem, klavye, gamepad, dokunmatik] — null satır = bölüm başlığı. Dokunmatik cihazda gamepad sütunu yerine dokunmatik tuş adları.
 const ROWS = [
@@ -64,32 +65,32 @@ export class ControlsScreen extends Scene {
     r.rect(x - 2, 4, w + 4, r.height - 8, PAL.outline);
     r.rect(x - 1, 5, w + 2, r.height - 10, PAL.goldDark);
     r.rect(x, 6, w, r.height - 12, '#241830');
-    PixelFont.draw(r, 'KONTROLLER', W / 2, 10, PAL.gold, { align: 'center', outline: PAL.outline });
+    PixelFont.draw(r, t('KONTROLLER'), W / 2, 10, PAL.gold, { align: 'center', outline: PAL.outline });
 
     const cA = x + 6;
     const cK = x + 150;
     const cG = x + 268;
     let y = 22;
-    r.text('EYLEM', cA, y, PAL.stone);
-    r.text('KLAVYE', cK, y, PAL.stone);
+    r.text(t('EYLEM'), cA, y, PAL.stone);
+    r.text(t('KLAVYE'), cK, y, PAL.stone);
     const touch = this.game.input.lastDevice === 'touch';
-    r.text(touch ? 'DOKUNMATIK' : 'GAMEPAD', cG, y, PAL.stone);
+    r.text(touch ? t('DOKUNMATIK') : t('GAMEPAD'), cG, y, PAL.stone);
     r.rect(x + 4, y + 6, w - 8, 1, PAL.woodDark);
     y += 9;
     for (const [label, key, pad, tch] of ROWS) {
       if (key === null) {
-        r.text(label, cA, y + 1, PAL.gold, { shadow: PAL.outline });
+        r.text(t(label), cA, y + 1, PAL.gold, { shadow: PAL.outline });
         y += 8;
         continue;
       }
-      r.text(label, cA + 4, y, PAL.white);
-      r.text(key, cK, y, PAL.yellow);
-      r.text(touch ? tch : pad, cG, y, '#2ce8f5');
+      r.text(t(label), cA + 4, y, PAL.white);
+      r.text(t(key), cK, y, PAL.yellow);
+      r.text(t(touch ? tch : pad), cG, y, '#2ce8f5');
       y += 6;
     }
-    r.text('W / YUKARI OK ASLA ZIPLATMAZ: ZIPLAMA YALNIZCA SPACE (Z / GAMEPAD A)', W / 2, r.height - 22, PAL.stoneLight, { align: 'center' });
+    r.text(t('W / YUKARI OK ASLA ZIPLATMAZ: ZIPLAMA YALNIZCA SPACE (Z / GAMEPAD A)'), W / 2, r.height - 22, PAL.stoneLight, { align: 'center' });
     if (Math.floor(this.t * 2.5) % 2 === 0) {
-      r.text(touch ? 'GERI / TAMAM: KAPAT' : 'ESC / ENTER: GERI', W / 2, r.height - 14, PAL.white, { align: 'center', shadow: PAL.outline });
+      r.text(touch ? t('GERI / TAMAM: KAPAT') : t('ESC / ENTER: GERI'), W / 2, r.height - 14, PAL.white, { align: 'center', shadow: PAL.outline });
     }
   }
 }

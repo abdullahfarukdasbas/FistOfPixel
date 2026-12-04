@@ -15,6 +15,7 @@ import { drawVillager } from '../gfx/sprites/villagerSprites.js';
 import { FRIENDS } from '../story/Story.js';
 import { diff } from '../core/Difficulty.js';
 import { T } from './Tiles.js';
+import { t } from '../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const GATE_OPEN_TIME = 0.55;
@@ -59,12 +60,13 @@ export const OBJECTIVE_KINDS = Object.freeze({
  */
 function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   cx = Math.round(cx); tipY = Math.round(tipY); // tam piksel: balon konusanla birlikte kayar, titremez
+  text = t(text);   // ceviri satirlara kirilmadan once yapilir
   let name = '';
   let body = text;
   const m = /^([A-Z ]{2,16}):\s*(.*)$/.exec(text);
   if (m) {
     body = m[2];
-    if (m[1] !== 'KOYLU' && m[1] !== 'ESIR') name = m[1];
+    if (!['KOYLU', 'ESIR', 'VILLAGER', 'PRISONER'].includes(m[1])) name = m[1];
   }
   const lines = [];
   for (const word of body.split(' ')) {
@@ -1184,7 +1186,7 @@ export class LevelFeatures {
       if (f.talkT <= 0 || !player) continue;
       if (Math.abs(player.cx - f.x) > SPEECH_RANGE_X || Math.abs((player.y + player.h / 2) - f.y) > SPEECH_RANGE_Y) continue;
       const el = FRIEND_TALK_TIME - f.talkT;
-      const b = drawSpeechBubble(r, f.x - ox, f.y - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6));
+      const b = drawSpeechBubble(r, f.x - ox, f.y - 30 - oy, `${t(f.name)}: ${t(f.lines[f.lineIdx])}`, Math.min(1, f.talkT * 2.5, el * 6));
       if (b) rects.push(b);
     }
     return rects;

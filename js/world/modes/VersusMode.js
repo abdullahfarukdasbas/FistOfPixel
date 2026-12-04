@@ -22,6 +22,7 @@ import { ProjectileManager } from '../../entities/Projectile.js';
 import { Particles } from '../../fx/Particles.js';
 import { DamageNumbers } from '../../fx/DamageNumbers.js';
 import { HitStop } from '../../fx/HitStop.js';
+import { t } from '../../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const COLS = 24;
@@ -238,9 +239,9 @@ export class VersusMode extends Scene {
     this.timer = 2.4;
     if (winner >= 0) {
       this.wins[winner]++;
-      this.koText = timeUp ? 'SURE DOLDU!' : 'K.O.!';
+      this.koText = timeUp ? t('SURE DOLDU!') : 'K.O.!';
     } else {
-      this.koText = 'BERABERE!';
+      this.koText = t('BERABERE!');
       this.round--;      // aynı raunt yeniden oynanır
     }
     this.lastRoundWinner = winner;
@@ -320,7 +321,7 @@ export class VersusMode extends Scene {
     const mid = r.height / 2 - 20;
     if (this.state === 'intro') {
       const go = this.timer < 0.6;
-      PixelFont.draw(r, go ? 'DOVUS!' : `RAUNT ${this.round}`, W / 2, mid, go ? PAL.bandana : PAL.gold, { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
+      PixelFont.draw(r, go ? t('DOVUS!') : t('RAUNT {n}', { n: this.round }), W / 2, mid, go ? PAL.bandana : PAL.gold, { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
     } else if (this.state === 'ko') {
       PixelFont.draw(r, this.koText, W / 2, mid, PAL.bandana, { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
     } else if (this.state === 'matchEnd') {
@@ -329,17 +330,17 @@ export class VersusMode extends Scene {
       r.setAlpha(1);
       const w = this.winner;
       const nm = CONFIG.CHARACTERS[(w === 0 ? this.p1 : this.p2).characterId].name;
-      PixelFont.draw(r, `OYUNCU ${w + 1} KAZANDI!`, W / 2, 70, w === 0 ? '#63c74d' : '#2ce8f5', { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
+      PixelFont.draw(r, t('OYUNCU {n} KAZANDI!', { n: w + 1 }), W / 2, 70, w === 0 ? '#63c74d' : '#2ce8f5', { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
       PixelFont.draw(r, nm, W / 2, 100, PAL.gold, { align: 'center', shadow: PAL.outline, scale: 2 });
       PixelFont.draw(r, `${this.wins[0]} - ${this.wins[1]}`, W / 2, 124, PAL.white, { align: 'center', shadow: PAL.outline, scale: 2 });
-      if (Math.floor(this.t * 2) % 2 === 0) PixelFont.draw(r, 'ENTER / A: TEKRAR   ESC / B: MENU', W / 2, 160, PAL.white, { align: 'center', shadow: PAL.outline });
+      if (Math.floor(this.t * 2) % 2 === 0) PixelFont.draw(r, t('ENTER / A: TEKRAR   ESC / B: MENU'), W / 2, 160, PAL.white, { align: 'center', shadow: PAL.outline });
     }
     if (this.paused) {
       r.setAlpha(0.6);
       r.rect(0, 0, W, r.height, PAL.black);
       r.setAlpha(1);
-      PixelFont.draw(r, 'DURAKLATILDI', W / 2, 84, PAL.gold, { align: 'center', shadow: PAL.outline, scale: 2 });
-      PixelFont.draw(r, 'ESC / P: DEVAM   BACKSPACE: MENU', W / 2, 112, PAL.white, { align: 'center', shadow: PAL.outline });
+      PixelFont.draw(r, t('DURAKLATILDI'), W / 2, 84, PAL.gold, { align: 'center', shadow: PAL.outline, scale: 2 });
+      PixelFont.draw(r, t('ESC / P: DEVAM   BACKSPACE: MENU'), W / 2, 112, PAL.white, { align: 'center', shadow: PAL.outline });
     }
   }
 
@@ -348,8 +349,8 @@ export class VersusMode extends Scene {
     r.setAlpha(0.55);
     r.rect(0, 0, W, r.height, PAL.black);
     r.setAlpha(1);
-    PixelFont.draw(r, 'KAPISMA', W / 2, 10, PAL.gold, { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
-    PixelFont.draw(r, 'ILK 2 RAUNDU ALAN KAZANIR', W / 2, 36, PAL.white, { align: 'center', shadow: PAL.outline });
+    PixelFont.draw(r, t('KAPISMA'), W / 2, 10, PAL.gold, { align: 'center', shadow: PAL.outline, outline: PAL.outline, scale: 3 });
+    PixelFont.draw(r, t('ILK 2 RAUNDU ALAN KAZANIR'), W / 2, 36, PAL.white, { align: 'center', shadow: PAL.outline });
     const padOk = this.padIn.gamepadIndex >= 0;
     for (let slot = 0; slot < 2; slot++) {
       const cx = slot === 0 ? W * 0.27 : W * 0.73;
@@ -357,18 +358,18 @@ export class VersusMode extends Scene {
       const id = this.chars[this.sel[slot]];
       const def = CONFIG.CHARACTERS[id];
       const ok = slot === 0 || padOk;
-      PixelFont.draw(r, slot === 0 ? 'OYUNCU 1 (KLAVYE)' : 'OYUNCU 2 (KOL)', cx, 54, col, { align: 'center', shadow: PAL.outline });
+      PixelFont.draw(r, slot === 0 ? t('OYUNCU 1 (KLAVYE)') : t('OYUNCU 2 (KOL)'), cx, 54, col, { align: 'center', shadow: PAL.outline });
       if (ok) {
         const spr = sprites.get(`${id}_idle0`);
         if (spr) r.sprite(spr.img, Math.round(cx - spr.w / 2), 108 - spr.h);
         PixelFont.draw(r, this.ready[slot] ? def.name : `< ${def.name} >`, cx, 114, this.ready[slot] ? PAL.gold : PAL.white, { align: 'center', shadow: PAL.outline, scale: 2 });
         PixelFont.draw(r, def.title || '', cx, 134, PAL.white, { align: 'center', shadow: PAL.outline });
-        PixelFont.draw(r, this.ready[slot] ? 'HAZIR!' : (slot === 0 ? 'A/D SEC  ENTER ONAYLA' : 'SOL/SAG SEC  A ONAYLA'), cx, 150, this.ready[slot] ? '#63c74d' : PAL.white, { align: 'center', shadow: PAL.outline });
+        PixelFont.draw(r, this.ready[slot] ? t('HAZIR!') : (slot === 0 ? t('A/D SEC  ENTER ONAYLA') : t('SOL/SAG SEC  A ONAYLA')), cx, 150, this.ready[slot] ? '#63c74d' : PAL.white, { align: 'center', shadow: PAL.outline });
       } else {
-        PixelFont.draw(r, 'KOL BAGLA', cx, 100, PAL.bandana, { align: 'center', shadow: PAL.outline, scale: 2 });
-        PixelFont.draw(r, 'VE BIR TUSUNA BAS', cx, 122, PAL.white, { align: 'center', shadow: PAL.outline });
+        PixelFont.draw(r, t('KOL BAGLA'), cx, 100, PAL.bandana, { align: 'center', shadow: PAL.outline, scale: 2 });
+        PixelFont.draw(r, t('VE BIR TUSUNA BAS'), cx, 122, PAL.white, { align: 'center', shadow: PAL.outline });
       }
     }
-    PixelFont.draw(r, 'ESC: MENU', W / 2, 200, PAL.white, { align: 'center', shadow: PAL.outline });
+    PixelFont.draw(r, t('ESC: MENU'), W / 2, 200, PAL.white, { align: 'center', shadow: PAL.outline });
   }
 }

@@ -11,6 +11,7 @@ import { aabbOverlap, clamp } from '../core/MathUtil.js';
 import { PAL } from '../gfx/Palette.js';
 import { CONFIG } from '../config.js';
 import { isNightmare } from '../core/Difficulty.js';
+import { t } from '../core/i18n.js';
 
 const WAVE_GAP = 1.0;
 const START_DELAY = 0.7;
@@ -265,7 +266,7 @@ export class Arena {
   /** Ekran alanı: dalga bilgisi. */
   renderWaveInfo(r) {
     if (this.state !== 'active' || this.isBoss) return;
-    r.text(`DALGA ${this.waveIndex + 1}/${this.waves.length}`, r.width / 2, 6, PAL.white, { align: 'center', shadow: PAL.outline });
+    r.text(t('DALGA {a}/{b}', { a: this.waveIndex + 1, b: this.waves.length }), r.width / 2, 6, PAL.white, { align: 'center', shadow: PAL.outline });
   }
 
   drawDebug(r) {

@@ -16,6 +16,7 @@ import { bus } from '../core/EventBus.js';
 import { PAL } from '../gfx/Palette.js';
 import { sprites } from '../gfx/SpriteFactory.js';
 import { WEAPON_DEFS } from '../combat/Weapons.js';
+import { t } from '../core/i18n.js';
 
 const SH = CONFIG.SHOP;
 const P = CONFIG.PLAYER;
@@ -40,7 +41,7 @@ function buildItems(player) {
     max: () => SH.UPGRADES[id].length,
     level: () => player.upgrades[id],
     price: () => SH.UPGRADES[id][player.upgrades[id]] ?? null,
-    blocked: () => (player.upgrades[id] >= SH.UPGRADES[id].length ? 'MAKS' : null),
+    blocked: () => (player.upgrades[id] >= SH.UPGRADES[id].length ? t('MAKS') : null),
     buy: () => player.applyUpgrade(id),
   });
   const ammo = (id, icon) => {
@@ -49,38 +50,38 @@ function buildItems(player) {
     return {
       kind: 'ammo',
       id,
-      label: `${def.label} PAKETI`,
+      label: t('{x} PAKETI', { x: t(def.label) }),
       icon,
-      desc: `+${a.amount} ${def.label} (EN FAZLA ${def.maxAmmo})`,
+      desc: t('+{n} {x} (EN FAZLA {m})', { n: a.amount, x: t(def.label), m: def.maxAmmo }),
       price: () => a.price,
       info: () => `${player.weapons.ammo[id]}/${def.maxAmmo}`,
-      blocked: () => (player.weapons.ammo[id] >= def.maxAmmo ? 'DOLU' : null),
+      blocked: () => (player.weapons.ammo[id] >= def.maxAmmo ? t('DOLU') : null),
       buy: () => player.weapons.add(id, a.amount),
     };
   };
   return [
-    up('hp', 'MAKS. CAN', `+${P.UPGRADE_HP} MAKSIMUM CAN VE CANI DOLDURUR`, 'icon_heart',
-      (l) => `${Math.round((P.MAX_HP + P.UPGRADE_HP * l) * (player.charDef ? player.charDef.hpMult : 1))} HP`),
-    up('melee', 'YUMRUK GUCU', `YUMRUK, TEKME VE KOMBO HASARI +%${Math.round(P.UPGRADE_MELEE * 100)}`, 'icon_fist', (l) => `+%${Math.round(P.UPGRADE_MELEE * 100 * l)}`),
-    up('ranged', 'SILAH GUCU', `TUM MENZILLI SILAH HASARI +%${Math.round(P.UPGRADE_RANGED * 100)}`, 'icon_gun', (l) => `+%${Math.round(P.UPGRADE_RANGED * 100 * l)}`),
-    up('crit', 'KRITIK VURUS SANSI', `YAKIN DOVUSTE +%${Math.round(P.UPGRADE_CRIT * 100)} KRITIK SANS (1.5X HASAR)`, 'icon_crit',
+    up('hp', t('MAKS. CAN'), t('+{n} MAKSIMUM CAN VE CANI DOLDURUR', { n: P.UPGRADE_HP }), 'icon_heart',
+      (l) => t('{n} HP', { n: Math.round((P.MAX_HP + P.UPGRADE_HP * l) * (player.charDef ? player.charDef.hpMult : 1)) })),
+    up('melee', t('YUMRUK GUCU'), t('YUMRUK, TEKME VE KOMBO HASARI +%{n}', { n: Math.round(P.UPGRADE_MELEE * 100) }), 'icon_fist', (l) => `+%${Math.round(P.UPGRADE_MELEE * 100 * l)}`),
+    up('ranged', t('SILAH GUCU'), t('TUM MENZILLI SILAH HASARI +%{n}', { n: Math.round(P.UPGRADE_RANGED * 100) }), 'icon_gun', (l) => `+%${Math.round(P.UPGRADE_RANGED * 100 * l)}`),
+    up('crit', t('KRITIK VURUS SANSI'), t('YAKIN DOVUSTE +%{n} KRITIK SANS (1.5X HASAR)', { n: Math.round(P.UPGRADE_CRIT * 100) }), 'icon_crit',
       (l) => `%${Math.round((CONFIG.COMBAT.CRIT_CHANCE + (player.charDef ? player.charDef.critBonus : 0) + P.UPGRADE_CRIT * l) * 100)}`),
     {
       kind: 'heal',
       id: 'chicken',
-      label: 'KIZARMIS TAVUK',
+      label: t('KIZARMIS TAVUK'),
       icon: 'chicken',
-      desc: 'CANI ANINDA TAMAMEN YENILER',
+      desc: t('CANI ANINDA TAMAMEN YENILER'),
       price: () => SH.HEAL_PRICE,
       info: () => `${player.hp}/${player.maxHp}`,
-      blocked: () => (player.hp >= player.maxHp ? 'CAN DOLU' : null),
+      blocked: () => (player.hp >= player.maxHp ? t('CAN DOLU') : null),
       buy: () => player.healFull(),
     },
     ammo('knife', 'knife'),
     ammo('shuriken', 'shuriken0'),
     ammo('pistol', 'ammo_box'),
     ammo('plasma', 'plasma_cell'),
-    { kind: 'exit', id: 'exit', label: 'CIKIS', icon: null, desc: '', price: () => null, blocked: () => null },
+    { kind: 'exit', id: 'exit', label: t('CIKIS'), icon: null, desc: '', price: () => null, blocked: () => null },
   ];
 }
 
@@ -102,15 +103,15 @@ export class ShopMenu extends Scene {
   enter(params = {}) {
     this.player = params.player;
     this.mode = params.mode || 'shop';
-    this.subtitle = params.subtitle || (this.mode === 'transition' ? 'YOLA CIKMADAN ONCE...' : '');
+    this.subtitle = params.subtitle || (this.mode === 'transition' ? t('YOLA CIKMADAN ONCE...') : '');
     this.onClose = params.onClose || null;
     this.items = buildItems(this.player);
     // Özellik 6: Hasan indirimi (kayıttan; oran 0 / 0.20 / 0.25)
     const sv = this.game.save;
     this.discount = sv && sv.shopDiscount ? sv.shopDiscount() : 0;
-    if (this.mode === 'transition') this.items[this.items.length - 1].label = 'DEVAM ET';
+    if (this.mode === 'transition') this.items[this.items.length - 1].label = t('DEVAM ET');
     this.displayGold = this.player.gold;
-    this.line = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+    this.line = t(GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
     this.lineTimer = 0;
     this.denyTimer = 0;
     this.denyRow = -1;
@@ -140,7 +141,7 @@ export class ShopMenu extends Scene {
   }
 
   _say(list) {
-    this.line = list[Math.floor(Math.random() * list.length)];
+    this.line = t(list[Math.floor(Math.random() * list.length)]);
     this.lineTimer = 1.6;
   }
 
@@ -164,7 +165,7 @@ export class ShopMenu extends Scene {
     const price = this.priceOf(item);
     const blocked = item.blocked();
     if (blocked || price === null) {
-      this._deny(blocked === 'MAKS' ? 'EN YUKSEK SEVIYE!' : blocked === 'CAN DOLU' ? 'CANIN ZATEN DOLU.' : 'CANTAN DOLU!');
+      this._deny(blocked === t('MAKS') ? t('EN YUKSEK SEVIYE!') : blocked === t('CAN DOLU') ? t('CANIN ZATEN DOLU.') : t('CANTAN DOLU!'));
       return;
     }
     if (this.player.gold < price) {
@@ -178,7 +179,7 @@ export class ShopMenu extends Scene {
     this.buyRow = this.index;
     const y = this._rowY(this.index);
     this.floaters.push({ text: `-${price}`, x: PANEL.x + PANEL.w - 30, y: 24, t: 0.9, color: PAL.bandana });
-    this.floaters.push({ text: 'ALINDI!', x: PANEL.x + 120, y: y - 2, t: 0.7, color: PAL.grassLight });
+    this.floaters.push({ text: t('ALINDI!'), x: PANEL.x + 120, y: y - 2, t: 0.7, color: PAL.grassLight });
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
       const s = 40 + Math.random() * 50;
@@ -283,7 +284,7 @@ export class ShopMenu extends Scene {
     r.rect(px + 4, py + 4, PANEL.w - 8, 15, PAL.awning);
     for (let i = 0; i < PANEL.w - 8; i += 16) r.rect(px + 4 + i, py + 4, 8, 15, PAL.bandanaShade);
     r.rect(px + 4, py + 18, PANEL.w - 8, 1, PAL.outline);
-    r.text('DUKKAN', px + PANEL.w / 2, py + 6, PAL.white, { align: 'center', shadow: PAL.outline, scale: 2 });
+    r.text(t('DUKKAN'), px + PANEL.w / 2, py + 6, PAL.white, { align: 'center', shadow: PAL.outline, scale: 2 });
 
     // Altın sayacı (sağ üst)
     const goldFlash = this.denyTimer > 0 && Math.floor(this.denyTimer * 16) % 2 === 0;
@@ -304,12 +305,12 @@ export class ShopMenu extends Scene {
 
     // Sütun başlıkları
     const hy = py + LIST_Y - 8;
-    r.text('URUN', px + 30, hy, PAL.stone);
-    r.text('SEVIYE / DURUM', px + 152, hy, PAL.stone);
+    r.text(t('URUN'), px + 30, hy, PAL.stone);
+    r.text(t('SEVIYE / DURUM'), px + 152, hy, PAL.stone);
     if (this.discount) {
-      r.text(`HASAN INDIRIMI -%${Math.round(this.discount * 100)}`, px + PANEL.w - 12, hy, PAL.gold, { align: 'right', shadow: PAL.outline });
+      r.text(t('HASAN INDIRIMI -%{n}', { n: Math.round(this.discount * 100) }), px + PANEL.w - 12, hy, PAL.gold, { align: 'right', shadow: PAL.outline });
     } else {
-      r.text('FIYAT', px + PANEL.w - 12, hy, PAL.stone, { align: 'right' });
+      r.text(t('FIYAT'), px + PANEL.w - 12, hy, PAL.stone, { align: 'right' });
     }
     r.rect(px + 6, hy + 6, PANEL.w - 12, 1, PAL.woodDark);
 
@@ -322,12 +323,12 @@ export class ShopMenu extends Scene {
     let desc = sel.desc;
     if (sel.kind === 'upgrade') {
       const lv = sel.level();
-      desc = lv >= sel.max() ? `${sel.label}: EN YUKSEK SEVIYE (${sel.per(lv)})` : `${sel.desc}  (${sel.per(lv)} -> ${sel.per(lv + 1)})`;
+      desc = lv >= sel.max() ? t('{x}: EN YUKSEK SEVIYE ({n})', { x: sel.label, n: sel.per(lv) }) : `${sel.desc}  (${sel.per(lv)} -> ${sel.per(lv + 1)})`;
     } else if (sel.kind === 'exit') {
-      desc = this.mode === 'transition' ? 'SONRAKI BOLUME GEC' : 'DUKKANDAN CIK VE OYUNA DON';
+      desc = this.mode === 'transition' ? t('SONRAKI BOLUME GEC') : t('DUKKANDAN CIK VE OYUNA DON');
     }
     r.text(desc, px + PANEL.w / 2, dy + 1, PAL.white, { align: 'center', shadow: PAL.outline });
-    r.text('W/S: SEC   J/SPACE/ENTER: SATIN AL   ESC/K: CIK', px + PANEL.w / 2, dy + 11, PAL.stoneLight, { align: 'center' });
+    r.text(t('W/S: SEC   J/SPACE/ENTER: SATIN AL   ESC/K: CIK'), px + PANEL.w / 2, dy + 11, PAL.stoneLight, { align: 'center' });
 
     for (const s of this.sparks) {
       r.setAlpha(Math.min(1, s.t * 3) * k);
@@ -392,7 +393,7 @@ export class ShopMenu extends Scene {
     const rx = px + PANEL.w - 12;
     if (item.kind === 'exit') return;
     if (blocked) {
-      r.text(blocked, rx, y + 3, blocked === 'MAKS' ? PAL.gold : PAL.stone, { align: 'right', shadow: PAL.outline });
+      r.text(blocked, rx, y + 3, blocked === t('MAKS') ? PAL.gold : PAL.stone, { align: 'right', shadow: PAL.outline });
       return;
     }
     const col = deny ? '#ff4d4d' : affordable ? PAL.gold : '#c8505a';

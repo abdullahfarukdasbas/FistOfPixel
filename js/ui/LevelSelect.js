@@ -17,6 +17,7 @@ import { CONFIG } from '../config.js';
 import { LEVELS, bonusOfAct } from '../world/LevelList.js';
 import { challengesFor } from '../world/Challenges.js';
 import { PixelFont } from './PixelFont.js';
+import { t } from '../core/i18n.js';
 
 const COLS = 4;
 const PER_ACT = 8;
@@ -131,7 +132,7 @@ export class LevelSelect extends Scene {
     const save = this.game.save;
     if (!save.nightmareOpen()) {
       this.denyT = 0.8;
-      this.msg = 'KABUS ICIN ANA HIKAYEYI BITIR';
+      this.msg = t('KABUS ICIN ANA HIKAYEYI BITIR');
       bus.emit('shop:deny', { id: 'nightmare' });
       return;
     }
@@ -176,7 +177,7 @@ export class LevelSelect extends Scene {
           bus.emit('ui:confirm', {});
           this.game.startBonus(b.id);
         } else {
-          this._deny('BONUS KILITLI');
+          this._deny(t('BONUS KILITLI'));
         }
         return;
       }
@@ -186,7 +187,7 @@ export class LevelSelect extends Scene {
         if (this.nightmareView) this.game.startNightmare(l.id);
         else this.game.startAtLevel(l.id);
       } else {
-        this._deny(l.built ? 'BU BOLUM HENUZ ACILMADI' : 'PAKET D ILE YAKINDA');
+        this._deny(l.built ? t('BU BOLUM HENUZ ACILMADI') : t('PAKET D ILE YAKINDA'));
       }
     }
   }
@@ -195,11 +196,11 @@ export class LevelSelect extends Scene {
     const nm = this.nightmareView;
     r.fadeOverlay(0.84, nm ? PAL.nightmareCardDark : PAL.black);
     const W = r.width;
-    PixelFont.draw(r, nm ? 'KABUS HIKAYESI' : 'BOLUM SEC', W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    PixelFont.draw(r, nm ? t('KABUS HIKAYESI') : t('BOLUM SEC'), W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
 
     // Kısım 1 / Kısım 2 sekmeleri
     const act = Math.floor(this.index / PER_ACT);
-    const tabs = ['KISIM 1 (1-8)', 'KISIM 2 (9-16)'];
+    const tabs = [t('KISIM 1 (1-8)'), t('KISIM 2 (9-16)')];
     const accent = nm ? PAL.nightmareRed : PAL.gold;
     tabs.forEach((label, a) => {
       const active = a === act;
@@ -240,14 +241,14 @@ export class LevelSelect extends Scene {
       const fromId = this.bonusSel && !nm ? b.carryFrom : l.id;
       const c = this.game.save.unlockedCarry(fromId) || { gold: 0, upgrades: { hp: 0, melee: 0, ranged: 0, crit: 0 } };
       const u = c.upgrades;
-      r.text(`BASLANGIC: ${c.gold} ALTIN   CAN ${u.hp}  YUMRUK ${u.melee}  SILAH ${u.ranged}  KRITIK ${u.crit}`, W / 2, by, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+      r.text(t('BASLANGIC: {g} ALTIN   CAN {a}  YUMRUK {b}  SILAH {c}  KRITIK {d}', { g: c.gold, a: u.hp, b: u.melee, c: u.ranged, d: u.crit }), W / 2, by, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
     } else {
-      const msg = this.denyT > 0 && this.msg ? this.msg : this.bonusSel && !nm ? 'BONUS BOLUM KILITLI' : target.built ? 'BU BOLUM HENUZ ACILMADI' : 'PAKET D ILE YAKINDA';
+      const msg = this.denyT > 0 && this.msg ? this.msg : this.bonusSel && !nm ? t('BONUS BOLUM KILITLI') : target.built ? t('BU BOLUM HENUZ ACILMADI') : t('PAKET D ILE YAKINDA');
       r.text(msg, W / 2, by, this.denyT > 0 ? '#ff4d4d' : PAL.stone, { align: 'center', shadow: PAL.outline });
     }
     if (this.denyT > 0 && this.msg && open) r.text(this.msg, W / 2, by + 8, '#ff4d4d', { align: 'center', shadow: PAL.outline });
-    const nmHint = nm ? 'N: NORMAL MOD' : this.game.save.nightmareOpen() ? 'N: KABUS' : 'N: KABUS (KILITLI)';
-    r.text(`YON: SEC  L: KISIM  ${nmHint}  ENTER: BASLA  ESC: GERI`, W / 2, r.height - 9, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+    const nmHint = nm ? t('N: NORMAL MOD') : this.game.save.nightmareOpen() ? t('N: KABUS') : t('N: KABUS (KILITLI)');
+    r.text(t('YON: SEC  L: KISIM  {h}  ENTER: BASLA  ESC: GERI', { h: nmHint }), W / 2, r.height - 9, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
   }
 
   /** Üç yıldız simgesi (x, y sol üst). */
@@ -290,7 +291,7 @@ export class LevelSelect extends Scene {
     // Kısmın kristal sayacı: bu kısımdaki bölümlerin toplam kristali (8 bölüm × 3 = 24)
     const total = LEVELS.filter((l) => l.act === b.act).reduce((a, l) => a + (l.crystals || CRYSTALS_PER_LEVEL), 0);
     const have = Math.min(total, save.actCrystals(b.act));
-    const txt = `KRISTAL ${have}/${total}`;
+    const txt = t('KRISTAL {a}/{b}', { a: have, b: total });
     const tw = PixelFont.measure(txt).w;
     const cy = open ? y + h - 13 : y + 12;
     const tx = open ? x + w / 2 - (tw + 10) / 2 + 10 : x + w - 8 - tw;
@@ -298,7 +299,7 @@ export class LevelSelect extends Scene {
     PixelFont.draw(r, txt, tx, cy, have >= total ? PAL.crystalLight : PAL.white, { shadow: PAL.outline });
     if (!open) {
       this._lock(r, x + 8, y + 9);
-      r.text(`??? - ${need} KRISTAL TOPLA, KILIT ACILSIN`, x + 26, y + 8, PAL.stoneLight, { shadow: PAL.outline });
+      r.text(t('??? - {n} KRISTAL TOPLA, KILIT ACILSIN', { n: need }), x + 26, y + 8, PAL.stoneLight, { shadow: PAL.outline });
       r.text(`${b.title}`, x + 26, y + 19, PAL.stone, { shadow: PAL.outline });
       return;
     }
@@ -306,13 +307,13 @@ export class LevelSelect extends Scene {
     r.rect(x + 2, y + 2, w - 4, 13, band);
     PixelFont.draw(r, b.tag, x + 6, y + 5, PAL.white, { shadow: PAL.outline });
     r.text(`${b.title}: ${b.name}`, x + 24, y + 5, PAL.white, { shadow: PAL.outline });
-    if (sel && Math.floor(this.t * 3) % 2 === 0) r.text('> BASLA', x + 6, y + h - 12, PAL.gold, { shadow: PAL.outline });
+    if (sel && Math.floor(this.t * 3) % 2 === 0) r.text(t('> BASLA'), x + 6, y + h - 12, PAL.gold, { shadow: PAL.outline });
     const chTotal = challengesFor(b.id).length;
     if (chTotal > 0) {
       const chDone = save.challengeCount(b.id);
       r.text(`[${chDone}/${chTotal}]`, x + w - 60, y + h - 12, chDone >= chTotal ? PAL.gold : PAL.stone, { shadow: PAL.outline });
     }
-    if (save.bonusDone(b.id)) r.text('TAMAM', x + 60, y + h - 12, PAL.grassLight, { shadow: PAL.outline });
+    if (save.bonusDone(b.id)) r.text(t('TAMAM'), x + 60, y + h - 12, PAL.grassLight, { shadow: PAL.outline });
     this._stars(r, x + w - 28, y + h - 12, save.starMask(b.id));
     const coin = sprites.get(`coin${Math.floor(this.t * 6) % 4}`);
     r.sprite(coin.img, x + w - 12, y + 4);
@@ -325,8 +326,8 @@ export class LevelSelect extends Scene {
     r.rect(x, y, w, h, PAL.nightmareCard);
     r.rect(x, y, w, 1, PAL.nightmareBlood);
     const done = save.nightmareDoneCount();
-    r.text(`KABUS ILERLEMESI: ${done}/${LEVELS.length} FETHEDILDI`, x + w / 2, y + 7, done >= LEVELS.length ? PAL.gold : PAL.white, { align: 'center', shadow: PAL.outline });
-    r.text('DUSMANLAR VE BOSSLAR DAHA SERT  -  NORMAL KAYIT ETKILENMEZ', x + w / 2, y + 19, PAL.nightmareRed, { align: 'center', shadow: PAL.outline });
+    r.text(t('KABUS ILERLEMESI: {a}/{b} FETHEDILDI', { a: done, b: LEVELS.length }), x + w / 2, y + 7, done >= LEVELS.length ? PAL.gold : PAL.white, { align: 'center', shadow: PAL.outline });
+    r.text(t('DUSMANLAR VE BOSSLAR DAHA SERT  -  NORMAL KAYIT ETKILENMEZ'), x + w / 2, y + 19, PAL.nightmareRed, { align: 'center', shadow: PAL.outline });
   }
 
   _card(r, l, i, x, y) {
@@ -363,10 +364,10 @@ export class LevelSelect extends Scene {
       }
       lines.push(cur.trim());
       lines.slice(0, 2).forEach((ln, k) => r.text(ln, x + 4, y + 19 + k * 8, sel ? PAL.white : PAL.stoneLight, { shadow: PAL.outline }));
-      if (sel && Math.floor(this.t * 3) % 2 === 0) r.text('> BASLA', x + 4, y + CARD_H - 8, nm ? PAL.nightmareRed : PAL.gold, { shadow: PAL.outline });
+      if (sel && Math.floor(this.t * 3) % 2 === 0) r.text(t('> BASLA'), x + 4, y + CARD_H - 8, nm ? PAL.nightmareRed : PAL.gold, { shadow: PAL.outline });
       if (nm) {
         // Kâbus: fethedildi işareti + Kâbus yıldızları
-        if (this.game.save.nightmareDone(l.id)) r.text('TAMAM', x + 33, y + CARD_H - 8, PAL.grassLight, { shadow: PAL.outline });
+        if (this.game.save.nightmareDone(l.id)) r.text(t('TAMAM'), x + 33, y + CARD_H - 8, PAL.grassLight, { shadow: PAL.outline });
         this._stars(r, x + CARD_W - 25, y + CARD_H - 9, this.game.save.nightmareStarMask(l.id));
       } else {
         // Özellik 7: meydan okuma sayacı (ör. [2/3]) — yıldızların solunda
@@ -380,7 +381,7 @@ export class LevelSelect extends Scene {
       }
     } else {
       this._lock(r, x + CARD_W / 2 - 6, y + 19);
-      r.text(l.built ? 'KILITLI' : '???', x + CARD_W / 2, y + CARD_H - 8, PAL.stone, { align: 'center' });
+      r.text(l.built ? t('KILITLI') : '???', x + CARD_W / 2, y + CARD_H - 8, PAL.stone, { align: 'center' });
     }
     if (open && sel) {
       // Seçili kartta dönen altın: numaranın sağında (sağ taraf kristallerin)

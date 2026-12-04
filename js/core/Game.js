@@ -13,6 +13,7 @@ import { Music } from '../audio/Music.js';
 import { PLAYABLE_IDS, isBonus, levelInfo } from '../world/LevelList.js';
 import { hasStory } from '../story/Story.js';
 import { setDifficulty } from './Difficulty.js';
+import { detectLang, setLang, getLang } from './i18n.js';
 import { AchievementTracker } from '../save/Achievements.js';
 import { TouchControls } from '../ui/TouchControls.js';
 
@@ -36,6 +37,7 @@ export class Game {
     this.save = new SaveSystem();
     this.settings = { ...this.save.settings };
     setDifficulty(this.settings.difficulty);
+    setLang(detectLang(this.settings.lang));   // ?lang= > kayitli ayar > tarayici dili
     this.debug = false;
 
     // Ses (FAZ 5): motor + EventBus'a bağlı efektler + müzik tracker'ı.
@@ -243,6 +245,14 @@ export class Game {
 
   toggleMute() {
     this.setSetting('muted', !this.settings.muted);
+  }
+
+  /** Dil degistirir (TR <-> EN) ve kaydeder; metinler cizim aninda cevrildigi icin aninda gecerli olur. */
+  toggleLang() {
+    const next = getLang() === 'tr' ? 'en' : 'tr';
+    setLang(next);
+    this.setSetting('lang', next);
+    if (this.touch && this.touch.relabel) this.touch.relabel();
   }
 
   /** F5: zorluk modunu sırayla değiştirir (dir: +1 / -1). KOLAY → NORMAL → ZOR → EKSTREM. */

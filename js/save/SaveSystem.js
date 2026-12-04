@@ -8,7 +8,7 @@
 //   survivalBestWave: number,
 //   survivalBestScore: number,
 //   bossRushBestTime: number | null,
-//   settings: { crt, musicVolume, sfxVolume, muted, screenShake },
+//   settings: { crt, musicVolume, sfxVolume, muted, screenShake, difficulty, lang },
 //   unlocked: { [levelId]: carry },
 //   skills: { rook|kira|titan: { xp, level (1..19), nodes: [Yetenek Ağacı düğüm kimlikleri] } },
 //   crystals: { [levelId]: bit maskesi 0..7 (bölüm başına 3 Piksel Kristali) },
@@ -24,6 +24,7 @@ import { CONFIG } from '../config.js';
 import { LEVELS as LEVEL_LIST, BONUS_LEVELS } from '../world/LevelList.js';
 import { skillTree, skillNode, xpToNext, earnedPoints, spentPoints } from '../skills/SkillDefs.js';
 import { CHALLENGES, challengesFor } from '../world/Challenges.js';
+import { LANGS, t } from '../core/i18n.js';
 
 export const SAVE_VERSION = 1;
 /** Ana kampanya bölümleri (toplam yıldız / kristal, Kâbus sırası bunlardan hesaplanır). */
@@ -68,7 +69,7 @@ function cleanSkills(s) {
 }
 
 export function defaultSettings() {
-  return { crt: true, musicVolume: 0.6, sfxVolume: 0.8, muted: false, screenShake: true, difficulty: 'normal' };
+  return { crt: true, musicVolume: 0.6, sfxVolume: 0.8, muted: false, screenShake: true, difficulty: 'normal', lang: null };
 }
 
 function defaultData() {
@@ -219,6 +220,7 @@ function cleanSettings(s) {
     muted: typeof s.muted === 'boolean' ? s.muted : d.muted,
     screenShake: typeof s.screenShake === 'boolean' ? s.screenShake : d.screenShake,
     difficulty: CONFIG.DIFFICULTY_MODES[s.difficulty] ? s.difficulty : d.difficulty,   // F5 zorluk modu
+    lang: LANGS.includes(s.lang) ? s.lang : d.lang,   // 'tr' | 'en' | null (null = tarayici dilinden sec)
   };
 }
 
@@ -523,15 +525,15 @@ export class SaveSystem {
       if (pk.shopDiscount === 0) {
         pk.shopDiscount = levelId === FP.HASAN_BONUS_LEVEL ? 2 : 1;
         msg = pk.shopDiscount === 2
-          ? `HASAN: DUKKANLARDA %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`
-          : `HASAN: DUKKANLARDA %${Math.round(FP.HASAN_DISCOUNT * 100)} INDIRIM!`;
+          ? t('HASAN: DUKKANLARDA %{p} INDIRIM!', { p: Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100) })
+          : t('HASAN: DUKKANLARDA %{p} INDIRIM!', { p: Math.round(FP.HASAN_DISCOUNT * 100) });
       } else if (pk.shopDiscount === 1 && levelId === FP.HASAN_BONUS_LEVEL) {
         pk.shopDiscount = 2;
-        msg = `HASAN: EK %${Math.round(FP.HASAN_BONUS * 100)}! TOPLAM %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`;
+        msg = t('HASAN: EK %{b}! TOPLAM %{p} INDIRIM!', { b: Math.round(FP.HASAN_BONUS * 100), p: Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100) });
       }
     } else if (id === 'ayse' && !pk.crystalCompass) {
       pk.crystalCompass = true;
-      msg = 'AYSE TEYZE: KRISTAL PUSULASI ACILDI!';
+      msg = t('AYSE TEYZE: KRISTAL PUSULASI ACILDI!');
     }
     if (msg) this.flush();
     return msg;
@@ -799,12 +801,12 @@ export class SaveSystem {
     const rule = CONFIG.COSTUMES.UNLOCK[id];
     if (!rule) return '';
     switch (rule.type) {
-      case 'stars': return `${rule.n} YILDIZ GEREKLI`;
-      case 'crystals': return `${rule.n} KRISTAL GEREKLI`;
-      case 'campaign': return 'HIKAYEYI BITIR';
+      case 'stars': return t('{n} YILDIZ GEREKLI', { n: rule.n });
+      case 'crystals': return t('{n} KRISTAL GEREKLI', { n: rule.n });
+      case 'campaign': return t('HIKAYEYI BITIR');
       case 'challenge': {
         const info = LEVELS.includes(rule.level) ? challengesFor(rule.level).find((d) => d.reward && d.reward.costume === id) : null;
-        return info ? `GOREV: ${info.text}` : 'MEYDAN OKUMA GEREKLI';
+        return info ? t('GOREV: {text}', { text: t(info.text) }) : t('MEYDAN OKUMA GEREKLI');
       }
       default: return '';
     }

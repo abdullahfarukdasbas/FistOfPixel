@@ -17,6 +17,7 @@ import { PAL } from '../gfx/Palette.js';
 import { drawBarrel, drawChandelier, drawChandelierWreck, drawCable, drawFloorWeapon, drawPuddle, drawSwitchBox } from '../gfx/PropArt.js';
 import { isMeleeId, meleeStats } from '../combat/MeleeWeapons.js';
 import { PLACEMENTS, validatePlacement, ceilingRow } from './Placements.js';
+import { t } from '../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const E = CONFIG.ENV_PROPS;
@@ -564,7 +565,7 @@ export class EnvProps {
   dropHeld(p, opt = {}) {
     const d = p.dropMelee();
     if (!d) return null;
-    if (opt.toss) this.scene._showToast('SILAH DUSTU!');
+    if (opt.toss) this.scene._showToast(t('SILAH DUSTU!'));
     const f = p.facing >= 0 ? 1 : -1;
     return this.spawnWeapon(d.id, p.cx, p.bottom - 2, {
       dur: d.dur, regrab: M.REGRAB_DELAY, vx: opt.toss ? -f * 80 : f * 20, vy: opt.toss ? -150 : -60,
@@ -623,11 +624,11 @@ export class EnvProps {
   prompt() {
     const p = this.scene.player;
     if (!p.alive || !this.canInteract(p)) return null;
-    if (p.carry) return { x: p.cx, y: p.y - 34, label: 'BIRAK' };
+    if (p.carry) return { x: p.cx, y: p.y - 34, label: t('BIRAK') };
     const w = this._nearestWeapon(p);
-    if (w && w.regrab <= 0 && p.melee) return { x: w.cx, y: w.y - 22, label: 'DEGISTIR' };
+    if (w && w.regrab <= 0 && p.melee) return { x: w.cx, y: w.y - 22, label: t('DEGISTIR') };
     const b = this._nearestBarrel(p);
-    if (b) return { x: b.cx, y: b.y - 20, label: 'VARIL AL' };
+    if (b) return { x: b.cx, y: b.y - 20, label: t('VARIL AL') };
     return null;
   }
 

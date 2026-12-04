@@ -5,6 +5,8 @@
 // Tuşlar Input.setTouch ile klavye/gamepad'in kullandığı aynı eylemlere basar; oyun mantığı hiçbir şey bilmez.
 // Katman yalnız dokunmatik cihazda (ilk dokunuşta ya da ?touch=1 ile) açılır; klavye/kol kullanılınca gizlenir.
 
+import { t } from '../core/i18n.js';
+
 const PLAY_SCENES = new Set(['level', 'survival', 'bossrush']);
 
 // Tuş tanımları: id, yazı, basılan eylemler, konum (vmin: sağ / alt), çap (vmin), renk
@@ -126,7 +128,7 @@ export class TouchControls {
     for (const def of [...PLAY_BUTTONS.map((d) => ({ ...d, mode: 'play' })), ...MENU_BUTTONS.map((d) => ({ ...d, mode: 'menu' }))]) {
       const el = document.createElement('div');
       el.className = 'tb';
-      el.textContent = def.label;
+      el.textContent = t(def.label);
       el.style.right = `${def.r}vmin`;
       el.style.bottom = `${def.b}vmin`;
       el.style.width = el.style.height = `${def.size}vmin`;
@@ -140,7 +142,7 @@ export class TouchControls {
 
     // Üst tuşlar: duraklat + tam ekran
     const pause = this._topButton('II', 2, () => {}, ['pause', 'back']);
-    const fs = this._topButton('TAM', 14, () => this._fullscreen(), null);
+    const fs = this._topButton(t('TAM'), 14, () => this._fullscreen(), null);
     this.pauseBtn = pause;
     this.fsBtn = fs;
 
@@ -149,7 +151,8 @@ export class TouchControls {
     // Dik ekran uyarısı
     const rot = document.createElement('div');
     rot.id = 'rotate';
-    rot.innerHTML = '<div class="ph"></div><div>TELEFONU YAN CEVIR</div>';
+    rot.innerHTML = '<div class="ph"></div><div></div>';
+    rot.lastChild.textContent = t('TELEFONU YAN CEVIR');
     document.body.appendChild(rot);
     this.rotate = rot;
     const onOrient = () => this._orient();
@@ -158,6 +161,14 @@ export class TouchControls {
 
     // Uzun basışta bağlam menüsü / büyüteç çıkmasın
     root.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  /** Dil degisince dokunmatik tus yazilarini yeniler. */
+  relabel() {
+    if (!this.root) return;
+    for (const b of this.buttons) b.el.textContent = t(b.def.label);
+    if (this.fsBtn) this.fsBtn.el.textContent = t('TAM');
+    if (this.rotate && this.rotate.lastChild) this.rotate.lastChild.textContent = t('TELEFONU YAN CEVIR');
   }
 
   _topButton(text, top, onTap, actions) {

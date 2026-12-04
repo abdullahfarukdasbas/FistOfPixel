@@ -6,6 +6,7 @@ import { bus } from '../core/EventBus.js';
 import { PAL } from '../gfx/Palette.js';
 import { sprites } from '../gfx/SpriteFactory.js';
 import { PixelFont } from '../ui/PixelFont.js';
+import { t } from '../core/i18n.js';
 
 export function fmtTime(t) {
   const m = Math.floor(t / 60);
@@ -68,7 +69,7 @@ export class GameOverScene extends Scene {
     r.fadeOverlay(0.74 * a, '#1a0610');
     const cx = r.width / 2;
     const drop = Math.round((1 - Math.min(1, this.t * 3)) * -30);
-    PixelFont.draw(r, 'GAME OVER', cx, 20 + drop, PAL.bandana, { align: 'center', outline: PAL.outline, scale: 3 });
+    PixelFont.draw(r, t('GAME OVER'), cx, 20 + drop, PAL.bandana, { align: 'center', outline: PAL.outline, scale: 3 });
 
     if (this.t < 0.5) return;
     const s = this.stats;
@@ -80,10 +81,10 @@ export class GameOverScene extends Scene {
     r.rect(px, py, pw, 66, '#241020');
 
     const rows = this.customRows || [
-      { label: 'TOPLAM SKOR', val: String(s.score).padStart(7, '0'), col: PAL.white },
-      { label: 'EN YUKSEK KOMBO', val: `${s.bestCombo}`, col: PAL.yellow },
-      { label: 'TOPLANAN ALTIN', val: `${s.gold}`, col: PAL.gold, coin: true },
-      { label: 'SURE', val: fmtTime(s.time), col: PAL.stoneLight },
+      { label: t('TOPLAM SKOR'), val: String(s.score).padStart(7, '0'), col: PAL.white },
+      { label: t('EN YUKSEK KOMBO'), val: `${s.bestCombo}`, col: PAL.yellow },
+      { label: t('TOPLANAN ALTIN'), val: `${s.gold}`, col: PAL.gold, coin: true },
+      { label: t('SURE'), val: fmtTime(s.time), col: PAL.stoneLight },
     ];
     rows.forEach((row, i) => {
       const y = py + 6 + i * 14;
@@ -95,11 +96,11 @@ export class GameOverScene extends Scene {
       }
     });
     if (s.record && Math.floor(this.t * 4) % 2 === 0) {
-      PixelFont.draw(r, 'YENI REKOR!', cx, py + 70, PAL.gold, { align: 'center', outline: PAL.outline });
+      PixelFont.draw(r, t('YENI REKOR!'), cx, py + 70, PAL.gold, { align: 'center', outline: PAL.outline });
     }
 
     if (this.t < 0.8) return;
-    const opts = ['TEKRAR DENE', 'ANA MENU'];
+    const opts = [t('TEKRAR DENE'), t('ANA MENU')];
     opts.forEach((label, i) => {
       const sel = i === this.index;
       const y = 152 + i * 15;
@@ -107,6 +108,6 @@ export class GameOverScene extends Scene {
       if (sel && Math.floor(this.t * 4) % 2 === 0) PixelFont.draw(r, '>', cx - 60, y, PAL.gold, { shadow: PAL.outline });
       PixelFont.draw(r, label, cx, y, sel ? PAL.white : PAL.stoneLight, { align: 'center', shadow: PAL.outline });
     });
-    r.text('R: HIZLI TEKRAR   W/S SEC   ENTER/SPACE ONAYLA', cx, r.height - 10, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+    r.text(t('R: HIZLI TEKRAR   W/S SEC   ENTER/SPACE ONAYLA'), cx, r.height - 10, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
   }
 }

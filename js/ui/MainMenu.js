@@ -16,12 +16,13 @@ import { levelInfo } from '../world/LevelList.js';
 import { PixelFont } from './PixelFont.js';
 import { fmtChrono } from '../scenes/GameOverScene.js';
 import { ACHIEVEMENTS } from '../save/Achievements.js';
+import { t, getLang } from '../core/i18n.js';
 
 const SCROLL_SPEED = 26;
 const GROUND_Y = CONFIG.VIEW_H - 26;
 const MENU_X = 22;            // logo + menü sol hizası
 const HERO_X = 262;           // koşan kahraman sağdaki açık manzarada
-const levelLabel = (id) => (levelInfo(id) ? `BOLUM ${levelInfo(id).num}: ${levelInfo(id).name}` : '');
+const levelLabel = (id) => (levelInfo(id) ? t('BOLUM {n}: {name}', { n: levelInfo(id).num, name: t(levelInfo(id).name) }) : '');
 
 export class MainMenu extends Scene {
   enter(params = {}) {
@@ -59,7 +60,8 @@ export class MainMenu extends Scene {
       { id: 'achievements' },
       { id: 'difficulty' },
       { id: 'controls' },
-      { id: 'sound' }
+      { id: 'sound' },
+      { id: 'lang' }
     );
     this.items = items;
     this.index = Math.min(this.index, items.length - 1);
@@ -67,23 +69,24 @@ export class MainMenu extends Scene {
 
   _label(item) {
     switch (item.id) {
-      case 'continue': return 'DEVAM ET';
-      case 'new': return 'YENI OYUN';
-      case 'select': return 'BOLUM SEC';
-      case 'survival': return 'HAYATTA KALMA';
-      case 'bossrush': return 'BOSS RUSH';
-      case 'versus': return 'KAPISMA (2 KISI)';
+      case 'continue': return t('DEVAM ET');
+      case 'new': return t('YENI OYUN');
+      case 'select': return t('BOLUM SEC');
+      case 'survival': return t('HAYATTA KALMA');
+      case 'bossrush': return t('BOSS RUSH');
+      case 'versus': return t('KAPISMA (2 KISI)');
       case 'skills': {
         const pts = this.game.save.skillPoints(this.game.save.selectedCharacter);
-        return pts > 0 ? `YETENEK AGACI (${pts} YP)` : 'YETENEK AGACI';
+        return pts > 0 ? t('YETENEK AGACI ({n} YP)', { n: pts }) : t('YETENEK AGACI');
       }
       case 'difficulty': {
-        const lbl = CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].label;
-        return this.items[this.index] === item ? `ZORLUK: < ${lbl} >` : `ZORLUK: ${lbl}`;
+        const lbl = t(CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].label);
+        return this.items[this.index] === item ? t('ZORLUK: < {lbl} >', { lbl }) : t('ZORLUK: {lbl}', { lbl });
       }
-      case 'achievements': return 'BASARIMLAR';
-      case 'controls': return 'KONTROLLER';
-      case 'sound': return `SES: ${this.game.settings.muted ? 'KAPALI' : 'ACIK'}`;
+      case 'achievements': return t('BASARIMLAR');
+      case 'controls': return t('KONTROLLER');
+      case 'sound': return t('SES: {s}', { s: this.game.settings.muted ? t('KAPALI') : t('ACIK') });
+      case 'lang': return t('DIL: {lang}', { lang: getLang() === 'tr' ? 'TURKCE' : 'ENGLISH' });
       default: return '';
     }
   }
@@ -167,6 +170,10 @@ export class MainMenu extends Scene {
         g.toggleMute();
         bus.emit('ui:confirm', {});
         break;
+      case 'lang':
+        g.toggleLang();
+        bus.emit('ui:confirm', {});
+        break;
       default:
         break;
     }
@@ -221,9 +228,9 @@ export class MainMenu extends Scene {
     const drop = Math.round((1 - Math.min(1, this.t * 2.5)) * -40);
     const x = MENU_X;
     const y = 16 + drop;
-    PixelFont.draw(r, 'FIST OF', x, y, PAL.gold, { outline: PAL.outline, shadow: PAL.goldDark, scale: 2 });
-    PixelFont.draw(r, 'PIXEL', x + 2, y + 18 + 2, PAL.bandanaShade, { scale: 3 });
-    PixelFont.draw(r, 'PIXEL', x, y + 18, PAL.bandana, { outline: PAL.outline, scale: 3 });
+    PixelFont.draw(r, t('FIST OF'), x, y, PAL.gold, { outline: PAL.outline, shadow: PAL.goldDark, scale: 2 });
+    PixelFont.draw(r, t('PIXEL'), x + 2, y + 18 + 2, PAL.bandanaShade, { scale: 3 });
+    PixelFont.draw(r, t('PIXEL'), x, y + 18, PAL.bandana, { outline: PAL.outline, scale: 3 });
     // Logonun altında ince altın çizgi + üzerinde kayan parıltı
     const w = 88;
     r.rect(x, y + 44, w, 1, PAL.goldDark);
@@ -260,15 +267,15 @@ export class MainMenu extends Scene {
     const save = this.game.save;
     switch (item.id) {
       case 'continue': return save.progress ? levelLabel(save.progress.level) : '';
-      case 'new': return `KARAKTER: ${save.selectedCharacter.toUpperCase()}`;
-      case 'survival': return `EN IYI DALGA ${save.survivalBestWave}`;
-      case 'bossrush': return `EN IYI SURE ${save.bossRushBestTime !== null ? fmtChrono(save.bossRushBestTime) : '--:--.--'}`;
+      case 'new': return t('KARAKTER: {c}', { c: t(save.selectedCharacter.toUpperCase()) });
+      case 'survival': return t('EN IYI DALGA {n}', { n: save.survivalBestWave });
+      case 'bossrush': return t('EN IYI SURE {s}', { s: save.bossRushBestTime !== null ? fmtChrono(save.bossRushBestTime) : '--:--.--' });
       case 'skills': {
         const st = save.skillState(save.selectedCharacter);
-        return `SEVIYE ${st.level}  YETENEK ${st.nodes.length}/9`;
+        return t('SEVIYE {l}  YETENEK {n}/9', { l: st.level, n: st.nodes.length });
       }
-      case 'difficulty': return CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].desc;
-      case 'achievements': return `${save.achievementCount()} / ${ACHIEVEMENTS.length} ACILDI`;
+      case 'difficulty': return t(CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].desc);
+      case 'achievements': return t('{a} / {b} ACILDI', { a: save.achievementCount(), b: ACHIEVEMENTS.length });
       default: return '';
     }
   }
@@ -276,10 +283,10 @@ export class MainMenu extends Scene {
   _drawFooter(r) {
     const save = this.game.save;
     const y = r.height - 12;
-    r.text('W/S SEC   ENTER ONAYLA', MENU_X, y, PAL.stoneLight, { shadow: PAL.outline });
-    r.text(`REKOR ${String(save.highScore).padStart(7, '0')}   KOMBO ${save.bestCombo}`, r.width - 8, y, PAL.gold, { align: 'right', shadow: PAL.outline });
+    r.text(t('W/S SEC   ENTER ONAYLA'), MENU_X, y, PAL.stoneLight, { shadow: PAL.outline });
+    r.text(t('REKOR {s}   KOMBO {c}', { s: String(save.highScore).padStart(7, '0'), c: save.bestCombo }), r.width - 8, y, PAL.gold, { align: 'right', shadow: PAL.outline });
     if (!this.game.audio.unlocked && Math.floor(this.t * 2) % 2 === 0) {
-      r.text('SES ICIN BIR TUSA BASIN', r.width - 8, 14, PAL.white, { align: 'right', shadow: PAL.outline });
+      r.text(t('SES ICIN BIR TUSA BASIN'), r.width - 8, 14, PAL.white, { align: 'right', shadow: PAL.outline });
     }
     r.text(`V${CONFIG.VERSION}`, r.width - 4, 3, PAL.stone, { align: 'right' });
   }

@@ -12,6 +12,7 @@ import { PixelFont } from '../ui/PixelFont.js';
 import { fmtTime } from './GameOverScene.js';
 import { MAX_LEVELS } from '../world/LevelList.js';
 import { CONFIG } from '../config.js';
+import { t } from '../core/i18n.js';
 
 const ROW_DELAY = 0.26;
 const COUNT_TIME = 0.36;
@@ -61,7 +62,7 @@ export class LevelCompleteScene extends Scene {
    */
   enter(params = {}) {
     this.victory = !!params.victory;
-    this.title = params.title || 'BOLUM TAMAMLANDI!';
+    this.title = params.title || t('BOLUM TAMAMLANDI!');
     this.subtitle = params.subtitle || '';
     this.onContinue = params.onContinue || null;
     this.record = !!params.record;
@@ -84,27 +85,27 @@ export class LevelCompleteScene extends Scene {
       const bestRunCombo = Math.max(s.bestCombo ?? 0, L.reduce((a, l) => Math.max(a, l.bestCombo || 0), 0));
       const completed = s.completedLevels ?? Math.min(MAX_LEVELS, L.length);
       this.rows = [
-        { label: 'TAMAMLANAN BOLUM', value: completed, suffix: `/${MAX_LEVELS}` },
-        { label: 'TOPLAM SURE', value: total('time'), fmt: fmtTime },
-        { label: 'YENILEN DUSMAN', value: total('kills') },
-        { label: 'TOPLANAN ALTIN', value: total('gold'), coin: true },
-        { label: 'GIZLI ALANLAR', value: total('secrets'), suffix: `/${Math.max(1, total('secretsTotal'))}` },
-        { label: 'EN YUKSEK KOMBO', value: bestRunCombo },
-        { label: 'BOLUM BONUSU', value: s.bonus ?? 0, gap: true },
-        { label: 'TOPLAM SKOR', value: s.score ?? 0, pad: 7, gap: true },
+        { label: t('TAMAMLANAN BOLUM'), value: completed, suffix: `/${MAX_LEVELS}` },
+        { label: t('TOPLAM SURE'), value: total('time'), fmt: fmtTime },
+        { label: t('YENILEN DUSMAN'), value: total('kills') },
+        { label: t('TOPLANAN ALTIN'), value: total('gold'), coin: true },
+        { label: t('GIZLI ALANLAR'), value: total('secrets'), suffix: `/${Math.max(1, total('secretsTotal'))}` },
+        { label: t('EN YUKSEK KOMBO'), value: bestRunCombo },
+        { label: t('BOLUM BONUSU'), value: s.bonus ?? 0, gap: true },
+        { label: t('TOPLAM SKOR'), value: s.score ?? 0, pad: 7, gap: true },
       ];
     } else {
       this.rows = [
-        { label: 'SURE', value: s.time ?? 0, fmt: fmtTime },
-        { label: 'YENILEN DUSMAN', value: s.kills ?? 0 },
-        { label: 'TOPLANAN ALTIN', value: s.gold ?? 0, coin: true },
-        { label: 'EN IYI KOMBO', value: s.bestCombo ?? 0 },
+        { label: t('SURE'), value: s.time ?? 0, fmt: fmtTime },
+        { label: t('YENILEN DUSMAN'), value: s.kills ?? 0 },
+        { label: t('TOPLANAN ALTIN'), value: s.gold ?? 0, coin: true },
+        { label: t('EN IYI KOMBO'), value: s.bestCombo ?? 0 },
         s.crystalsTotal
-          ? { label: 'PIKSEL KRISTALI', value: s.crystals ?? 0, suffix: `/${s.crystalsTotal}` }
-          : { label: 'GIZLI ALANLAR', value: s.secrets ?? 0, suffix: `/${s.secretsTotal ?? 0}` },
-        { label: 'BOLUM BONUSU', value: s.bonus ?? 0 },
-        { label: 'ELDEKI ALTIN', value: s.totalGold ?? 0, coin: true, gap: true },
-        { label: 'TOPLAM SKOR', value: s.score ?? 0, pad: 7 },
+          ? { label: t('PIKSEL KRISTALI'), value: s.crystals ?? 0, suffix: `/${s.crystalsTotal}` }
+          : { label: t('GIZLI ALANLAR'), value: s.secrets ?? 0, suffix: `/${s.secretsTotal ?? 0}` },
+        { label: t('BOLUM BONUSU'), value: s.bonus ?? 0 },
+        { label: t('ELDEKI ALTIN'), value: s.totalGold ?? 0, coin: true, gap: true },
+        { label: t('TOPLAM SKOR'), value: s.score ?? 0, pad: 7 },
       ];
     }
 
@@ -167,9 +168,9 @@ export class LevelCompleteScene extends Scene {
   _drawStars(r, x, y) {
     const t0 = 0.55 + this.rows.length * ROW_DELAY + COUNT_TIME;
     const items = [
-      [this.stars.time, 'SURE', this.parTime ? `<${Math.floor(this.parTime / 60)}:${String(Math.round(this.parTime % 60)).padStart(2, '0')}` : ''],
-      this.starGold ? [this.stars.crystals, 'ALTIN', `${CONFIG.BONUS.STAR_GOLD}+`] : [this.stars.crystals, 'KRISTAL', '3/3'],
-      [this.stars.noHit, 'HASARSIZ', ''],
+      [this.stars.time, t('SURE'), this.parTime ? `<${Math.floor(this.parTime / 60)}:${String(Math.round(this.parTime % 60)).padStart(2, '0')}` : ''],
+      this.starGold ? [this.stars.crystals, t('ALTIN'), `${CONFIG.BONUS.STAR_GOLD}+`] : [this.stars.crystals, t('KRISTAL'), '3/3'],
+      [this.stars.noHit, t('HASARSIZ'), ''],
     ];
     items.forEach(([on, label, sub], i) => {
       const k = Math.max(0, Math.min(1, (this.t - t0 - i * 0.18) / 0.2));
@@ -203,7 +204,7 @@ export class LevelCompleteScene extends Scene {
     const t0 = 0.55 + this.rows.length * ROW_DELAY + COUNT_TIME + 0.5;
     const glow = Math.floor(this.t * 6) % 2 === 0;
     if (this.chal) {
-      r.text('MEYDAN OKUMALAR', x + 2, y, PAL.stoneLight, { shadow: PAL.outline });
+      r.text(t('MEYDAN OKUMALAR'), x + 2, y, PAL.stoneLight, { shadow: PAL.outline });
       this.chal.forEach((c, i) => {
         const k = Math.max(0, Math.min(1, (this.t - t0 - i * 0.2) / 0.2));
         if (k <= 0) return;
@@ -211,19 +212,19 @@ export class LevelCompleteScene extends Scene {
         const col = c.isNew ? (glow ? PAL.white : PAL.gold) : c.done ? PAL.grassLight : PAL.stone;
         if (c.isNew) r.rect(x - 2, yy - 2, w + 4, 9, '#3a2a4e');
         r.text(c.done ? '[X]' : '[ ]', x + 2, yy, col, { shadow: PAL.outline });
-        r.text(c.text, x + 18, yy, col, { shadow: PAL.outline });
-        let rw = `+${c.reward.gold || 0} ALTIN`;
-        if (c.reward.costume) rw = c.isNew ? 'KOSTUM ACILDI' : 'KOSTUM';
-        else if (c.done && !c.isNew) rw = 'ALINDI';
+        r.text(t(c.text), x + 18, yy, col, { shadow: PAL.outline });
+        let rw = t('+{n} ALTIN', { n: c.reward.gold || 0 });
+        if (c.reward.costume) rw = c.isNew ? t('KOSTUM ACILDI') : t('KOSTUM');
+        else if (c.done && !c.isNew) rw = t('ALINDI');
         r.text(rw, x + w - 2, yy, c.isNew ? PAL.gold : PAL.stoneLight, { align: 'right', shadow: PAL.outline });
       });
     }
     const yy = y + 9 + (this.chal ? this.chal.length : 0) * 10 + 3;
     if (this.chalGold > 0 && this.t > t0 + 0.7) {
-      PixelFont.draw(r, `MEYDAN OKUMA: +${this.chalGold} ALTIN`, cx, yy, glow ? PAL.yellow : PAL.gold, { align: 'center', shadow: PAL.outline });
+      PixelFont.draw(r, t('MEYDAN OKUMA: +{n} ALTIN', { n: this.chalGold }), cx, yy, glow ? PAL.yellow : PAL.gold, { align: 'center', shadow: PAL.outline });
     }
     if (this.newCostumes.length > 0 && this.t > t0 + 1.0) {
-      PixelFont.draw(r, `YENI KOSTUM: ${this.newCostumes.join(', ')}`, cx, yy + 11, glow ? PAL.white : PAL.gold, { align: 'center', shadow: PAL.outline });
+      PixelFont.draw(r, t('YENI KOSTUM: {x}', { x: this.newCostumes.map((c) => t(c)).join(', ') }), cx, yy + 11, glow ? PAL.white : PAL.gold, { align: 'center', shadow: PAL.outline });
     }
   }
 
@@ -285,16 +286,16 @@ export class LevelCompleteScene extends Scene {
     const by = hasChal ? r.height - 15 : Math.min(r.height - 15, py + ph + 7);
     if (this.victory) {
       if (this.record && Math.floor(this.t * 4) % 2 === 0) {
-        PixelFont.draw(r, 'YENI REKOR!', px + pw + 6, py + 4, PAL.gold, { outline: PAL.outline });
+        PixelFont.draw(r, t('YENI REKOR!'), px + pw + 6, py + 4, PAL.gold, { outline: PAL.outline });
       }
-      ['TEKRAR OYNA', 'ANA MENU'].forEach((label, i) => {
+      [t('TEKRAR OYNA'), t('ANA MENU')].forEach((label, i) => {
         const sel = i === this.choice;
         const x = cx + (i === 0 ? -56 : 56);
         if (sel) r.rect(x - 46, by - 3, 92, 13, '#3a2a4e');
         PixelFont.draw(r, (sel ? '>' : ' ') + label, x, by, sel ? PAL.white : PAL.stoneLight, { align: 'center', shadow: PAL.outline });
       });
     } else if (Math.floor(this.t * 2.5) % 2 === 0) {
-      r.text('J / SPACE: DEVAM (DUKKAN)', cx, by + 2, PAL.white, { align: 'center', shadow: PAL.outline });
+      r.text(t('J / SPACE: DEVAM (DUKKAN)'), cx, by + 2, PAL.white, { align: 'center', shadow: PAL.outline });
     }
   }
 }

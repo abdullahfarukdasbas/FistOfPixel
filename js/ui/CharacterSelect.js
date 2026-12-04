@@ -13,6 +13,7 @@ import { PAL, COSTUME_PAL } from '../gfx/Palette.js';
 import { sprites } from '../gfx/SpriteFactory.js';
 import { PixelFont } from './PixelFont.js';
 import { ensureCostume } from '../gfx/Costumes.js';
+import { t } from '../core/i18n.js';
 
 const ORDER = ['rook', 'kira', 'titan'];
 // Kostüm listesi: 0 = varsayılan, ardından açılabilir kostümler (CONFIG.COSTUMES.ORDER)
@@ -118,10 +119,10 @@ export class CharacterSelect extends Scene {
     const cx = W / 2;
 
     const modeTitle =
-      this.target === 'survival' ? 'HAYATTA KALMA — KARAKTER SEC'
-        : this.target === 'bossrush' ? 'BOSS RUSH — KARAKTER SEC'
-        : 'YENI OYUN — KARAKTER SEC';
-    PixelFont.draw(r, 'KARAKTER SEC', cx, 6, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+      this.target === 'survival' ? t('HAYATTA KALMA — KARAKTER SEC')
+        : this.target === 'bossrush' ? t('BOSS RUSH — KARAKTER SEC')
+        : t('YENI OYUN — KARAKTER SEC');
+    PixelFont.draw(r, t('KARAKTER SEC'), cx, 6, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
     r.text(modeTitle, cx, 23, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
 
     // 3 Karakter Kartı (üst yarı)
@@ -171,10 +172,10 @@ export class CharacterSelect extends Scene {
 
       // İstatistik çubukları: HIZ, GUC, CAN, OZEL
       const stats = [
-        ['HIZ', def.bars.speed],
-        ['GUC', def.bars.power],
-        ['CAN', def.bars.hp],
-        ['OZEL', def.bars.special],
+        [t('HIZ'), def.bars.speed],
+        [t('GUC'), def.bars.power],
+        [t('CAN'), def.bars.hp],
+        [t('OZEL'), def.bars.special],
       ];
       stats.forEach(([label, val], sIdx) => {
         const sy = y + 60 + sIdx * 10;
@@ -207,7 +208,7 @@ export class CharacterSelect extends Scene {
     r.rect(bx, by, bw, bh, '#1c142c');
     r.rect(bx, by, bw, 1, activeTh.accent);
 
-    PixelFont.draw(r, `OZEL YETENEK: ${activeDef.specialName}`, cx, by + 4, activeTh.accent, {
+    PixelFont.draw(r, t('OZEL YETENEK: {x}', { x: t(activeDef.specialName) }), cx, by + 4, activeTh.accent, {
       align: 'center',
       outline: PAL.outline,
     });
@@ -235,22 +236,22 @@ export class CharacterSelect extends Scene {
         r.rect(sx + 4, sy + 2, 1, 2, PAL.metalDark);
       }
     });
-    const cName = COSTS[ci] ? CONFIG.COSTUMES.NAMES[COSTS[ci]] : 'VARSAYILAN';
+    const cName = COSTS[ci] ? CONFIG.COSTUMES.NAMES[COSTS[ci]] : t('VARSAYILAN');
     if (this._unlocked(ci)) {
-      r.text(`KOSTUM: ${cName}`, cx, by + 42, PAL.white, { align: 'center', shadow: PAL.outline });
+      r.text(t('KOSTUM: {x}', { x: t(cName) }), cx, by + 42, PAL.white, { align: 'center', shadow: PAL.outline });
     } else {
       const lockCol = this.denyT > 0 ? PAL.bandana : PAL.stoneLight;
-      r.text(`${cName} - ${this.game.save.costumeLockText(COSTS[ci])}`, cx, by + 42, lockCol, { align: 'center', shadow: PAL.outline });
+      r.text(`${t(cName)} - ${this.game.save.costumeLockText(COSTS[ci])}`, cx, by + 42, lockCol, { align: 'center', shadow: PAL.outline });
     }
 
     if (Math.floor(this.t * 3.5) % 2 === 0) {
-      PixelFont.draw(r, '> ENTER / SPACE / J: BASLA <', cx, by + 50, PAL.gold, {
+      PixelFont.draw(r, t('> ENTER / SPACE / J: BASLA <'), cx, by + 50, PAL.gold, {
         align: 'center',
         shadow: PAL.outline,
       });
     }
 
-    r.text('A/D: KARAKTER   W/S: KOSTUM   ESC: ANA MENU', cx, r.height - 9, PAL.stoneLight, {
+    r.text(t('A/D: KARAKTER   W/S: KOSTUM   ESC: ANA MENU'), cx, r.height - 9, PAL.stoneLight, {
       align: 'center',
       shadow: PAL.outline,
     });

@@ -8,6 +8,7 @@ import { CONFIG } from '../config.js';
 import { PAL, MINIBOSS_PAL } from '../gfx/Palette.js';
 import { PixelFont, LINE_H } from './PixelFont.js';
 import { bus } from '../core/EventBus.js';
+import { t } from '../core/i18n.js';
 
 const D = CONFIG.BOSS_DIALOGUE;
 const BOX_X = 8;
@@ -63,7 +64,7 @@ export class BossDialogue {
    */
   constructor(entry) {
     this.entry = entry;
-    this.lines = entry.lines;
+    this.lines = entry.lines.map((l) => t(l));
     this.total = this.lines[0].length + this.lines[1].length;
     this.t = 0;
     this.shown = 0;
@@ -138,7 +139,7 @@ export class BossDialogue {
       left -= row.length;
     });
     if (this.complete && Math.floor(time * 3) % 2 === 0) {
-      PixelFont.draw(r, 'ENTER: GEC', W - 16, BOX_Y + BOX_H - 11, P.hint, { align: 'right', shadow: PAL.outline });
+      PixelFont.draw(r, t('ENTER: GEC'), W - 16, BOX_Y + BOX_H - 11, P.hint, { align: 'right', shadow: PAL.outline });
     }
   }
 }

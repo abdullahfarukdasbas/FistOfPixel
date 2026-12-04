@@ -15,6 +15,7 @@ import { skinFor } from '../gfx/Costumes.js';
 import { levelInfo } from '../world/LevelList.js';
 import { STORY, ACTORS } from '../story/Story.js';
 import { PixelFont, ADVANCE, LINE_H } from '../ui/PixelFont.js';
+import { t } from '../core/i18n.js';
 
 const GROUND_Y = 138;
 const BAR_H = 14;
@@ -59,7 +60,7 @@ export class CutsceneScene extends Scene {
     this.id = params.id;
     this.story = STORY[this.id] || { theme: 'village', lines: [] };
     this.character = CONFIG.CHARACTERS[params.character] ? params.character : this.game.save.selectedCharacter;
-    this.heroName = CONFIG.CHARACTERS[this.character].name;
+    this.heroName = t(CONFIG.CHARACTERS[this.character].name);
     this.onDone = params.onDone || null;
     this.t = 0;
     this.camX = 0;
@@ -68,9 +69,9 @@ export class CutsceneScene extends Scene {
 
     // Bölüm kartı (BOLUM N - AD); final sahnesinde 'SON'
     const info = levelInfo(this.id);
-    this.cardTitle = this.story.title || (info ? `BOLUM ${info.num}` : '');
-    this.cardSub = this.story.title ? '' : info ? info.name : '';
-    this.cardAct = this.story.act || '';
+    this.cardTitle = t(this.story.title || '') || (info ? t('BOLUM {n}', { n: info.num }) : '');
+    this.cardSub = this.story.title ? '' : info ? t(info.name) : '';
+    this.cardAct = t(this.story.act || '');
     this.cardT = this.cardTitle ? CARD_TIME : 0;
 
     this.index = -1;
@@ -97,7 +98,7 @@ export class CutsceneScene extends Scene {
   _text(line) {
     let s = line.text;
     if (s && typeof s === 'object') s = s[this.character] || s.rook || '';
-    return String(s || '').replace(/\{HERO\}/g, this.heroName);
+    return t(String(s || '')).replace(/\{HERO\}/g, this.heroName);
   }
 
   _next() {
@@ -190,7 +191,7 @@ export class CutsceneScene extends Scene {
     if (this.cardT > 0) this._drawCard(r);
     else this._drawBox(r);
 
-    r.text('ENTER: DEVAM   ESC: ATLA', W - 4, 4, PAL.stone, { align: 'right' });
+    r.text(t('ENTER: DEVAM   ESC: ATLA'), W - 4, 4, PAL.stone, { align: 'right' });
     if (this.cardAct && this.cardT <= 0) r.text(this.cardAct, 4, 4, PAL.gold);
   }
 
@@ -263,7 +264,7 @@ export class CutsceneScene extends Scene {
     const narr = line.who === 'n';
     const a = ACTORS[line.who];
     const color = narr ? PAL.stoneLight : line.who === 'hero' ? PAL.white : a ? a.color : PAL.white;
-    const name = narr ? '' : line.who === 'hero' ? this.heroName : a ? a.name : '';
+    const name = narr ? '' : line.who === 'hero' ? this.heroName : a ? t(a.name) : '';
 
     r.rect(8, BOX_Y, W - 16, BOX_H, PAL.outline);
     r.rect(9, BOX_Y + 1, W - 18, BOX_H - 2, narr ? '#140e1e' : '#1e1630');

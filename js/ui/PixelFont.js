@@ -5,6 +5,8 @@
 //   PixelFont.draw(r, 'SKOR 120', x, y, color, { align, shadow, outline, scale })
 //   PixelFont.measure(text, scale) → { w, h }
 
+import { tr2en } from '../core/i18n.js';
+
 const G = {
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
   B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
@@ -152,6 +154,7 @@ export const PixelFont = {
    * @param {number} [opt.scale]
    */
   draw(r, text, x, y, color, opt = {}) {
+    text = tr2en(text);   // son care ceviri (asil ceviri cagri yerinde t() ile)
     const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
     if (outline) {
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {

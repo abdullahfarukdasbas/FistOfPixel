@@ -11,6 +11,10 @@ import { PAL } from '../gfx/Palette.js';
 import { sprites } from '../gfx/SpriteFactory.js';
 import { BRANCHES, skillTree, skillNode, xpToNext } from '../skills/SkillDefs.js';
 import { PixelFont } from './PixelFont.js';
+import { t } from '../core/i18n.js';
+
+/** Sayi iceren ceviri bekleyen metin: sayi {n} yapilip aranir ('+3 CAN YENILER' -> '+{n} CAN YENILER'). */
+const tNum = (s) => { const m = /\d+/.exec(s); return m ? t(s.replace(m[0], '{n}'), { n: m[0] }) : t(s); };
 
 const ORDER = ['rook', 'kira', 'titan'];
 const THEME = {
@@ -94,7 +98,7 @@ export class SkillTree extends Scene {
         save.resetSkills(this.charId);
         this.confirmReset = false;
         bus.emit('ui:confirm', {});
-        this._say('YETENEKLER SIFIRLANDI - PUANLAR IADE EDILDI', PAL.gold);
+        this._say(t('YETENEKLER SIFIRLANDI - PUANLAR IADE EDILDI'), PAL.gold);
       } else if (input.pressed('back') || input.pressed('pause')) {
         this.confirmReset = false;
         bus.emit('ui:back', {});
@@ -118,7 +122,7 @@ export class SkillTree extends Scene {
       bus.emit('ui:move', {});
     }
     if (input.pressed('retry')) {
-      if (save.skillNodes(this.charId).length === 0) this._say('SIFIRLANACAK YETENEK YOK', PAL.stoneLight);
+      if (save.skillNodes(this.charId).length === 0) this._say(t('SIFIRLANACAK YETENEK YOK'), PAL.stoneLight);
       else {
         this.confirmReset = true;
         bus.emit('ui:move', {});
@@ -140,13 +144,13 @@ export class SkillTree extends Scene {
     if (res === 'ok' && save.unlockSkill(this.charId, n.id)) {
       this.unlockFlash = { id: n.id, t: 0.5 };
       bus.emit('skill:unlock', { character: this.charId, id: n.id });
-      this._say(`${n.name} ACILDI!`, PAL.gold);
+      this._say(t('{x} ACILDI!', { x: t(n.name) }), PAL.gold);
       return;
     }
     bus.emit('skill:deny', {});
-    if (res === 'owned') this._say('BU YETENEK ZATEN ACIK', PAL.stoneLight);
-    else if (res === 'locked') this._say(`ONCE ${skillNode(this.charId, n.requires).name} ACILMALI`, '#ff8a8a');
-    else this._say(`YETERSIZ PUAN: ${n.cost} YP GEREKLI`, '#ff8a8a');
+    if (res === 'owned') this._say(t('BU YETENEK ZATEN ACIK'), PAL.stoneLight);
+    else if (res === 'locked') this._say(t('ONCE {x} ACILMALI', { x: t(skillNode(this.charId, n.requires).name) }), '#ff8a8a');
+    else this._say(t('YETERSIZ PUAN: {n} YP GEREKLI', { n: n.cost }), '#ff8a8a');
   }
 
   // ---------------------------------------------------------------------------
@@ -157,12 +161,12 @@ export class SkillTree extends Scene {
     r.fadeOverlay(1, '#100a1c');
     const W = r.width;
     const cx = W / 2;
-    PixelFont.draw(r, 'YETENEK AGACI', cx, 4, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    PixelFont.draw(r, t('YETENEK AGACI'), cx, 4, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
     this._drawTabs(r, cx);
     this._drawInfo(r);
     this._drawGrid(r);
     this._drawPanel(r);
-    r.text('OKLAR/WASD: SEC   ENTER/J: AC   R: SIFIRLA   L: KARAKTER   ESC: GERI', cx, r.height - 9, PAL.stoneLight, {
+    r.text(t('OKLAR/WASD: SEC   ENTER/J: AC   R: SIFIRLA   L: KARAKTER   ESC: GERI'), cx, r.height - 9, PAL.stoneLight, {
       align: 'center',
       shadow: PAL.outline,
     });
@@ -181,7 +185,7 @@ export class SkillTree extends Scene {
       r.rect(x, y, w, 1, th.accent);
       const pts = this.game.save.skillPoints(id);
       r.text(CONFIG.CHARACTERS[id].name, x + 6, y + 3, sel ? PAL.white : PAL.stone);
-      if (pts > 0) r.text(`${pts}YP`, x + w - 4, y + 3, PAL.gold, { align: 'right' });
+      if (pts > 0) r.text(t('{n}YP', { n: pts }), x + w - 4, y + 3, PAL.gold, { align: 'right' });
     });
   }
 
@@ -190,7 +194,7 @@ export class SkillTree extends Scene {
     const s = save.skillState(this.charId);
     const maxed = s.level >= CONFIG.SKILLS.MAX_LEVEL;
     const y = 37;
-    PixelFont.draw(r, `SEVIYE ${s.level}`, 16, y, PAL.white, { shadow: PAL.outline });
+    PixelFont.draw(r, t('SEVIYE {n}', { n: s.level }), 16, y, PAL.white, { shadow: PAL.outline });
     const bx = 82;
     const bw = 120;
     const need = xpToNext(s.level);
@@ -199,9 +203,9 @@ export class SkillTree extends Scene {
     r.rect(bx, y + 1, bw, 5, PAL.stoneDeep);
     r.rect(bx, y + 1, Math.round(bw * k), 5, maxed ? PAL.gold : '#2ce8f5');
     r.rect(bx, y + 1, Math.round(bw * k), 1, PAL.white);
-    r.text(maxed ? 'MAKS SEVIYE' : `XP ${s.xp}/${need}`, bx + bw + 5, y + 1, PAL.stoneLight, { shadow: PAL.outline });
+    r.text(maxed ? t('MAKS SEVIYE') : t('XP {a}/{b}', { a: s.xp, b: need }), bx + bw + 5, y + 1, PAL.stoneLight, { shadow: PAL.outline });
     const pts = save.skillPoints(this.charId);
-    PixelFont.draw(r, `YP: ${pts}`, r.width - 16, y, pts > 0 ? PAL.gold : PAL.stone, { align: 'right', shadow: PAL.outline });
+    PixelFont.draw(r, t('YP: {n}', { n: pts }), r.width - 16, y, pts > 0 ? PAL.gold : PAL.stone, { align: 'right', shadow: PAL.outline });
   }
 
   _drawGrid(r) {
@@ -247,13 +251,13 @@ export class SkillTree extends Scene {
     let tag;
     let tagCol;
     if (st.has) {
-      tag = 'ACIK';
+      tag = t('ACIK');
       tagCol = color;
     } else if (!st.prereq) {
-      tag = 'KILITLI';
+      tag = t('KILITLI');
       tagCol = '#6a6280';
     } else {
-      tag = `${n.cost} YP`;
+      tag = t('{n} YP', { n: n.cost });
       tagCol = st.avail ? PAL.gold : '#ff8a8a';
     }
     r.text(tag, x + 23, y + 13, tagCol);
@@ -282,9 +286,9 @@ export class SkillTree extends Scene {
 
     const tx = x + 50;
     PixelFont.draw(r, n.name, tx, y + 5, b.color, { shadow: PAL.outline });
-    r.text(n.desc[0], tx, y + 17, PAL.white, { shadow: PAL.outline });
-    r.text(n.desc[1], tx, y + 25, PAL.white, { shadow: PAL.outline });
-    r.text(`TUS: ${n.input}`, tx, y + 35, PAL.yellow, { shadow: PAL.outline });
+    r.text(tNum(n.desc[0]), tx, y + 17, PAL.white, { shadow: PAL.outline });
+    r.text(tNum(n.desc[1]), tx, y + 25, PAL.white, { shadow: PAL.outline });
+    r.text(t('TUS: {x}', { x: t(n.input) }), tx, y + 35, PAL.yellow, { shadow: PAL.outline });
 
     // Durum / mesaj satırı
     let status;
@@ -295,16 +299,16 @@ export class SkillTree extends Scene {
     } else {
       const res = save.canUnlockSkill(this.charId, n.id);
       if (res === 'owned') {
-        status = 'ACIK - KULLANIMA HAZIR';
+        status = t('ACIK - KULLANIMA HAZIR');
         col = b.color;
       } else if (res === 'locked') {
-        status = `ONCE: ${skillNode(this.charId, n.requires).name}`;
+        status = t('ONCE: {x}', { x: t(skillNode(this.charId, n.requires).name) });
         col = '#ff8a8a';
       } else if (res === 'points') {
-        status = `${n.cost} YP GEREKLI (SEVIYE ATLAYARAK KAZAN)`;
+        status = t('{n} YP GEREKLI (SEVIYE ATLAYARAK KAZAN)', { n: n.cost });
         col = '#ff8a8a';
       } else {
-        status = `ENTER: AC (${n.cost} YP)`;
+        status = t('ENTER: AC ({n} YP)', { n: n.cost });
         col = Math.floor(this.t * 3) % 2 === 0 ? PAL.gold : PAL.white;
       }
     }
@@ -315,12 +319,12 @@ export class SkillTree extends Scene {
     r.fadeOverlay(0.5, PAL.black);
     r.rect(cx - 130, 82, 260, 42, PAL.outline);
     r.rect(cx - 129, 83, 258, 40, '#3a1420');
-    PixelFont.draw(r, `${CONFIG.CHARACTERS[this.charId].name} YETENEKLERI SIFIRLANSIN MI?`, cx, 89, PAL.white, {
+    PixelFont.draw(r, t('{x} YETENEKLERI SIFIRLANSIN MI?', { x: t(CONFIG.CHARACTERS[this.charId].name) }), cx, 89, PAL.white, {
       align: 'center',
       shadow: PAL.outline,
     });
-    r.text('TUM HARCANAN PUANLAR IADE EDILIR (SEVIYE KORUNUR)', cx, 102, PAL.stoneLight, { align: 'center' });
-    r.text('ENTER/SPACE: EVET    ESC: HAYIR', cx, 113, PAL.gold, { align: 'center', shadow: PAL.outline });
+    r.text(t('TUM HARCANAN PUANLAR IADE EDILIR (SEVIYE KORUNUR)'), cx, 102, PAL.stoneLight, { align: 'center' });
+    r.text(t('ENTER/SPACE: EVET    ESC: HAYIR'), cx, 113, PAL.gold, { align: 'center', shadow: PAL.outline });
   }
 }
 

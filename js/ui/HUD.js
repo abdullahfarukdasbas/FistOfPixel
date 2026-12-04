@@ -12,6 +12,7 @@ import { sprites } from '../gfx/SpriteFactory.js';
 import { drawMelee } from '../gfx/PropArt.js';
 import { PixelFont } from './PixelFont.js';
 import { drawPowerIcon, POWER_COLORS } from '../world/PowerUps.js';
+import { t } from '../core/i18n.js';
 
 const TRAIL_DELAY = 0.45;   // hasardan sonra beyaz izin beklemesi (sn)
 const TRAIL_SPEED = 0.7;    // maks. canın saniyedeki oranı
@@ -213,7 +214,7 @@ export class HUD {
   _nightmareTag(r) {
     if (!this.scene.nightmare) return;
     const pulse = Math.floor(this.scene.game.time * 2) % 2 === 0;
-    const txt = 'KABUS';
+    const txt = t('KABUS');
     const w = PixelFont.measure(txt).w;
     const x = r.width - 5;
     const y = r.height - 11;
@@ -226,10 +227,10 @@ export class HUD {
   _features(r) {
     const f = this.scene.features;
     if (!f) return;
-    const label = this.scene.level.objectiveLabel;
+    const label = this.scene.level.objectiveLabel ? t(this.scene.level.objectiveLabel) : '';
     if (label && f.objectiveTotal > 0) {
       const done = f.objectivesDone;
-      const text = done ? `${label} TAMAM` : `${label} ${f.objectiveCount}/${f.objectiveTotal}`;
+      const text = done ? t('{x} TAMAM', { x: label }) : `${label} ${f.objectiveCount}/${f.objectiveTotal}`;
       const col = done ? PAL.grassLight : PAL.gold;
       PixelFont.draw(r, text, r.width / 2, 15, col, { align: 'center', shadow: PAL.outline });
     }
@@ -242,7 +243,7 @@ export class HUD {
       const urgent = tm.running && left <= 10;
       const blinkOff = urgent && Math.floor(left * 4) % 2 === 0;
       const col = !tm.running ? PAL.grassLight : tm.paused ? PAL.iceLight : urgent ? (blinkOff ? PAL.white : PAL.timerRed) : left <= 30 ? PAL.yellow : PAL.white;
-      PixelFont.draw(r, `${tm.label} ${mm}:${ss}`, r.width / 2, 25, col, { align: 'center', shadow: PAL.outline, scale: urgent ? 1 : 1 });
+      PixelFont.draw(r, `${t(tm.label)} ${mm}:${ss}`, r.width / 2, 25, col, { align: 'center', shadow: PAL.outline, scale: urgent ? 1 : 1 });
     }
     if (f.crystalTotal > 0) {
       const x = r.width - 22;
@@ -339,7 +340,7 @@ export class HUD {
     if (!m || !p.alive) return;
     const st = CONFIG.MELEE_WEAPONS.TYPES[m.id];
     const ratio = Math.max(0, Math.min(1, m.dur / m.max));
-    this.meleeShown = { id: m.id, label: st.LABEL, dur: m.dur, max: m.max, ratio };
+    this.meleeShown = { id: m.id, label: t(st.LABEL), dur: m.dur, max: m.max, ratio };
     const x = 104;
     const y = 22;
     const low = ratio <= 0.3;
@@ -373,9 +374,9 @@ export class HUD {
     r.rect(x, y, Math.round(w * k), 3, col);
     if (k > 0) r.rect(x, y, Math.round(w * k), 1, full ? PAL.white : '#e6a8ff');
     if (full && !p.ultiActive) {
-      r.text('E: ULTI!', x + w + 4, y - 1, blink ? PAL.gold : PAL.white, { shadow: PAL.outline });
+      r.text(t('E: ULTI!'), x + w + 4, y - 1, blink ? PAL.gold : PAL.white, { shadow: PAL.outline });
     } else {
-      r.text('OFKE', x + w + 4, y - 1, PAL.stoneLight, { shadow: PAL.outline });
+      r.text(t('OFKE'), x + w + 4, y - 1, PAL.stoneLight, { shadow: PAL.outline });
     }
   }
 
@@ -400,7 +401,7 @@ export class HUD {
     // Skor
     const s = String(Math.floor(this.displayScore)).padStart(7, '0');
     PixelFont.draw(r, s, gx, 14, PAL.white, { align: 'right', shadow: PAL.outline });
-    r.text('SKOR', gx - PixelFont.measure(s).w - 4, 16, PAL.stoneLight, { align: 'right', shadow: PAL.outline });
+    r.text(t('SKOR'), gx - PixelFont.measure(s).w - 4, 16, PAL.stoneLight, { align: 'right', shadow: PAL.outline });
   }
 
   // ---------------- Kombo ----------------
@@ -424,8 +425,8 @@ export class HUD {
       const num = `x${c.count}`;
       PixelFont.draw(r, num, x, y - lift, col, { outline: PAL.outline, scale });
       const nw = PixelFont.measure(num, scale).w;
-      PixelFont.draw(r, 'COMBO!', x + nw + 4, y + 7 * scale - 7 - lift, PAL.white, { outline: PAL.outline });
-      if (c.multiplier > 1) r.text(`HASAR X${c.multiplier.toFixed(1)}`, x + nw + 4, y + 7 * scale - 14 - lift, PAL.gold, { shadow: PAL.outline });
+      PixelFont.draw(r, t('COMBO!'), x + nw + 4, y + 7 * scale - 7 - lift, PAL.white, { outline: PAL.outline });
+      if (c.multiplier > 1) r.text(t('HASAR X{n}', { n: c.multiplier.toFixed(1) }), x + nw + 4, y + 7 * scale - 14 - lift, PAL.gold, { shadow: PAL.outline });
       // Kombo süre çubuğu
       const bw = 56;
       const by = y + 7 * scale + 3;
@@ -466,9 +467,9 @@ export class HUD {
     if (phase2) {
       const blink = Math.floor(sc.game.time * (phase3 ? 7 : 4)) % 2 === 0;
       const hot = phase3 ? '#ff7aff' : '#ff4d4d';
-      PixelFont.draw(r, `FAZ ${boss.phase}`, x + w, y - 11, blink ? hot : PAL.yellow, { align: 'right', shadow: PAL.outline });
+      PixelFont.draw(r, t('FAZ {n}', { n: boss.phase }), x + w, y - 11, blink ? hot : PAL.yellow, { align: 'right', shadow: PAL.outline });
     } else {
-      PixelFont.draw(r, 'FAZ 1', x + w, y - 11, PAL.stoneLight, { align: 'right', shadow: PAL.outline });
+      PixelFont.draw(r, t('FAZ 1'), x + w, y - 11, PAL.stoneLight, { align: 'right', shadow: PAL.outline });
     }
     r.rect(x - 1, y - 1, w + 2, 7, PAL.outline);
     r.rect(x, y, w, 5, PAL.stoneDeep);

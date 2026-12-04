@@ -101,7 +101,9 @@ globalThis.window = globalThis;
 globalThis.innerWidth = 1536;
 globalThis.innerHeight = 864;
 globalThis.devicePixelRatio = 1;
-globalThis.location = { search: process.env.QS || '' };
+// Testler konak diline bakmadan Turkce calisir (?lang= verilmediyse tr zorlanir)
+const _qs = process.env.QS || '';
+globalThis.location = { search: /lang=/.test(_qs) ? _qs : _qs + (_qs.includes('?') ? '&' : '?') + 'lang=tr' };
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),

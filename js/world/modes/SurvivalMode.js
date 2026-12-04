@@ -14,6 +14,7 @@ import { sprites } from '../../gfx/SpriteFactory.js';
 import { PAL } from '../../gfx/Palette.js';
 import { PixelFont } from '../../ui/PixelFont.js';
 import { rng, clamp } from '../../core/MathUtil.js';
+import { t } from '../../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const SV = CONFIG.SURVIVAL;
@@ -22,7 +23,7 @@ const ROWS = 16;
 
 function buildSurvivalArena() {
   const L = new Level(COLS, ROWS, 'survival');
-  L.title = 'HAYATTA KALMA ARENASI';
+  L.title = t('HAYATTA KALMA ARENASI');
   L.theme = 'neon_city';
   L.next = null;
 
@@ -145,13 +146,13 @@ export class SurvivalMode extends LevelScene {
       for (let i = 0; i < escortCount; i++) {
         this.spawnQueue.push({ type: rng.pick(pool), isBoss: false });
       }
-      this._showBanner(`DALGA ${n}: BOSS BASKINI!`, 2.2);
+      this._showBanner(t('DALGA {n}: BOSS BASKINI!', { n }), 2.2);
     } else {
       const count = 3 + Math.floor(n * 1.45);
       for (let i = 0; i < count; i++) {
         this.spawnQueue.push({ type: rng.pick(pool), isBoss: false });
       }
-      this._showBanner(`DALGA ${n}`, 1.6);
+      this._showBanner(t('DALGA {n}', { n }), 1.6);
       if (this.game.music.playing !== 'neoncity') this.game.music.play('neoncity');
     }
   }
@@ -199,7 +200,7 @@ export class SurvivalMode extends LevelScene {
     b.vy = 40;
     this.breakables.push(b);
     this.particles.dust(x, 24, 3, 8);
-    this._showToast('IKMAL SANDIGI DUSTU!');
+    this._showToast(t('IKMAL SANDIGI DUSTU!'));
   }
 
   _onBossDefeated(e) {
@@ -209,7 +210,7 @@ export class SurvivalMode extends LevelScene {
     this.particles.explosion(e.x, e.y, true);
     if (this.hazards) this.hazards.tempLowGravity = 0;
     this.modeBoss = null;
-    this._showToast('BOSS YENILDI! +50 ALTIN');
+    this._showToast(t('BOSS YENILDI! +50 ALTIN'));
     this.player.gold += 50;
     this.stats.goldCollected += 50;
     this.game.music.play('neoncity');
@@ -270,16 +271,16 @@ export class SurvivalMode extends LevelScene {
         this.waveState = 'break';
         this.stateTimer = SV.BREAK_TIME;
         this.level.shops = [{ x: 18 * TS, y: 12 * TS }];
-        this._showBanner(`DALGA ${this.wave} TAMAM - 10SN MOLA!`, 2.0);
+        this._showBanner(t('DALGA {n} TAMAM - 10SN MOLA!', { n: this.wave }), 2.0);
         this.game.scenes.push('shop', {
           player: this.player,
           mode: 'transition',
-          subtitle: `DALGA ${this.wave} TAMAMLANDI - MOLA DUKKANI!`,
+          subtitle: t('DALGA {n} TAMAMLANDI - MOLA DUKKANI!', { n: this.wave }),
         });
       } else {
         this.waveState = 'interwave';
         this.stateTimer = 1.6;
-        this._showToast(`DALGA ${this.wave} TEMIZLENDI! +${bonusGold} ALTIN`);
+        this._showToast(t('DALGA {n} TEMIZLENDI! +{g} ALTIN', { n: this.wave, g: bonusGold }));
       }
     }
   }
@@ -291,10 +292,10 @@ export class SurvivalMode extends LevelScene {
       onRetry: () => this.restart(),
       stats: { score: this.score, bestCombo, gold: this.stats.goldCollected, time: this.stats.time, record },
       rows: [
-        { label: 'ULASILAN DALGA', val: `${this.wave}`, col: PAL.gold },
-        { label: 'EN YUKSEK DALGA', val: `${this.game.save.survivalBestWave}`, col: PAL.yellow },
-        { label: 'SURVIVAL SKOR', val: String(this.score).padStart(7, '0'), col: PAL.white },
-        { label: 'EN IYI KOMBO', val: `${bestCombo}`, col: '#2ce8f5' },
+        { label: t('ULASILAN DALGA'), val: `${this.wave}`, col: PAL.gold },
+        { label: t('EN YUKSEK DALGA'), val: `${this.game.save.survivalBestWave}`, col: PAL.yellow },
+        { label: t('SURVIVAL SKOR'), val: String(this.score).padStart(7, '0'), col: PAL.white },
+        { label: t('EN IYI KOMBO'), val: `${bestCombo}`, col: '#2ce8f5' },
       ],
     });
   }
@@ -307,17 +308,17 @@ export class SurvivalMode extends LevelScene {
     r.rect(bx, 3, bw, 17, 'rgba(20,12,28,0.82)');
     r.rect(bx, 3, bw, 1, PAL.gold);
 
-    PixelFont.draw(r, `DALGA: ${Math.max(1, this.wave)}`, cx, 5, PAL.gold, {
+    PixelFont.draw(r, t('DALGA: {n}', { n: Math.max(1, this.wave) }), cx, 5, PAL.gold, {
       align: 'center',
       shadow: PAL.outline,
     });
     if (this.waveState === 'break') {
-      r.text(`MOLA: ${Math.ceil(this.stateTimer)}SN (W:DUKKAN)`, cx, 13, '#63c74d', {
+      r.text(t('MOLA: {n}SN (W:DUKKAN)', { n: Math.ceil(this.stateTimer) }), cx, 13, '#63c74d', {
         align: 'center',
         shadow: PAL.outline,
       });
     } else {
-      r.text(`KALAN DUSMAN: ${this.remainingEnemies}`, cx, 13, PAL.white, {
+      r.text(t('KALAN DUSMAN: {n}', { n: this.remainingEnemies }), cx, 13, PAL.white, {
         align: 'center',
         shadow: PAL.outline,
       });

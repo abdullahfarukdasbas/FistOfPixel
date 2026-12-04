@@ -14,6 +14,7 @@ import { PAL } from '../../gfx/Palette.js';
 import { PixelFont } from '../../ui/PixelFont.js';
 import { fmtChrono } from '../../scenes/GameOverScene.js';
 import { bus } from '../../core/EventBus.js';
+import { t } from '../../core/i18n.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const BR = CONFIG.BOSS_RUSH;
@@ -25,7 +26,7 @@ export const BOSS_RUSH_ORDER = [
   { type: 'champion', label: 'KALKANLI SAMPIYON' },
   { type: 'emperor', label: 'SIBER IMPARATOR' },
   { type: 'shadow', label: 'GOLGE SUIKASTCI' },
-  { type: 'omega', label: 'OMEGA CEKIRDEK' },
+  { type: 'omega', label: t('OMEGA CEKIRDEK') },
 ];
 
 function buildBossRushArena() {
@@ -174,7 +175,7 @@ export class BossRushMode extends LevelScene {
       this.stage++;
       this.rushState = 'countdown';
       this.countdown = BR.COUNTDOWN;
-      this._showBanner(`+${heal} CAN (%40) - SIRADAKI BOSS!`, 2.0);
+      this._showBanner(t('+{n} CAN (%40) - SIRADAKI BOSS!', { n: heal }), 2.0);
       return;
     }
 
@@ -183,7 +184,7 @@ export class BossRushMode extends LevelScene {
     this.rushState = 'finished';
     this.finishTimer = 2.2;
     this.game.music.stop(1.0);
-    this._showBanner('TUM BOSSLAR YENILDI!', 2.2);
+    this._showBanner(t('TUM BOSSLAR YENILDI!'), 2.2);
   }
 
   _showBossRushVictory() {
@@ -196,8 +197,8 @@ export class BossRushMode extends LevelScene {
     g.scenes.push('complete', {
       victory: true,
       record,
-      title: 'BOSS RUSH ZAFERI!',
-      subtitle: `BITIRME SURESI: ${fmtChrono(this.rushTime)}   EN IYI: ${fmtChrono(bestSaved)}`,
+      title: t('BOSS RUSH ZAFERI!'),
+      subtitle: t('BITIRME SURESI: {a}   EN IYI: {b}', { a: fmtChrono(this.rushTime), b: fmtChrono(bestSaved) }),
       stats: {
         time: this.rushTime,
         kills: BOSS_RUSH_ORDER.length,
@@ -250,10 +251,10 @@ export class BossRushMode extends LevelScene {
       onRetry: () => this.restart(),
       stats: { score: this.score, bestCombo, gold: this.stats.goldCollected, time: this.rushTime, record },
       rows: [
-        { label: 'BOSS ASAMASI', val: `${this.stage + 1}/${BOSS_RUSH_ORDER.length}`, col: PAL.gold },
-        { label: 'GECEN SURE', val: fmtChrono(this.rushTime), col: PAL.white },
-        { label: 'EN IYI SURE', val: this.game.save.bossRushBestTime ? fmtChrono(this.game.save.bossRushBestTime) : '--:--.--', col: PAL.yellow },
-        { label: 'TOPLAM SKOR', val: String(this.score).padStart(7, '0'), col: '#2ce8f5' },
+        { label: t('BOSS ASAMASI'), val: `${this.stage + 1}/${BOSS_RUSH_ORDER.length}`, col: PAL.gold },
+        { label: t('GECEN SURE'), val: fmtChrono(this.rushTime), col: PAL.white },
+        { label: t('EN IYI SURE'), val: this.game.save.bossRushBestTime ? fmtChrono(this.game.save.bossRushBestTime) : '--:--.--', col: PAL.yellow },
+        { label: t('TOPLAM SKOR'), val: String(this.score).padStart(7, '0'), col: '#2ce8f5' },
       ],
     });
   }
@@ -274,16 +275,16 @@ export class BossRushMode extends LevelScene {
 
     const best = this.game.save.bossRushBestTime;
     const sub = best !== null
-      ? `BOSS ${Math.min(5, this.stage + 1)}/5  EN IYI ${fmtChrono(best)}`
-      : `BOSS ${Math.min(5, this.stage + 1)} / ${BOSS_RUSH_ORDER.length}`;
+      ? t('BOSS {a}/5  EN IYI {b}', { a: Math.min(5, this.stage + 1), b: fmtChrono(best) })
+      : t('BOSS {a} / {b}', { a: Math.min(5, this.stage + 1), b: BOSS_RUSH_ORDER.length });
     r.text(sub, cx, 13, PAL.gold, { align: 'center', shadow: PAL.outline });
 
     // Boss'lar arası 3 saniyelik canlı geri sayım göstergesi
     if (this.rushState === 'countdown' && this.stage > 0 && this.countdown > 0) {
       const sec = Math.max(1, Math.ceil(this.countdown));
-      const nextName = BOSS_RUSH_ORDER[this.stage].label;
+      const nextName = t(BOSS_RUSH_ORDER[this.stage].label);
       PixelFont.draw(r, `${sec}`, cx, 66, PAL.gold, { align: 'center', outline: PAL.outline, scale: 3 });
-      r.text(`SIRADAKI: ${nextName}`, cx, 92, PAL.white, { align: 'center', shadow: PAL.outline });
+      r.text(t('SIRADAKI: {x}', { x: nextName }), cx, 92, PAL.white, { align: 'center', shadow: PAL.outline });
     }
   }
 }

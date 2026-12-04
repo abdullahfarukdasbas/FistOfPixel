@@ -6,6 +6,7 @@ import { bus } from '../core/EventBus.js';
 import { PAL } from '../gfx/Palette.js';
 import { PixelFont } from './PixelFont.js';
 import { ACHIEVEMENTS } from '../save/Achievements.js';
+import { t } from '../core/i18n.js';
 
 const ROW_H = 15;
 const TOP = 34;
@@ -63,8 +64,8 @@ export class AchievementsScreen extends Scene {
     const tracker = this.game.achievements;
     const W = r.width;
     const done = ACHIEVEMENTS.filter((a) => save.achievementUnlocked(a.id)).length;
-    PixelFont.draw(r, 'BASARIMLAR', W / 2, 6, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
-    r.text(`${done} / ${ACHIEVEMENTS.length} ACILDI`, W / 2, 23, done === ACHIEVEMENTS.length ? PAL.grassLight : PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+    PixelFont.draw(r, t('BASARIMLAR'), W / 2, 6, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    r.text(t('{a} / {b} ACILDI', { a: done, b: ACHIEVEMENTS.length }), W / 2, 23, done === ACHIEVEMENTS.length ? PAL.grassLight : PAL.stoneLight, { align: 'center', shadow: PAL.outline });
 
     const x = 30;
     const w = W - 60;
@@ -84,7 +85,7 @@ export class AchievementsScreen extends Scene {
       this._cup(r, x, y, open);
       PixelFont.draw(r, a.name, x + 16, y, open ? PAL.white : PAL.stone, { shadow: PAL.outline });
       r.text(a.desc, x + 16, y + 8, open ? PAL.gold : PAL.stone, { shadow: PAL.outline });
-      const prog = open ? 'TAMAM' : tracker.progressText(a);
+      const prog = open ? t('TAMAM') : tracker.progressText(a);
       if (prog) r.text(prog, x + w, y + 1, open ? PAL.grassLight : PAL.stoneLight, { align: 'right', shadow: PAL.outline });
     }
     // Kaydırma göstergesi
@@ -96,7 +97,7 @@ export class AchievementsScreen extends Scene {
       r.rect(W - 22, TOP, 2, trackH, PAL.stoneDeep);
       r.rect(W - 22, barY, 2, barH, PAL.gold);
     }
-    r.text('W/S KAYDIR   ESC GERI', W / 2, r.height - 10, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+    r.text(t('W/S KAYDIR   ESC GERI'), W / 2, r.height - 10, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
   }
 
   _cup(r, x, y, open) {

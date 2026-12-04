@@ -101,8 +101,8 @@ const lvlCount1 = busCount();
 // Restart via pause x3, listener count must stay equal
 for (let i = 0; i < 3; i++) {
   await tap('Escape'); await run(2);
-  // DEVAM ET · YETENEK AGACI · KONTROLLER · SES · BOLUMU YENIDEN BASLAT (4. satır)
-  await tap('KeyS'); await tap('KeyS'); await tap('KeyS'); await tap('KeyS');
+  // DEVAM ET · YETENEK AGACI · KONTROLLER · SES · DIL · BOLUMU YENIDEN BASLAT (5. satır)
+  for (let k = 0; k < 5; k++) await tap('KeyS');
   await tap('Enter'); await run(2);
   await tap('Enter'); await run(50);
 }

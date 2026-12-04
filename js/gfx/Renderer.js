@@ -7,6 +7,7 @@
 // - Harici font yok: 3×5 dahili küçük font (ipuçları, debug); başlık/HUD için ui/PixelFont.js (5×7).
 
 import { CONFIG } from '../config.js';
+import { tr2en } from '../core/i18n.js';
 
 // 3×5 bitmap glif tablosu: her glif 5 satır, her satır 3 bit (soldan sağa).
 const GLYPHS = {
@@ -411,6 +412,7 @@ export class Renderer {
    * @param {number} [opt.scale]        tam sayı büyütme (başlıklar için)
    */
   text(str, x, y, color = CONFIG.COLORS.WHITE, opt = {}) {
+    str = tr2en(str);   // son care ceviri (asil ceviri cagri yerinde t() ile)
     const { align = 'left', shadow = null, scale = 1 } = opt;
     if (shadow) this._drawText(str, x + scale, y + scale, shadow, align, scale);
     this._drawText(str, x, y, color, align, scale);
