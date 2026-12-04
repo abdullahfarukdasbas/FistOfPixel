@@ -40384,6 +40384,7 @@ const COLS = 4;
 const PER_ACT = 8;
 const CARD_W = 84;
 const CARD_H = 50;
+const CRYSTALS_PER_LEVEL = 3;   // her ana bölümde 3 Piksel Kristali (LevelList'te `crystals` yoksa)
 const GAP = 6;
 const BONUS_Y = 168;
 const BONUS_H = 32;
@@ -40635,7 +40636,7 @@ class LevelSelect extends Scene {
     r.rect(lx + 5, ly + 9, 2, 3, PAL.outline);
   }
 
-  /** Kısım'ın gizli bonus kartı: kilitliyken "??? - 24/24 KRISTAL GEREKLI (x/24)". */
+  /** Kısım'ın gizli bonus kartı. Her zaman sağda o kısmın kristal sayacı ("KRISTAL x/24"); kilitliyken açma şartı. */
   _bonusCard(r, x, y, w, h) {
     const b = this._bonusInfo();
     if (!b) return;
@@ -40648,10 +40649,18 @@ class LevelSelect extends Scene {
     r.rect(x, y, w, h, open ? '#2e2446' : '#1a1622');
     if (sel) r.rect(x, y, w, 1, '#fff2b0');
     const need = CONFIG.BONUS.CRYSTALS_NEEDED;
+    // Kısmın kristal sayacı: bu kısımdaki bölümlerin toplam kristali (8 bölüm × 3 = 24)
+    const total = LEVELS.filter((l) => l.act === b.act).reduce((a, l) => a + (l.crystals || CRYSTALS_PER_LEVEL), 0);
+    const have = Math.min(total, save.actCrystals(b.act));
+    const txt = `KRISTAL ${have}/${total}`;
+    const tw = PixelFont.measure(txt).w;
+    const cy = open ? y + h - 13 : y + 12;
+    const tx = open ? x + w / 2 - (tw + 10) / 2 + 10 : x + w - 8 - tw;
+    this._crystalIcon(r, tx - 10, cy - 1, have > 0);
+    PixelFont.draw(r, txt, tx, cy, have >= total ? PAL.crystalLight : PAL.white, { shadow: PAL.outline });
     if (!open) {
       this._lock(r, x + 8, y + 9);
-      const have = Math.min(need, save.actCrystals(b.act));
-      r.text(`??? - ${need}/${need} KRISTAL GEREKLI (${have}/${need})`, x + 26, y + 8, PAL.stoneLight, { shadow: PAL.outline });
+      r.text(`??? - ${need} KRISTAL TOPLA, KILIT ACILSIN`, x + 26, y + 8, PAL.stoneLight, { shadow: PAL.outline });
       r.text(`${b.title}`, x + 26, y + 19, PAL.stone, { shadow: PAL.outline });
       return;
     }
@@ -40695,15 +40704,13 @@ class LevelSelect extends Scene {
     const band = nm ? PAL.nightmareBlood : bandFn ? bandFn() : PAL.stoneDeep;
     r.rect(x + 2, y + 2, CARD_W - 4, 13, open ? band : PAL.stoneDeep);
     PixelFont.draw(r, `${l.num}`, x + 5, y + 5, open ? PAL.white : PAL.stone, { shadow: PAL.outline });
-    // F1: Piksel Kristali sayısı (bant sağında küçük kristal simgeleri)
-    if (l.crystals && !nm) {
-      const got = this.game.save.crystalCount(l.id);
-      for (let k = 0; k < l.crystals; k++) {
-        const cx = x + CARD_W - 8 - (l.crystals - 1 - k) * 6;
-        const has = k < got;
-        r.rect(cx, y + 5, 2, 1, has ? PAL.crystalLight : PAL.stoneDark);
-        r.rect(cx - 1, y + 6, 4, 3, has ? PAL.crystal : PAL.stoneDeep);
-        r.rect(cx, y + 9, 2, 2, has ? PAL.crystalDark : PAL.stoneDark);
+    // Piksel Kristalleri: her bölümde 3 simge (bant sağında). Alınan kristalin içi dolu, eksiğin içi boş/soluk;
+    // kayıttaki bit maskesine göre: hangi kristalin (1./2./3.) eksik olduğu da görünür.
+    if (!nm) {
+      const n = l.crystals || CRYSTALS_PER_LEVEL;
+      const mask = this.game.save.crystalMask(l.id);
+      for (let k = 0; k < n; k++) {
+        this._crystalIcon(r, x + CARD_W - 10 - (n - 1 - k) * 8, y + 4, (mask & (1 << k)) !== 0);
       }
     }
     if (open) {
@@ -40738,9 +40745,26 @@ class LevelSelect extends Scene {
       r.text(l.built ? 'KILITLI' : '???', x + CARD_W / 2, y + CARD_H - 8, PAL.stone, { align: 'center' });
     }
     if (open && sel) {
+      // Seçili kartta dönen altın: numaranın sağında (sağ taraf kristallerin)
       const coin = sprites.get(`coin${Math.floor(this.t * 6) % 4}`);
-      r.sprite(coin.img, x + CARD_W - 12, y + 4);
+      r.sprite(coin.img, x + 9 + PixelFont.measure(`${l.num}`).w, y + 4);
     }
+  }
+
+  /** 6×7 kristal simgesi (x, y: sol üst). Dolu: kristal renkleri; boş: soluk çerçeve, koyu iç. */
+  _crystalIcon(r, x, y, filled) {
+    const rows = [[2, 2], [1, 4], [0, 6], [0, 6], [0, 6], [1, 4], [2, 2]];
+    // Dış hat (her bant renginde okunsun diye 1 px koyu kenar)
+    rows.forEach(([o, w], i) => r.rect(x + o - 1, y + i, w + 2, 1, PAL.outline));
+    r.rect(x + 2, y - 1, 2, 1, PAL.outline);
+    r.rect(x + 2, y + 7, 2, 1, PAL.outline);
+    if (filled) {
+      rows.forEach(([o, w], i) => r.rect(x + o, y + i, w, 1, i < 2 ? PAL.crystalLight : i > 4 ? PAL.crystalDark : PAL.crystal));
+      r.rect(x + 1, y + 2, 1, 2, PAL.crystalLight);
+      return;
+    }
+    rows.forEach(([o, w], i) => r.rect(x + o, y + i, w, 1, PAL.stone));
+    rows.slice(1, 6).forEach(([o, w], i) => r.rect(x + o + 1, y + i + 1, w - 2, 1, PAL.stoneDeep));
   }
 }
 
