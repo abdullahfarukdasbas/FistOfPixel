@@ -546,6 +546,16 @@ export const ENEMY_PAL = Object.freeze({
     glass: '#2ce8f5', hazard: '#f0b81c', hazardDark: '#2a2630', rivet: '#d8e0ec',
     waveCore: '#ffe8a0', waveEdge: '#e8a030', waveDust: '#b89868',
   }),
+  // Şifacı: beyaz önlük + kırmızı haç, camgöbeği pantolon, dev şırınga; iyileştirme halkası yeşil
+  medic: Object.freeze({
+    skin: '#f0b890', skinShade: '#c48060', skinDark: '#8a5038',
+    shirt: '#dfe8f0', shirtShade: '#9eb0c4', shirtLight: '#ffffff',
+    pants: '#2a6a72', pantsShade: '#1a4a52', boot: '#2a2a34', bootShade: '#14141c',
+    belt: '#4a5a6a', buckle: '#e43b44',
+    cross: '#e43b44', crossDark: '#8e1a2a', cap: '#ffffff', capShade: '#c0ccd8',
+    glass: '#b8f0ff', fluid: '#5af078', fluidDark: '#1e9a4a', needle: '#c0cbdc',
+    heal: '#5af078', healLight: '#c8ffd8',
+  }),
   volatile: Object.freeze({
     skin: '#eab088', skinShade: '#be7c56', skinDark: '#864e32',
     shirt: '#b83a22', shirtShade: '#7e2416', shirtLight: '#e06a3a',

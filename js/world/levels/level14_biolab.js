@@ -104,6 +104,7 @@ export function buildBiolab() {
         { type: 'bomber', side: 'left' },
         { type: 'ninja', side: 'drop', delay: 0.8 },
         { type: 'volatile', side: 'right', delay: 1.2 },
+        { type: 'medic', side: 'left', delay: 1.7 },
       ],
     ],
   });

@@ -15,7 +15,7 @@ import { Scene } from '../core/SceneManager.js';
 import { bus } from '../core/EventBus.js';
 import { diff, setNightmare } from '../core/Difficulty.js';
 import { sprites } from '../gfx/SpriteFactory.js';
-import { PAL, MELEE_PAL, ENV_PAL, MINIBOSS_PAL } from '../gfx/Palette.js';
+import { PAL, MELEE_PAL, ENV_PAL, MINIBOSS_PAL, ENEMY_PAL } from '../gfx/Palette.js';
 import { meleePieceColors } from '../gfx/PropArt.js';
 import { meleeStats } from '../combat/MeleeWeapons.js';
 import { EnvProps } from '../world/EnvProps.js';
@@ -45,6 +45,7 @@ import { Drone } from '../entities/enemies/Drone.js';
 import { Shieldbearer } from '../entities/enemies/Shieldbearer.js';
 import { Volatile } from '../entities/enemies/Volatile.js';
 import { Hooker } from '../entities/enemies/Hooker.js';
+import { Medic } from '../entities/enemies/Medic.js';
 import { SnowCart } from '../entities/enemies/SnowCart.js';
 import { CraneBot } from '../entities/enemies/CraneBot.js';
 import { Foreman } from '../entities/enemies/Foreman.js';
@@ -74,7 +75,7 @@ const SC = CONFIG.SCORE;
 const ENEMY_TYPES = {
   thug: Thug, gunner: Gunner, brute: Brute, ninja: Ninja,
   bomber: Bomber, drone: Drone,
-  shieldbearer: Shieldbearer, volatile: Volatile, hooker: Hooker,
+  shieldbearer: Shieldbearer, volatile: Volatile, hooker: Hooker, medic: Medic,
   snowcart: SnowCart, cranebot: CraneBot, foreman: Foreman,
   boss: Boss, champion: Champion, emperor: CyberEmperor,
   shadow: ShadowAssassin, shadow_clone: ShadowClone, shadow_strike: ShadowStrike,
@@ -83,7 +84,7 @@ const ENEMY_TYPES = {
 /** Büyük gövdeli bölüm sonu boss'ları (itme ayrımı dışı, en arkada çizilir, doğuşta korumasız). */
 const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
 // Güç düşürme şansı yüksek iri düşmanlar
-const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber']);
+const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber', 'medic']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
@@ -627,6 +628,22 @@ export class LevelScene extends Scene {
     }, this);
 
     // ---------------- Düşmanlar ----------------
+    // Şifacı: iyileştirme hazırlığı (ilk görüşte ipucu) + iyileştirme halkası
+    bus.on('enemy:healStart', (e) => {
+      if (!this._medicHint) {
+        this._medicHint = true;
+        this._showToast('SIFACI IYILESTIRIYOR! ONCE ONU VUR', 2.4);
+      }
+      this.particles.sparkle(e.x, e.y - 6, ENEMY_PAL.medic.healLight);
+    }, this);
+    bus.on('enemy:heal', (e) => {
+      const M = ENEMY_PAL.medic;
+      this.particles.ring(e.x, e.y, 4, e.radius * 2.2, M.heal, 0.35);
+      for (const h of e.healed) {
+        this.particles.sparkle(h.x, h.y + 4, M.healLight);
+        this.particles.spawn({ type: 'px', x: h.x, y: h.y, vx: 0, vy: -40, gravity: -20, life: 0.6, color: M.heal, size: 2 });
+      }
+    }, this);
     bus.on('enemy:dead', (e) => {
       this.pickups.spawnLoot(e.loot, e.x, e.y);
       if (!this.bossDown && !BIG_BOSS.has(e.type) && !(e.enemy && e.enemy.isBoss)) {

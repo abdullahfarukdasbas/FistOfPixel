@@ -105,6 +105,7 @@ export class SFX {
     on('enemy:blastTick', (e) => { if (this._gate('tick')) this.s_bombTick(e); });
     on('enemy:blast', () => this.s_explosion({ big: true }));
     on('enemy:hookThrow', (e) => this.s_hookThrow(e));
+    on('enemy:heal', (e) => this.s_heal(e));
     on('enemy:hookGrab', () => this.s_hookGrab());
     on('player:stun', () => this.s_stun());
     on('enemy:telegraph', (e) => { if (this._gate('telegraph')) this.s_telegraph(e); });
@@ -796,6 +797,13 @@ export class SFX {
   }
 
   /** Kanca fırlatma: hızlı zincir vınlaması. */
+  /** Şifacı iyileştirmesi: yumuşak, yükselen üç nota (uzaklığa göre kısılır). */
+  s_heal(e) {
+    const a = this._att(e.x);
+    if (a <= 0) return;
+    this.engine.synth.sequence(this.engine.sfx, [{ n: 'E5', d: 0.07 }, { n: 'A5', d: 0.07 }, { n: 'E6', d: 0.2 }], { wave: 'triangle', attack: 0.005, decay: 0.05, sustain: 0.5, release: 0.12, vol: 0.09 * a });
+  }
+
   s_hookThrow(e) {
     const a = this._att(e.x);
     if (a <= 0) return;

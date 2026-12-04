@@ -193,6 +193,21 @@ function drawHead(p, L, hx, hy, s, pose) {
       p.px(hx + 6, hy + s - 2, PAL.white);
       break;
     }
+    case 'medcap': {
+      // Şifacı: beyaz bone + kırmızı haç, yüz maskesi
+      const E = ENEMY_PAL.medic;
+      p.rect(hx, hy + 1, s, s - 1, L.skin);
+      p.rect(hx, hy + 2, 1, s - 3, L.skinShade);
+      p.px(hx + 6, hy + 4, PAL.outline);                        // göz
+      p.px(hx + s, hy + 4, L.skin);
+      p.rect(hx + 2, hy + 5, s - 1, 3, E.cap);                   // cerrah maskesi
+      p.rect(hx + 2, hy + 7, s - 1, 1, E.capShade);
+      p.rect(hx - 1, hy - 2, s + 2, 4, E.cap);                   // bone
+      p.rect(hx - 1, hy + 1, s + 2, 1, E.capShade);
+      p.rect(hx + 3, hy - 2, 1, 3, E.cross);                     // haç
+      p.rect(hx + 2, hy - 1, 3, 1, E.cross);
+      break;
+    }
     case 'hood': {
       // Kancacı: koyu kukuleta, gölgeli yüz, parlayan kırmızı göz
       const E = ENEMY_PAL.hooker;
@@ -318,6 +333,16 @@ function drawTorso(p, L, tx, ty, tw, th) {
       p.line(tx, ty + th - 1, tx + tw - 2, ty, E.fuse);
       break;
     }
+    case 'coat': {
+      // Şifacı önlüğü: göğüste kırmızı haç, yaka, cep
+      const E = ENEMY_PAL.medic;
+      p.rect(tx + 1, ty, tw - 2, 1, L.shirtLight);
+      p.rect(tx + Math.floor(tw / 2), ty, 1, th, L.shirtShade);  // önlük düğme hattı
+      p.rect(tx + 2, ty + 2, 1, 3, E.cross);
+      p.rect(tx + 1, ty + 3, 3, 1, E.cross);
+      p.rect(tx + tw - 3, ty + th - 4, 2, 2, L.shirtShade);      // cep
+      break;
+    }
     case 'chains': {
       // Kancacı: çapraz zincir bandolyeri
       const E = ENEMY_PAL.hooker;
@@ -411,6 +436,23 @@ function drawWeapon(p, L, hand, pose, G) {
       p.px(sx + 5, sy + Math.floor(sh / 2), E.rivet);
       break;
     }
+    case 'syringe': {
+      // Şifacı: dev şırınga (yeşil ilaç); `syr` pozun şırınga yönü [dx, dy] (iğne ucu)
+      const E = ENEMY_PAL.medic;
+      const [ux, uy] = pose.syr || [6, -1];
+      const len = Math.hypot(ux, uy) || 1;
+      const nx = ux / len;
+      const ny = uy / len;
+      const bx = hand.x - Math.round(nx * 3);
+      const by = hand.y - Math.round(ny * 3);
+      const ex = hand.x + Math.round(nx * 5);
+      const ey = hand.y + Math.round(ny * 5);
+      p.line(bx, by, ex, ey, E.glass, 3);                        // gövde
+      p.line(bx, by, hand.x + Math.round(nx * 2), hand.y + Math.round(ny * 2), E.fluid, 1);
+      p.line(ex, ey, ex + Math.round(nx * 4), ey + Math.round(ny * 4), E.needle, 1);   // iğne
+      p.line(bx - Math.round(nx * 2), by - Math.round(ny * 2), bx, by, PAL.metalDark, 1); // piston
+      break;
+    }
     case 'hook': {
       // Kancacı: elde zincir bobini ve çengel; savurma pozunda çengel öne uzanır
       const E = ENEMY_PAL.hooker;
@@ -481,7 +523,7 @@ function drawHumanoid(p, rawPose, L, G) {
     p.px(h.x - 1, h.y + s - 2, shade ? L.skinDark : L.skinShade);
   };
   // Ninjanın kolları kıyafet renginde
-  const sleeved = L.torso === 'wrap' || L.torso === 'uniform' || L.torso === 'plate' || L.torso === 'chains';
+  const sleeved = L.torso === 'wrap' || L.torso === 'uniform' || L.torso === 'plate' || L.torso === 'chains' || L.torso === 'coat';
   const armC = sleeved ? L.shirt : L.skin;
   const armCB = sleeved ? L.shirtShade : L.skinShade;
 
@@ -690,6 +732,22 @@ const NEW_LOOKS = {
   shieldbearer: { ...ENEMY_PAL.shieldbearer, head: 'visor', torso: 'plate', weapon: 'riotShield' },
   volatile: { ...ENEMY_PAL.volatile, head: 'wild', torso: 'volVest', weapon: 'none' },
   hooker: { ...ENEMY_PAL.hooker, head: 'hood', torso: 'chains', weapon: 'hook' },
+  medic: { ...ENEMY_PAL.medic, head: 'medcap', torso: 'coat', weapon: 'syringe' },
+};
+
+// Şifacı: şırınga elde; iyileştirmede (windup) şırıngayı havaya kaldırır, saldırıda öne saplar
+const MEDIC_POSES = {
+  ...BASE_POSES,
+  idle0: { ...BASE_POSES.idle0, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  idle1: { ...BASE_POSES.idle1, aF: [[2, 4], [4, 5]], syr: [6, -2] },
+  walk0: { ...BASE_POSES.walk0, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk1: { ...BASE_POSES.walk1, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk2: { ...BASE_POSES.walk2, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk3: { ...BASE_POSES.walk3, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  windup: { by: 0, lean: -1, aF: [[3, -2], [6, -6]], aB: [[-1, -2], [-3, -6]], lF: [[2, 5], [3, 10]], lB: [[-1, 5], [-2, 10]], syr: [2, -6] },
+  attack: { by: 1, lean: 3, aF: [[4, 0], [8, 0]], aB: [[0, 4], [2, 6]], lF: [[3, 4], [6, 9]], lB: [[-3, 4], [-5, 9]], syr: [6, 0] },
+  hurt: { ...BASE_POSES.hurt, aF: [[1, 4], [2, 7]], syr: [2, 5] },
+  air: { ...BASE_POSES.air, aF: [[1, 3], [3, 6]], syr: [3, 4] },
 };
 
 const SHIELD_POSES = {
@@ -791,6 +849,7 @@ export function buildEnemySprites() {
     ...buildSet('shieldbearer', SHIELD_POSES, NEW_LOOKS.shieldbearer, GEO.brute),
     ...buildSet('volatile', VOLATILE_POSES, NEW_LOOKS.volatile, GEO.standard),
     ...buildSet('hooker', HOOKER_POSES, NEW_LOOKS.hooker, GEO.standard),
+    ...buildSet('medic', MEDIC_POSES, NEW_LOOKS.medic, GEO.standard),
     ...buildSet('thug', BASE_POSES, LOOKS.thug, GEO.standard),
     ...buildSet('gunner', GUNNER_POSES, LOOKS.gunner, GEO.standard),
     ...buildSet('ninja', NINJA_POSES, LOOKS.ninja, GEO.ninja),

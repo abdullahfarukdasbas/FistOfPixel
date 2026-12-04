@@ -125,6 +125,7 @@ export function buildOmega() {
         { type: 'ninja', side: 'right', delay: 0.35 },
         { type: 'gunner', side: 'left', delay: 1.0 },
         { type: 'hooker', side: 'right', delay: 1.5 },
+        { type: 'medic', side: 'left', delay: 2.0 },
       ],
     ],
   });

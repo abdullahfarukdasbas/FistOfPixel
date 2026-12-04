@@ -60,6 +60,7 @@ export function buildHarbor() {
       { type: 'drone', side: 'left', delay: 0.5 },
       { type: 'gunner', side: 'fixed', x: 55 * TS, y: 8 * TS, delay: 0.9 },
       { type: 'volatile', side: 'left', delay: 1.3 },
+      { type: 'medic', side: 'right', delay: 1.8 },
     ],
   ], { groundY: GR * TS });
 

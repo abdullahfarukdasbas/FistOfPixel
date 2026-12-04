@@ -122,7 +122,7 @@ export class SurvivalMode extends LevelScene {
   _poolForWave(w) {
     if (w <= 1) return ['thug', 'thug', 'gunner'];
     if (w === 2) return ['thug', 'gunner', 'ninja', 'bomber'];
-    if (w >= 4) return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone', 'shieldbearer', 'volatile', 'hooker'];
+    if (w >= 4) return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone', 'shieldbearer', 'volatile', 'hooker', 'medic'];
     return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone'];
   }
 

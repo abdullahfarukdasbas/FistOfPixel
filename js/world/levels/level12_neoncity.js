@@ -107,6 +107,7 @@ export function buildNeonCity() {
       { type: 'drone', side: 'drop', delay: 0.5 },
       { type: 'ninja', side: 'left', delay: 1.0 },
       { type: 'volatile', side: 'right', delay: 1.6 },
+      { type: 'medic', side: 'left', delay: 2.0 },
     ],
   ], { groundY: GR * TS });
   L.addTrigger(98, 0, 98, 15, 'strike2');

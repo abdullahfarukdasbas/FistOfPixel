@@ -137,6 +137,7 @@ export function buildFactory() {
         { type: 'gunner', side: 'left', delay: 0.6 },
         { type: 'thug', side: 'drop', delay: 1.2 },
         { type: 'volatile', side: 'right', delay: 1.7 },
+        { type: 'medic', side: 'left', delay: 2.2 },     // Şifacı tanıtımı: arkadaşlarını iyileştirir, önce onu düşür
       ],
       [
         { type: 'brute', side: 'left' },

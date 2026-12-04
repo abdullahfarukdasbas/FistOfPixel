@@ -511,7 +511,7 @@ const CONFIG = Object.freeze({
   SCORE: Object.freeze({
     ENEMY: Object.freeze({
       thug: 100, gunner: 150, drone: 170, bomber: 180, ninja: 200, brute: 300,
-      shieldbearer: 320, volatile: 140, hooker: 220,
+      shieldbearer: 320, volatile: 140, hooker: 220, medic: 260,
       snowcart: 1500, cranebot: 1700, foreman: 1900,
       shadow_clone: 0, shadow_strike: 400, champion: 2500, shadow: 4500, boss: 5000, emperor: 10000, omega: 15000,
     }),
@@ -3700,6 +3700,7 @@ class SFX {
     on('enemy:blastTick', (e) => { if (this._gate('tick')) this.s_bombTick(e); });
     on('enemy:blast', () => this.s_explosion({ big: true }));
     on('enemy:hookThrow', (e) => this.s_hookThrow(e));
+    on('enemy:heal', (e) => this.s_heal(e));
     on('enemy:hookGrab', () => this.s_hookGrab());
     on('player:stun', () => this.s_stun());
     on('enemy:telegraph', (e) => { if (this._gate('telegraph')) this.s_telegraph(e); });
@@ -4391,6 +4392,13 @@ class SFX {
   }
 
   /** Kanca fırlatma: hızlı zincir vınlaması. */
+  /** Şifacı iyileştirmesi: yumuşak, yükselen üç nota (uzaklığa göre kısılır). */
+  s_heal(e) {
+    const a = this._att(e.x);
+    if (a <= 0) return;
+    this.engine.synth.sequence(this.engine.sfx, [{ n: 'E5', d: 0.07 }, { n: 'A5', d: 0.07 }, { n: 'E6', d: 0.2 }], { wave: 'triangle', attack: 0.005, decay: 0.05, sustain: 0.5, release: 0.12, vol: 0.09 * a });
+  }
+
   s_hookThrow(e) {
     const a = this._att(e.x);
     if (a <= 0) return;
@@ -6296,6 +6304,16 @@ const ENEMY_PAL = Object.freeze({
     plate: '#6c7a94', plateDark: '#40495c', plateLight: '#a4b4cc', plateDeep: '#2a303e',
     glass: '#2ce8f5', hazard: '#f0b81c', hazardDark: '#2a2630', rivet: '#d8e0ec',
     waveCore: '#ffe8a0', waveEdge: '#e8a030', waveDust: '#b89868',
+  }),
+  // Şifacı: beyaz önlük + kırmızı haç, camgöbeği pantolon, dev şırınga; iyileştirme halkası yeşil
+  medic: Object.freeze({
+    skin: '#f0b890', skinShade: '#c48060', skinDark: '#8a5038',
+    shirt: '#dfe8f0', shirtShade: '#9eb0c4', shirtLight: '#ffffff',
+    pants: '#2a6a72', pantsShade: '#1a4a52', boot: '#2a2a34', bootShade: '#14141c',
+    belt: '#4a5a6a', buckle: '#e43b44',
+    cross: '#e43b44', crossDark: '#8e1a2a', cap: '#ffffff', capShade: '#c0ccd8',
+    glass: '#b8f0ff', fluid: '#5af078', fluidDark: '#1e9a4a', needle: '#c0cbdc',
+    heal: '#5af078', healLight: '#c8ffd8',
   }),
   volatile: Object.freeze({
     skin: '#eab088', skinShade: '#be7c56', skinDark: '#864e32',
@@ -9881,6 +9899,21 @@ function drawHead(p, L, hx, hy, s, pose) {
       p.px(hx + 6, hy + s - 2, PAL.white);
       break;
     }
+    case 'medcap': {
+      // Şifacı: beyaz bone + kırmızı haç, yüz maskesi
+      const E = ENEMY_PAL.medic;
+      p.rect(hx, hy + 1, s, s - 1, L.skin);
+      p.rect(hx, hy + 2, 1, s - 3, L.skinShade);
+      p.px(hx + 6, hy + 4, PAL.outline);                        // göz
+      p.px(hx + s, hy + 4, L.skin);
+      p.rect(hx + 2, hy + 5, s - 1, 3, E.cap);                   // cerrah maskesi
+      p.rect(hx + 2, hy + 7, s - 1, 1, E.capShade);
+      p.rect(hx - 1, hy - 2, s + 2, 4, E.cap);                   // bone
+      p.rect(hx - 1, hy + 1, s + 2, 1, E.capShade);
+      p.rect(hx + 3, hy - 2, 1, 3, E.cross);                     // haç
+      p.rect(hx + 2, hy - 1, 3, 1, E.cross);
+      break;
+    }
     case 'hood': {
       // Kancacı: koyu kukuleta, gölgeli yüz, parlayan kırmızı göz
       const E = ENEMY_PAL.hooker;
@@ -10006,6 +10039,16 @@ function drawTorso(p, L, tx, ty, tw, th) {
       p.line(tx, ty + th - 1, tx + tw - 2, ty, E.fuse);
       break;
     }
+    case 'coat': {
+      // Şifacı önlüğü: göğüste kırmızı haç, yaka, cep
+      const E = ENEMY_PAL.medic;
+      p.rect(tx + 1, ty, tw - 2, 1, L.shirtLight);
+      p.rect(tx + Math.floor(tw / 2), ty, 1, th, L.shirtShade);  // önlük düğme hattı
+      p.rect(tx + 2, ty + 2, 1, 3, E.cross);
+      p.rect(tx + 1, ty + 3, 3, 1, E.cross);
+      p.rect(tx + tw - 3, ty + th - 4, 2, 2, L.shirtShade);      // cep
+      break;
+    }
     case 'chains': {
       // Kancacı: çapraz zincir bandolyeri
       const E = ENEMY_PAL.hooker;
@@ -10099,6 +10142,23 @@ function drawWeapon(p, L, hand, pose, G) {
       p.px(sx + 5, sy + Math.floor(sh / 2), E.rivet);
       break;
     }
+    case 'syringe': {
+      // Şifacı: dev şırınga (yeşil ilaç); `syr` pozun şırınga yönü [dx, dy] (iğne ucu)
+      const E = ENEMY_PAL.medic;
+      const [ux, uy] = pose.syr || [6, -1];
+      const len = Math.hypot(ux, uy) || 1;
+      const nx = ux / len;
+      const ny = uy / len;
+      const bx = hand.x - Math.round(nx * 3);
+      const by = hand.y - Math.round(ny * 3);
+      const ex = hand.x + Math.round(nx * 5);
+      const ey = hand.y + Math.round(ny * 5);
+      p.line(bx, by, ex, ey, E.glass, 3);                        // gövde
+      p.line(bx, by, hand.x + Math.round(nx * 2), hand.y + Math.round(ny * 2), E.fluid, 1);
+      p.line(ex, ey, ex + Math.round(nx * 4), ey + Math.round(ny * 4), E.needle, 1);   // iğne
+      p.line(bx - Math.round(nx * 2), by - Math.round(ny * 2), bx, by, PAL.metalDark, 1); // piston
+      break;
+    }
     case 'hook': {
       // Kancacı: elde zincir bobini ve çengel; savurma pozunda çengel öne uzanır
       const E = ENEMY_PAL.hooker;
@@ -10169,7 +10229,7 @@ function drawHumanoid(p, rawPose, L, G) {
     p.px(h.x - 1, h.y + s - 2, shade ? L.skinDark : L.skinShade);
   };
   // Ninjanın kolları kıyafet renginde
-  const sleeved = L.torso === 'wrap' || L.torso === 'uniform' || L.torso === 'plate' || L.torso === 'chains';
+  const sleeved = L.torso === 'wrap' || L.torso === 'uniform' || L.torso === 'plate' || L.torso === 'chains' || L.torso === 'coat';
   const armC = sleeved ? L.shirt : L.skin;
   const armCB = sleeved ? L.shirtShade : L.skinShade;
 
@@ -10378,6 +10438,22 @@ const NEW_LOOKS = {
   shieldbearer: { ...ENEMY_PAL.shieldbearer, head: 'visor', torso: 'plate', weapon: 'riotShield' },
   volatile: { ...ENEMY_PAL.volatile, head: 'wild', torso: 'volVest', weapon: 'none' },
   hooker: { ...ENEMY_PAL.hooker, head: 'hood', torso: 'chains', weapon: 'hook' },
+  medic: { ...ENEMY_PAL.medic, head: 'medcap', torso: 'coat', weapon: 'syringe' },
+};
+
+// Şifacı: şırınga elde; iyileştirmede (windup) şırıngayı havaya kaldırır, saldırıda öne saplar
+const MEDIC_POSES = {
+  ...BASE_POSES,
+  idle0: { ...BASE_POSES.idle0, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  idle1: { ...BASE_POSES.idle1, aF: [[2, 4], [4, 5]], syr: [6, -2] },
+  walk0: { ...BASE_POSES.walk0, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk1: { ...BASE_POSES.walk1, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk2: { ...BASE_POSES.walk2, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  walk3: { ...BASE_POSES.walk3, aF: [[2, 4], [4, 4]], syr: [6, -2] },
+  windup: { by: 0, lean: -1, aF: [[3, -2], [6, -6]], aB: [[-1, -2], [-3, -6]], lF: [[2, 5], [3, 10]], lB: [[-1, 5], [-2, 10]], syr: [2, -6] },
+  attack: { by: 1, lean: 3, aF: [[4, 0], [8, 0]], aB: [[0, 4], [2, 6]], lF: [[3, 4], [6, 9]], lB: [[-3, 4], [-5, 9]], syr: [6, 0] },
+  hurt: { ...BASE_POSES.hurt, aF: [[1, 4], [2, 7]], syr: [2, 5] },
+  air: { ...BASE_POSES.air, aF: [[1, 3], [3, 6]], syr: [3, 4] },
 };
 
 const SHIELD_POSES = {
@@ -10479,6 +10555,7 @@ function buildEnemySprites() {
     ...buildSet('shieldbearer', SHIELD_POSES, NEW_LOOKS.shieldbearer, GEO.brute),
     ...buildSet('volatile', VOLATILE_POSES, NEW_LOOKS.volatile, GEO.standard),
     ...buildSet('hooker', HOOKER_POSES, NEW_LOOKS.hooker, GEO.standard),
+    ...buildSet('medic', MEDIC_POSES, NEW_LOOKS.medic, GEO.standard),
     ...buildSet('thug', BASE_POSES, LOOKS.thug, GEO.standard),
     ...buildSet('gunner', GUNNER_POSES, LOOKS.gunner, GEO.standard),
     ...buildSet('ninja', NINJA_POSES, LOOKS.ninja, GEO.ninja),
@@ -17743,6 +17820,7 @@ function buildFactory() {
         { type: 'gunner', side: 'left', delay: 0.6 },
         { type: 'thug', side: 'drop', delay: 1.2 },
         { type: 'volatile', side: 'right', delay: 1.7 },
+        { type: 'medic', side: 'left', delay: 2.2 },     // Şifacı tanıtımı: arkadaşlarını iyileştirir, önce onu düşür
       ],
       [
         { type: 'brute', side: 'left' },
@@ -18526,6 +18604,7 @@ function buildHarbor() {
       { type: 'drone', side: 'left', delay: 0.5 },
       { type: 'gunner', side: 'fixed', x: 55 * TS, y: 8 * TS, delay: 0.9 },
       { type: 'volatile', side: 'left', delay: 1.3 },
+      { type: 'medic', side: 'right', delay: 1.8 },
     ],
   ], { groundY: GR * TS });
 
@@ -18925,6 +19004,7 @@ function buildNeonCity() {
       { type: 'drone', side: 'drop', delay: 0.5 },
       { type: 'ninja', side: 'left', delay: 1.0 },
       { type: 'volatile', side: 'right', delay: 1.6 },
+      { type: 'medic', side: 'left', delay: 2.0 },
     ],
   ], { groundY: GR * TS });
   L.addTrigger(98, 0, 98, 15, 'strike2');
@@ -20741,6 +20821,7 @@ function buildBiolab() {
         { type: 'bomber', side: 'left' },
         { type: 'ninja', side: 'drop', delay: 0.8 },
         { type: 'volatile', side: 'right', delay: 1.2 },
+        { type: 'medic', side: 'left', delay: 1.7 },
       ],
     ],
   });
@@ -21192,6 +21273,7 @@ function buildOmega() {
         { type: 'ninja', side: 'right', delay: 0.35 },
         { type: 'gunner', side: 'left', delay: 1.0 },
         { type: 'hooker', side: 'right', delay: 1.5 },
+        { type: 'medic', side: 'left', delay: 2.0 },
       ],
     ],
   });
@@ -31464,6 +31546,191 @@ return { Hooker };
 })();
 if (__late["js/entities/enemies/Hooker.js"]) for (const f of __late["js/entities/enemies/Hooker.js"]) f();
 
+// ---- js/entities/enemies/Medic.js ----
+__M["js/entities/enemies/Medic.js"] = (function () {
+  const { EnemyBase, makeAnims } = __M["js/entities/enemies/EnemyBase.js"];
+  const { bus } = __M["js/core/EventBus.js"];
+  const { ENEMY_PAL } = __M["js/gfx/Palette.js"];
+// Şifacı: kendisi zayıf ama arkadaşlarını iyileştirir — önce onu düşür.
+// - Oyuncudan uzak durur (yaklaşınca geri çekilir), yaralı arkadaşın yanına gider.
+// - İyileştirme: şırıngayı havaya kaldırır (0,9 sn uyarı, başının üstünde yeşil haç), ardından çevresindeki
+//   (HEAL_RADIUS) yaralı düşmanların canını en çok canlarının %35'i kadar doldurur. Vurulursa iyileştirme bölünür.
+// - Köşeye sıkışırsa ya da oyuncu dibindeyse şırıngayla kısa bir saplama yapar.
+// - Boss'ları iyileştirmez (isBossClass / isBoss).
+
+
+
+
+const MIN_RANGE = 92;
+const MAX_RANGE = 180;
+const MEDIC = Object.freeze({
+  HEAL_RADIUS: 96,
+  HEAL_FRAC: 0.35,
+  HEAL_TIME: 0.9,
+  HEAL_CD: [4.2, 5.4],
+  FIRST_CD: [1.6, 2.4],
+});
+
+const STAB = {
+  name: 'medicStab', damage: 6, box: { fx: 6, fy: 8, w: 14, h: 8 },
+  active: [0.06, 0.18], total: 0.42,
+  knockX: 110, knockY: 120, stun: 0.25, hitstop: 0.03, shake: 0.12, heavy: false,
+};
+
+/** İyileştirilebilir yaralı arkadaş mı. */
+function healable(e, m) {
+  return e !== m && e.alive && e.team === 'enemy' && !e.isBossClass && !e.isBoss && e.hp < e.maxHp && !e.removed;
+}
+
+const STATES = {
+  position: {
+    enter(e) {
+      e.anim.play('idle');
+    },
+    update(e, dt) {
+      if (!e.aggro) {
+        e.brake(dt);
+        e.anim.play('idle');
+        return;
+      }
+      if (e.navigate(dt)) return;
+      if (!e.onGround) return;
+      e.healCd -= dt;
+      const d = e.dist;
+      const cornered = (e.hitWall !== 0 && Math.sign(e.hitWall) === -Math.sign(e.dx)) || e.clamped === -Math.sign(e.dx);
+      // Dipte / köşede: saplama
+      if (d < 26 && Math.abs(e.dy) < 30 && e.cooldown <= 0 && e.player.alive && e.tryTakeToken()) {
+        e.face();
+        e.sm.change('stab');
+        return;
+      }
+      // Yaralı arkadaş varsa yanına git ve iyileştir
+      const target = e._woundedTarget();
+      if (target && e.healCd <= 0) {
+        const td = Math.abs(target.cx - e.cx);
+        if (td < MEDIC.HEAL_RADIUS * 0.7) {
+          e.sm.change('heal');
+          return;
+        }
+        // Oyuncu tam aradaysa ve çok yakınsa önce uzaklaş
+        if (!(d < MIN_RANGE * 0.6 && Math.sign(target.cx - e.cx) === Math.sign(e.dx))) {
+          e.vx = Math.sign(target.cx - e.cx) * e.cfg.speed;
+          e.facing = Math.sign(target.cx - e.cx) || e.facing;
+          e.anim.play('walk');
+          return;
+        }
+      }
+      e.face();
+      if (d < MIN_RANGE && !cornered) {
+        e.walkAway(dt, e.cfg.speed * 1.1);
+        e.anim.play('walk');
+      } else if (d > MAX_RANGE && !e.onOtherLevel) {
+        e.walkToward(dt, e.cfg.speed);
+        e.anim.play('walk');
+      } else {
+        e.brake(dt);
+        e.anim.play('idle');
+      }
+    },
+  },
+
+  heal: {
+    enter(e) {
+      e.anim.play('windup', true);
+      e.healing = true;
+      bus.emit('enemy:healStart', { enemy: e, x: e.cx, y: e.y });
+    },
+    update(e, dt) {
+      e.brake(dt);
+      if (e.sm.time >= MEDIC.HEAL_TIME) {
+        e._doHeal();
+        e.sm.change('position');
+      }
+    },
+    exit(e) {
+      e.healing = false;
+    },
+  },
+
+  stab: {
+    enter(e) {
+      e.startAttack(STAB);
+      e.vx = e.facing * 60;
+      e.anim.play('attack', true);
+    },
+    update(e, dt) {
+      e.brake(dt, 400);
+      e.updateAttack(e.sm.time);
+      if (e.sm.time >= STAB.total) {
+        e.endAttack(1.6, 2.4);
+        e.sm.change('position');
+      }
+    },
+  },
+};
+
+class Medic extends EnemyBase {
+  constructor(x, groundY, bank) {
+    super(x, groundY, {
+      type: 'medic', w: 10, h: 26, hp: 30, speed: 50, sprite: 'medic', anims: makeAnims(),
+      gold: [6, 9], healChance: 0.4, ammoChance: 0.15, knockMult: 1.2, stunMult: 1.1, aggroRange: 280,
+    }, bank, STATES, 'position');
+    this.healCd = MEDIC.FIRST_CD[0] + Math.random() * (MEDIC.FIRST_CD[1] - MEDIC.FIRST_CD[0]);
+    this.healing = false;
+    this.healPulse = 0;
+  }
+
+  /** En yaralı (oran olarak) arkadaş; yoksa null. */
+  _woundedTarget() {
+    const list = this.world ? this.world.enemies : [];
+    let best = null;
+    let bestK = 1;
+    for (const m of list) {
+      if (!healable(m, this)) continue;
+      const k = m.hp / m.maxHp;
+      if (k < bestK) { bestK = k; best = m; }
+    }
+    return best;
+  }
+
+  _doHeal() {
+    const list = this.world ? this.world.enemies : [];
+    const healed = [];
+    for (const m of list) {
+      if (!healable(m, this)) continue;
+      if (Math.abs(m.cx - this.cx) > MEDIC.HEAL_RADIUS || Math.abs(m.cy - this.cy) > 48) continue;
+      const amount = Math.max(1, Math.min(m.maxHp - m.hp, Math.round(m.maxHp * MEDIC.HEAL_FRAC)));
+      m.hp += amount;
+      healed.push({ enemy: m, amount, x: m.cx, y: m.y });
+    }
+    this.healCd = MEDIC.HEAL_CD[0] + Math.random() * (MEDIC.HEAL_CD[1] - MEDIC.HEAL_CD[0]);
+    this.healPulse = 0.4;
+    bus.emit('enemy:heal', { enemy: this, x: this.cx, y: this.cy, radius: MEDIC.HEAL_RADIUS, healed });
+    return healed;
+  }
+
+  update(dt, world) {
+    super.update(dt, world);
+    if (this.healPulse > 0) this.healPulse -= dt;
+  }
+
+  /** İyileştirme hazırlığında başının üstünde yanıp sönen yeşil haç. */
+  renderExtra(r, alpha, ix, iy) {
+    if (!this.alive || !this.healing) return;
+    const E = ENEMY_PAL.medic;
+    const on = Math.floor(this.sm.time * 10) % 2 === 0;
+    const cx = Math.round(ix + this.w / 2);
+    const cy = Math.round(iy - 9);
+    const c = on ? E.healLight : E.heal;
+    r.rect(cx - 1, cy - 3, 3, 7, c);
+    r.rect(cx - 3, cy - 1, 7, 3, c);
+  }
+}
+
+return { MEDIC, Medic };
+})();
+if (__late["js/entities/enemies/Medic.js"]) for (const f of __late["js/entities/enemies/Medic.js"]) f();
+
 // ---- js/entities/enemies/MiniBoss.js ----
 __M["js/entities/enemies/MiniBoss.js"] = (function () {
   const { EnemyBase } = __M["js/entities/enemies/EnemyBase.js"];
@@ -35952,7 +36219,7 @@ __M["js/scenes/LevelScene.js"] = (function () {
   const { bus } = __M["js/core/EventBus.js"];
   const { diff, setNightmare } = __M["js/core/Difficulty.js"];
   const { sprites } = __M["js/gfx/SpriteFactory.js"];
-  const { PAL, MELEE_PAL, ENV_PAL, MINIBOSS_PAL } = __M["js/gfx/Palette.js"];
+  const { PAL, MELEE_PAL, ENV_PAL, MINIBOSS_PAL, ENEMY_PAL } = __M["js/gfx/Palette.js"];
   const { meleePieceColors } = __M["js/gfx/PropArt.js"];
   const { meleeStats } = __M["js/combat/MeleeWeapons.js"];
   const { EnvProps } = __M["js/world/EnvProps.js"];
@@ -35982,6 +36249,7 @@ __M["js/scenes/LevelScene.js"] = (function () {
   const { Shieldbearer } = __M["js/entities/enemies/Shieldbearer.js"];
   const { Volatile } = __M["js/entities/enemies/Volatile.js"];
   const { Hooker } = __M["js/entities/enemies/Hooker.js"];
+  const { Medic } = __M["js/entities/enemies/Medic.js"];
   const { SnowCart } = __M["js/entities/enemies/SnowCart.js"];
   const { CraneBot } = __M["js/entities/enemies/CraneBot.js"];
   const { Foreman } = __M["js/entities/enemies/Foreman.js"];
@@ -36071,6 +36339,7 @@ __M["js/scenes/LevelScene.js"] = (function () {
 
 
 
+
 const TS = CONFIG.PHYSICS.TILE;
 const CB = CONFIG.COMBAT;
 const SC = CONFIG.SCORE;
@@ -36078,7 +36347,7 @@ const SC = CONFIG.SCORE;
 const ENEMY_TYPES = {
   thug: Thug, gunner: Gunner, brute: Brute, ninja: Ninja,
   bomber: Bomber, drone: Drone,
-  shieldbearer: Shieldbearer, volatile: Volatile, hooker: Hooker,
+  shieldbearer: Shieldbearer, volatile: Volatile, hooker: Hooker, medic: Medic,
   snowcart: SnowCart, cranebot: CraneBot, foreman: Foreman,
   boss: Boss, champion: Champion, emperor: CyberEmperor,
   shadow: ShadowAssassin, shadow_clone: ShadowClone, shadow_strike: ShadowStrike,
@@ -36087,7 +36356,7 @@ const ENEMY_TYPES = {
 /** Büyük gövdeli bölüm sonu boss'ları (itme ayrımı dışı, en arkada çizilir, doğuşta korumasız). */
 const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
 // Güç düşürme şansı yüksek iri düşmanlar
-const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber']);
+const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber', 'medic']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
@@ -36631,6 +36900,22 @@ class LevelScene extends Scene {
     }, this);
 
     // ---------------- Düşmanlar ----------------
+    // Şifacı: iyileştirme hazırlığı (ilk görüşte ipucu) + iyileştirme halkası
+    bus.on('enemy:healStart', (e) => {
+      if (!this._medicHint) {
+        this._medicHint = true;
+        this._showToast('SIFACI IYILESTIRIYOR! ONCE ONU VUR', 2.4);
+      }
+      this.particles.sparkle(e.x, e.y - 6, ENEMY_PAL.medic.healLight);
+    }, this);
+    bus.on('enemy:heal', (e) => {
+      const M = ENEMY_PAL.medic;
+      this.particles.ring(e.x, e.y, 4, e.radius * 2.2, M.heal, 0.35);
+      for (const h of e.healed) {
+        this.particles.sparkle(h.x, h.y + 4, M.healLight);
+        this.particles.spawn({ type: 'px', x: h.x, y: h.y, vx: 0, vy: -40, gravity: -20, life: 0.6, color: M.heal, size: 2 });
+      }
+    }, this);
     bus.on('enemy:dead', (e) => {
       this.pickups.spawnLoot(e.loot, e.x, e.y);
       if (!this.bossDown && !BIG_BOSS.has(e.type) && !(e.enemy && e.enemy.isBoss)) {
@@ -41254,7 +41539,7 @@ class SurvivalMode extends LevelScene {
   _poolForWave(w) {
     if (w <= 1) return ['thug', 'thug', 'gunner'];
     if (w === 2) return ['thug', 'gunner', 'ninja', 'bomber'];
-    if (w >= 4) return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone', 'shieldbearer', 'volatile', 'hooker'];
+    if (w >= 4) return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone', 'shieldbearer', 'volatile', 'hooker', 'medic'];
     return ['thug', 'gunner', 'brute', 'ninja', 'bomber', 'drone'];
   }
 

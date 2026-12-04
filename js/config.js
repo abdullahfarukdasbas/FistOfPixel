@@ -502,7 +502,7 @@ export const CONFIG = Object.freeze({
   SCORE: Object.freeze({
     ENEMY: Object.freeze({
       thug: 100, gunner: 150, drone: 170, bomber: 180, ninja: 200, brute: 300,
-      shieldbearer: 320, volatile: 140, hooker: 220,
+      shieldbearer: 320, volatile: 140, hooker: 220, medic: 260,
       snowcart: 1500, cranebot: 1700, foreman: 1900,
       shadow_clone: 0, shadow_strike: 400, champion: 2500, shadow: 4500, boss: 5000, emperor: 10000, omega: 15000,
     }),
