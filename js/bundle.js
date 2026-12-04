@@ -19737,7 +19737,8 @@ const GATE_OPEN_TIME = 0.55;
 const FREED_TIME = 4.2;     // F5: kurtarılan köylü sevinir, konuşur, koşup gider (konuşma balonu bu süre boyunca)
 const FRIEND_RANGE = 44;    // F5: yan karakterin konuşmaya başladığı yatay mesafe (px)
 const FRIEND_TALK_TIME = 4.5;
-const LIFT_LEFT_GAP = 3 * TS;      // F5: oyuncu asansör tabanından bu kadar aşağıdaysa "kaçırdı" sayılır
+const LIFT_FELL_GAP = 3 * TS;      // asansör tabanından bu kadar aşağı düşen düşman olmuş sayılır
+const LIFT_LEFT_GAP = 3 * TS;     // F5: oyuncu asansör tabanından bu kadar aşağıdaysa "kaçırdı" sayılır
 const LIFT_RETURN_DELAY = 1.5;     // bu süre aşağıda kalınca asansör geri iner (sn)
 const LIFT_RETURN_SPEED = 1.8;     // iniş hızı çarpanı (çıkış hızına göre)
 let nextId = 900000;
@@ -20192,6 +20193,15 @@ class Lift {
         }
       }
     } else if (this.state === 'hold') {
+      // Asansörden düşüp şaftın dibinde kalan düşman olmuş sayılır (çukur KO'su gibi); yoksa dalga bitmez, asansör bekler
+      if (this.arena) {
+        for (const m of this.arena.members) {
+          if (m.alive && !m.removed && m.y > this.y + LIFT_FELL_GAP) {
+            bus.emit('enemy:envko', { enemy: m, kind: 'pit', x: m.cx, y: m.cy });
+            m.die(null);
+          }
+        }
+      }
       if (!this.arena || this.arena.state === 'cleared') {
         this.stopIndex++;
         this.arena = null;
@@ -27312,6 +27322,7 @@ class Pickup {
     this.age = 0;
     this.life = def.power ? L.LIFETIME * 1.5 : L.LIFETIME;
     this.magnet = false;
+    this.force = false;      // boss sonrası: gecikme / menzil beklemeden oyuncuya uçar
     this.magnetSpeed = 0;
     this.alive = true;
     this.onGround = false;
@@ -27374,12 +27385,13 @@ class Pickups {
       const wanted = !(p.def.heal && player.hp >= player.maxHp) && !p.def.power;
       if (!wanted) p.magnet = false;
       const radius = p.def.value && player.powers && player.powers.magnet > 0 ? CONFIG.POWERUPS.MAGNET_RADIUS : L.MAGNET_RADIUS;
-      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)) {
+      if (player.alive && wanted && (p.force || (p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)))) {
         // Mıknatıs: hız her karede doğrudan oyuncuya yönelir ve giderek artar (tile çarpışması yok).
         // Eskiden ivme uygulanıyordu → yandan gelen eşya oyuncunun etrafında yörüngeye girip daire çiziyordu.
         if (!p.magnet) p.magnetSpeed = Math.min(L.MAGNET_MAX, Math.hypot(p.vx, p.vy) * 0.5);
         p.magnet = true;
-        p.magnetSpeed = Math.min(L.MAGNET_MAX, (p.magnetSpeed || 0) + L.MAGNET_ACCEL * dt);
+        const cap = p.force ? L.MAGNET_MAX * 1.6 : L.MAGNET_MAX;
+        p.magnetSpeed = Math.min(cap, Math.max(p.force ? 220 : 0, p.magnetSpeed || 0) + L.MAGNET_ACCEL * dt);
         const step = Math.min(dist, p.magnetSpeed * dt);
         const inv = 1 / Math.max(1, dist);
         p.vx = dx * inv * p.magnetSpeed;
@@ -27414,6 +27426,30 @@ class Pickups {
       }
       return true;
     });
+  }
+
+  /** Boss yenilince: yerdeki tüm altınlar güçlü mıknatısla oyuncuya uçar. */
+  pullCoins() {
+    this.pool.forEach((p) => { if (p.def.value) p.force = true; });
+  }
+
+  /** Yerde altın kaldı mı. */
+  hasCoins() {
+    let n = 0;
+    this.pool.forEach((p) => { if (p.def.value) n++; });
+    return n > 0;
+  }
+
+  /** Güvenlik: bölüm biterken toplanmamış altınları oyuncuya yazar; eklenen miktarı döner. */
+  creditCoins(player) {
+    let sum = 0;
+    this.pool.update((p) => {
+      if (!p.def.value) return true;
+      sum += p.def.value;
+      return false;
+    });
+    player.gold += sum;
+    return sum;
   }
 
   /** Etkiyi uygular; uygulanamıyorsa (ör. can dolu) false. */
@@ -36717,6 +36753,7 @@ const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
 const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber', 'medic']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
+const COIN_WAIT = 1.5;      // boss sonrasi altin toplama icin diyalog bekleme ust siniri (sn)
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
 // F5 kapıdan çıkış: 0-0,3 sn kapıya yürü · 0,3-0,8 sn kapı aralığında sol · 0,8 kapı kapanır · 1,4 tamamlandı ekranı
 const EXIT_TIME = 1.4;
@@ -38159,6 +38196,7 @@ class LevelScene extends Scene {
     }
 
     // 3) Loot ve efektler
+    if (this.bossDown) this.pickups.pullCoins();   // boss sonrasi altinlar diyalog / zafer oncesi otomatik toplanir
     this.pickups.update(dt, this.world, this.player);
     this.particles.update(dt);
     this.numbers.update(dt);
@@ -38190,7 +38228,10 @@ class LevelScene extends Scene {
     const q = this.dialogueQueue;
     if (q) {
       q.t -= dt;
-      if (q.t <= 0) {
+      // Ana boss: yerdeki altinlar toplanana dek (en fazla COIN_WAIT sn) diyalog acilmaz
+      if (q.t <= 0 && this.bossDown && this.pickups.hasCoins() && this.player.alive && (q.wait = (q.wait || 0) + dt) < COIN_WAIT) {
+        // bekle
+      } else if (q.t <= 0) {
         this.dialogueQueue = null;
         if (this.player.alive) this._openDialogue(q);
         else if (q.arena) q.arena.hold = false;
@@ -38201,6 +38242,7 @@ class LevelScene extends Scene {
     if (this.victoryTimer > 0 && this.player.alive && !this.dialogueQueue) {
       this.victoryTimer -= dt;
       if (this.victoryTimer <= 0 && !this.victoryShown) {
+        this.pickups.creditCoins(this.player);   // toplanamayan altin kalmasin
         this.victoryShown = true;
         this.leaving = true;
         this.leaveTimer = 0;

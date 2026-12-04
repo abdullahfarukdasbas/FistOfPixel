@@ -49,6 +49,7 @@ class Pickup {
     this.age = 0;
     this.life = def.power ? L.LIFETIME * 1.5 : L.LIFETIME;
     this.magnet = false;
+    this.force = false;      // boss sonrası: gecikme / menzil beklemeden oyuncuya uçar
     this.magnetSpeed = 0;
     this.alive = true;
     this.onGround = false;
@@ -111,12 +112,13 @@ export class Pickups {
       const wanted = !(p.def.heal && player.hp >= player.maxHp) && !p.def.power;
       if (!wanted) p.magnet = false;
       const radius = p.def.value && player.powers && player.powers.magnet > 0 ? CONFIG.POWERUPS.MAGNET_RADIUS : L.MAGNET_RADIUS;
-      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)) {
+      if (player.alive && wanted && (p.force || (p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)))) {
         // Mıknatıs: hız her karede doğrudan oyuncuya yönelir ve giderek artar (tile çarpışması yok).
         // Eskiden ivme uygulanıyordu → yandan gelen eşya oyuncunun etrafında yörüngeye girip daire çiziyordu.
         if (!p.magnet) p.magnetSpeed = Math.min(L.MAGNET_MAX, Math.hypot(p.vx, p.vy) * 0.5);
         p.magnet = true;
-        p.magnetSpeed = Math.min(L.MAGNET_MAX, (p.magnetSpeed || 0) + L.MAGNET_ACCEL * dt);
+        const cap = p.force ? L.MAGNET_MAX * 1.6 : L.MAGNET_MAX;
+        p.magnetSpeed = Math.min(cap, Math.max(p.force ? 220 : 0, p.magnetSpeed || 0) + L.MAGNET_ACCEL * dt);
         const step = Math.min(dist, p.magnetSpeed * dt);
         const inv = 1 / Math.max(1, dist);
         p.vx = dx * inv * p.magnetSpeed;
@@ -151,6 +153,30 @@ export class Pickups {
       }
       return true;
     });
+  }
+
+  /** Boss yenilince: yerdeki tüm altınlar güçlü mıknatısla oyuncuya uçar. */
+  pullCoins() {
+    this.pool.forEach((p) => { if (p.def.value) p.force = true; });
+  }
+
+  /** Yerde altın kaldı mı. */
+  hasCoins() {
+    let n = 0;
+    this.pool.forEach((p) => { if (p.def.value) n++; });
+    return n > 0;
+  }
+
+  /** Güvenlik: bölüm biterken toplanmamış altınları oyuncuya yazar; eklenen miktarı döner. */
+  creditCoins(player) {
+    let sum = 0;
+    this.pool.update((p) => {
+      if (!p.def.value) return true;
+      sum += p.def.value;
+      return false;
+    });
+    player.gold += sum;
+    return sum;
   }
 
   /** Etkiyi uygular; uygulanamıyorsa (ör. can dolu) false. */

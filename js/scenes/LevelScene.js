@@ -87,6 +87,7 @@ const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
 const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber', 'medic']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
+const COIN_WAIT = 1.5;      // boss sonrasi altin toplama icin diyalog bekleme ust siniri (sn)
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
 // F5 kapıdan çıkış: 0-0,3 sn kapıya yürü · 0,3-0,8 sn kapı aralığında sol · 0,8 kapı kapanır · 1,4 tamamlandı ekranı
 const EXIT_TIME = 1.4;
@@ -1529,6 +1530,7 @@ export class LevelScene extends Scene {
     }
 
     // 3) Loot ve efektler
+    if (this.bossDown) this.pickups.pullCoins();   // boss sonrasi altinlar diyalog / zafer oncesi otomatik toplanir
     this.pickups.update(dt, this.world, this.player);
     this.particles.update(dt);
     this.numbers.update(dt);
@@ -1560,7 +1562,10 @@ export class LevelScene extends Scene {
     const q = this.dialogueQueue;
     if (q) {
       q.t -= dt;
-      if (q.t <= 0) {
+      // Ana boss: yerdeki altinlar toplanana dek (en fazla COIN_WAIT sn) diyalog acilmaz
+      if (q.t <= 0 && this.bossDown && this.pickups.hasCoins() && this.player.alive && (q.wait = (q.wait || 0) + dt) < COIN_WAIT) {
+        // bekle
+      } else if (q.t <= 0) {
         this.dialogueQueue = null;
         if (this.player.alive) this._openDialogue(q);
         else if (q.arena) q.arena.hold = false;
@@ -1571,6 +1576,7 @@ export class LevelScene extends Scene {
     if (this.victoryTimer > 0 && this.player.alive && !this.dialogueQueue) {
       this.victoryTimer -= dt;
       if (this.victoryTimer <= 0 && !this.victoryShown) {
+        this.pickups.creditCoins(this.player);   // toplanamayan altin kalmasin
         this.victoryShown = true;
         this.leaving = true;
         this.leaveTimer = 0;
