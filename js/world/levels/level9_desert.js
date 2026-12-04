@@ -152,6 +152,7 @@ export function buildDesert() {
   L.fill(167, 17, 170, 17, O);
   L.arenas.push({
     id: 'templeHall',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 155 * TS, y: 12 * TS, w: 2 * TS, h: 8 * TS },
     bounds: { x: 152 * TS, y: 10 * TS, w: 24 * TS, h: 12 * TS },
     groundY: GR * TS,

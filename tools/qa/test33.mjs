@@ -77,6 +77,13 @@ guard.renderHud = (...a) => { hudCalled++; return orig(...a); };
 L._drawHud(game.renderer);
 assert(hudCalled === 1, 'LevelScene._drawHud uses arena.renderHud');
 
+// Cikis kapisina bitisik son arenalar GO gostermez (Bolum 1 koy ciksi vb.)
+for (const [lvl, id] of [['village', 'villageArena'], ['sewer', 'sewerArena'], ['biolab', 'bio2'], ['desert', 'templeHall'], ['bonus1', 'vaultFinal'], ['bonus2', 'omegaSim']]) {
+  game.scenes.set('level', { level: lvl });
+  await run(30);
+  const a = game.scenes.top.arenas.find((q) => q.id === id);
+  assert(a && a.go === 'none', `${lvl} ${id} go = none`);
+}
 
 assert(errors.length === 0, 'zero runtime errors (' + errors.length + ')');
 console.log(fail === 0 ? 'ALL PASSED (test33)' : `${fail} FAILED (test33)`);

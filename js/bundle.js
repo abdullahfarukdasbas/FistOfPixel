@@ -17171,6 +17171,7 @@ function buildVillage() {
   L.fill(111, 9, 114, 9, O);
   L.arenas.push({
     id: 'villageArena',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 99 * TS, y: 0, w: 2 * TS, h: 12 * TS },
     bounds: { x: 96 * TS, y: 0, w: 24 * TS, h: 16 * TS },
     groundY: GR * TS,
@@ -17663,6 +17664,7 @@ function buildSewer() {
   L.fill(82, 38, 85, 38, O);
   L.arenas.push({
     id: 'sewerArena',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 75 * TS, y: 32 * TS, w: 2 * TS, h: 12 * TS },
     bounds: { x: 72 * TS, y: 32 * TS, w: 24 * TS, h: 16 * TS },
     groundY: F3 * TS,
@@ -18823,6 +18825,7 @@ function buildDesert() {
   L.fill(167, 17, 170, 17, O);
   L.arenas.push({
     id: 'templeHall',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 155 * TS, y: 12 * TS, w: 2 * TS, h: 8 * TS },
     bounds: { x: 152 * TS, y: 10 * TS, w: 24 * TS, h: 12 * TS },
     groundY: GR * TS,
@@ -21243,6 +21246,7 @@ function buildBiolab() {
   for (const tx of [145, 149, 153, 157, 161, 164]) L.addDecor('bioPod', tx, 9.75);
   L.arenas.push({
     id: 'bio2',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 147 * TS, y: 0, w: 2 * TS, h: 12 * TS },
     bounds: { x: 143 * TS, y: 0, w: 24 * TS, h: 16 * TS },
     groundY: GR * TS,
@@ -21859,6 +21863,7 @@ function buildBonus1() {
   L.placeCoins(113, 116, 13, 1);
   L.arenas.push({
     id: 'vaultFinal',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 99 * TS, y: 3 * TS, w: 2 * TS, h: 13 * TS },
     bounds: { x: 100 * TS, y: 3 * TS, w: 20 * TS, h: 14 * TS },
     groundY: GR * TS,
@@ -22048,6 +22053,7 @@ function buildBonus2() {
   L.fill(121, 14, 124, 14, O);
   L.arenas.push({
     id: 'omegaSim',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 108 * TS, y: 3 * TS, w: 2 * TS, h: 15 * TS },
     bounds: { x: 109 * TS, y: 4 * TS, w: 18 * TS, h: 15 * TS },
     groundY: GR * TS,

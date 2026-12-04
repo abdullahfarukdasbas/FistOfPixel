@@ -102,6 +102,7 @@ export function buildBonus2() {
   L.fill(121, 14, 124, 14, O);
   L.arenas.push({
     id: 'omegaSim',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 108 * TS, y: 3 * TS, w: 2 * TS, h: 15 * TS },
     bounds: { x: 109 * TS, y: 4 * TS, w: 18 * TS, h: 15 * TS },
     groundY: GR * TS,

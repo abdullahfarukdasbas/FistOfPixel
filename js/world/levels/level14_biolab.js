@@ -138,6 +138,7 @@ export function buildBiolab() {
   for (const tx of [145, 149, 153, 157, 161, 164]) L.addDecor('bioPod', tx, 9.75);
   L.arenas.push({
     id: 'bio2',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 147 * TS, y: 0, w: 2 * TS, h: 12 * TS },
     bounds: { x: 143 * TS, y: 0, w: 24 * TS, h: 16 * TS },
     groundY: GR * TS,

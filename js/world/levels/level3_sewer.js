@@ -173,6 +173,7 @@ export function buildSewer() {
   L.fill(82, 38, 85, 38, O);
   L.arenas.push({
     id: 'sewerArena',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 75 * TS, y: 32 * TS, w: 2 * TS, h: 12 * TS },
     bounds: { x: 72 * TS, y: 32 * TS, w: 24 * TS, h: 16 * TS },
     groundY: F3 * TS,

@@ -104,6 +104,7 @@ export function buildBonus1() {
   L.placeCoins(113, 116, 13, 1);
   L.arenas.push({
     id: 'vaultFinal',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 99 * TS, y: 3 * TS, w: 2 * TS, h: 13 * TS },
     bounds: { x: 100 * TS, y: 3 * TS, w: 20 * TS, h: 14 * TS },
     groundY: GR * TS,

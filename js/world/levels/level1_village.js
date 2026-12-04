@@ -213,6 +213,7 @@ export function buildVillage() {
   L.fill(111, 9, 114, 9, O);
   L.arenas.push({
     id: 'villageArena',
+    go: 'none',   // cikis kapisi hemen yaninda: GO isareti anlamsiz
     trigger: { x: 99 * TS, y: 0, w: 2 * TS, h: 12 * TS },
     bounds: { x: 96 * TS, y: 0, w: 24 * TS, h: 16 * TS },
     groundY: GR * TS,
