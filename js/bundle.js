@@ -8168,7 +8168,10 @@ class TouchControls {
     else {
       // İlk gerçek dokunuşta aç (dokunmatik ekranlı dizüstünde fareyle oynayan görmez)
       this._first = (e) => {
-        if (e.pointerType === 'touch' || e.type === 'touchstart') this.activate();
+        if (e.pointerType === 'touch' || e.type === 'touchstart') {
+          this.activate();
+          this._fullscreen();
+        }
       };
       window.addEventListener('pointerdown', this._first, true);
       window.addEventListener('touchstart', this._first, { capture: true, passive: true });
