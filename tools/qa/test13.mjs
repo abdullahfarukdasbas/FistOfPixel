@@ -114,23 +114,13 @@ stand(L, 116, 12); L.player.invuln = 99;
 for (let i = 0; i < 60 * 5; i++) { L.player.invuln = 99; L.player.hp = L.player.maxHp; await run(1); }
 assert(ar.active && conv.dir === -d0, 'changing arena: conveyor floor reverses during waves');
 
-// ---------- 7) İmparatorluk Kalesi: balkon tarayıcı lazeri ----------
+// ---------- 7) İmparatorluk Kalesi: bölüm ortasındaki İmparator sahnesi kaldırıldı (kullanıcı: "durduk yere çıkıyor") ----------
 L = await load('citadel');
+assert(!L.level.featureEvents || !L.level.featureEvents.emperor, 'no mid-level emperor trigger');
 stand(L, 46, 12); L.player.invuln = 99;
-for (let i = 0; i < 20; i++) { L.player.x += 1.5; await run(1); }
-assert(L.script.balcony && L.script.balcony.phase === 'appear', 'emperor appears on the walkway (trigger)');
-for (let i = 0; i < 100 && L.script.balcony.phase !== 'sweep'; i++) await run(1);
-let hurt = 0;
-const oh = game.bus.on('player:hurt', () => hurt++);
-L.player.invuln = 0;
-// Üst geçitte güvende
-for (let i = 0; i < 60; i++) { stand(L, 44, 7); await run(1); }
-const onWalk = hurt;
-for (let i = 0; i < 120 && hurt === 0; i++) { L.player.invuln = 0; stand(L, 56, 12); await run(1); }
-oh();
-assert(onWalk === 0 && hurt >= 1, 'sweep burns only the floor (walkway safe, floor hit)');
-for (let i = 0; i < 200 && L.script.balcony; i++) { L.player.invuln = 99; await run(1); }
-assert(!L.script.balcony, 'emperor vanishes after the sweep');
+for (let i = 0; i < 40; i++) { L.player.x += 1.5; await run(1); }
+assert(!L.enemies.some((e) => e.alive && e.cfg && e.cfg.type === 'emperor'), 'emperor does not appear mid-level');
+assert(L.arenas.some((a) => a.def ? a.def.boss : a.boss) || L.level.arenas.some((a) => a.boss), 'throne boss arena still exists');
 
 assert(errors.length === 0, 'zero runtime errors across F3');
 console.log('errors', errors.length, errors.slice(0, 3));

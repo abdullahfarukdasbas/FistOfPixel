@@ -2,7 +2,6 @@
 // Hedef: 3 MUHAFIZ SINAVINI geç (her odanın sonundaki mührü kır → sıradaki kapı açılır) → taht.
 //   SINAV 1 — EZİCİ : üstte 3 ezici; ZOR YOL alttaki dar tünel (hızlı eziciler) → Kristal 1
 //   SINAV 2 — LAZER : zamanlı + hareketli lazerler; ZOR YOL üst geçit → Kristal 2
-//             *** İMPARATOR BALKONDA BELİRİR (unutulmaz an): yukarıdan tarayıcı lazerle saldırır, kaybolur ***
 //   SINAV 3 — LAV   : yükselen lav çukurları + alev borusu; ZOR YOL lavın altında kalan sütun → Kristal 3
 //   Taht öncesi Milo'nun son dükkânı → SİBER İMPARATOR (3 fazlı) → KISIM 1 TAMAMLANDI → Bölüm 9
 // Harita 128×22 tile, zemin satırı 12. Taht odası tavansızdır (boss / arena kuralı).
@@ -10,10 +9,6 @@
 import { CONFIG } from '../../config.js';
 import { Level } from '../Level.js';
 import { T, B } from '../Tiles.js';
-import { PAL } from '../../gfx/Palette.js';
-import { sprites } from '../../gfx/SpriteFactory.js';
-import { bus } from '../../core/EventBus.js';
-import { diff } from '../../core/Difficulty.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const GR = 12;
@@ -79,13 +74,6 @@ export function buildCitadel() {
   ], { groundY: GR * TS });
   L.addObjective('seal', 60, GR, { opens: 'g2', say: 'IKINCI MUHUR KIRILDI!' });
   L.addGate('g2', 62, 4, 62, 11);
-  // İmparator balkonda belirir (boss önizlemesi)
-  L.addTrigger(47, 0, 47, 15, 'emperor');
-  L.featureEvents.emperor = {
-    banner: 'IMPARATOR!', trauma: 0.6, flash: false, ring: false,
-    run: (scene) => { if (scene.script) scene.script.balcony = { t: 0, phase: 'appear' }; },
-  };
-
   // ================= SINAV 3 — LAV (63-87) =================
   L.fill(66, GR, 70, GR + 3, T.EMPTY);
   L.fillBack(66, GR, 70, GR + 3, B.STONE);
@@ -138,67 +126,6 @@ export function buildCitadel() {
 
   L.spawn = { x: 2 * TS, y: GR * TS - 26 };
   L.groundY = GR * TS;
-
-  // Balkon sahnesi: belir → zeminde hedef çizgisi → tarayıcı lazer → ışınlanıp kaybol
-  const BX = 50 * TS;
-  const BY = 7 * TS;     // üst geçidin hizası (İmparator geçidin üstünde belirir)
-  L.script = {
-    balcony: null,
-    update(scene, dt) {
-      const b = this.balcony;
-      if (!b) return;
-      b.t += dt;
-      const p = scene.player;
-      if (b.phase === 'appear' && b.t > 0.7) {
-        b.phase = 'aim';
-        b.t = 0;
-        scene._showToast('IMPARATOR: TAHTIMA ULASAMAYACAKSIN!');
-      } else if (b.phase === 'aim' && b.t > 0.9) {
-        b.phase = 'sweep';
-        b.t = 0;
-        b.x = 38 * TS;
-        bus.emit('emperor:laser', {});
-      } else if (b.phase === 'sweep') {
-        b.x = 38 * TS + Math.min(1, b.t / 2.6) * 22 * TS;
-        // Yalnızca zemindeki alev yakar (üstünden zıplanır; üst geçit güvenli)
-        if (p.alive && Math.abs(p.cx - b.x) < 9 && p.bottom > GR * TS - 20) {
-          p.takeDamage(Math.round(CONFIG.LEVEL_TUNING.BALCONY_DAMAGE * diff('ENEMY_DAMAGE')), b.x, {});
-        }
-        if (b.t > 2.6) {
-          b.phase = 'vanish';
-          b.t = 0;
-          scene.particles.ring(BX, BY - 30, 4, 130, '#2ce8f5', 0.3);
-          bus.emit('emperor:teleport', { x: BX, y: BY - 30 });
-        }
-      } else if (b.phase === 'vanish' && b.t > 0.5) {
-        this.balcony = null;
-      }
-    },
-    renderWorld(r, scene) {
-      const b = this.balcony;
-      if (!b) return;
-      const t = scene.game.time;
-      // Altın balkon çıkıntısı
-      r.rect(BX - 22, BY - 2, 44, 4, PAL.impGoldDark);
-      r.rect(BX - 22, BY - 2, 44, 1, PAL.impGold);
-      if (b.phase !== 'vanish' || Math.floor(t * 20) % 2) {
-        const spr = sprites.get(b.phase === 'sweep' ? 'emperor1_cast' : 'emperor1_idle0');
-        if (spr) r.sprite(spr.get(true, b.phase === 'appear' && Math.floor(t * 16) % 2 === 0), BX - 32, BY - 62);
-      }
-      if (b.phase === 'aim' && Math.floor(t * 12) % 2 === 0) {
-        r.rect(38 * TS, GR * TS - 2, 22 * TS, 2, PAL.laserWarn);
-      }
-      if (b.phase === 'sweep') {
-        // İnce görsel ışın + zeminde yakan alev (14×20)
-        const x = Math.round(b.x);
-        r.line(BX - 6, BY - 40, x, GR * TS - 4, PAL.laserCore);
-        const fl = Math.floor(t * 20) % 2;
-        r.rect(x - 7, GR * TS - 20 + fl, 14, 20 - fl, PAL.laser);
-        r.rect(x - 4, GR * TS - 15, 8, 15, PAL.laserCore);
-        r.rect(x - 2, GR * TS - 9, 4, 9, PAL.white);
-      }
-    },
-  };
 
   L.signs = [
     { x: 6 * TS, y: 6 * TS, text: 'IMPARATORLUK KALESI' },

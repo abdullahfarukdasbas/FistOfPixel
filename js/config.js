@@ -151,7 +151,6 @@ export const CONFIG = Object.freeze({
     }),
     STRIKE: Object.freeze({ hp: 120, life: 8, fleeAt: 0.6 }),  // vur-kaç suikastçı: can, süre, kaçış can oranı
     BILLBOARD_DAMAGE: 18,                                       // devrilen pano (zorluk çarpanıyla)
-    BALCONY_DAMAGE: 16,                                         // İmparator balkon taraması
   }),
 
   // Düşman çeşitliliği: Zırhlı Kalkancı, Patlayan, Kancacı (süreler sn, mesafeler px, hasarlar taban değer;
