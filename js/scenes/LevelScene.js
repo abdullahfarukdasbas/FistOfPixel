@@ -65,6 +65,7 @@ import { bossLines } from '../story/BossLines.js';
 import { BossDialogue, DIALOGUE_KEYS } from '../ui/BossDialogue.js';
 import { LevelFeatures } from '../world/LevelFeatures.js';
 import { PixelFont } from '../ui/PixelFont.js';
+import { POWER_COLORS, powerPickupType, randomPower, rollPowerDrop } from '../world/PowerUps.js';
 
 const TS = CONFIG.PHYSICS.TILE;
 const CB = CONFIG.COMBAT;
@@ -81,6 +82,8 @@ const ENEMY_TYPES = {
 };
 /** Büyük gövdeli bölüm sonu boss'ları (itme ayrımı dışı, en arkada çizilir, doğuşta korumasız). */
 const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
+// Güç düşürme şansı yüksek iri düşmanlar
+const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
@@ -131,8 +134,14 @@ export class LevelScene extends Scene {
     this.combat = new CombatSystem();
     this.combo = new ComboTracker();
     // Oyuncu: kombo çarpanı · düşman/boss: zorluk çarpanı (CONFIG.DIFFICULTY.ENEMY_DAMAGE)
+    const PW = CONFIG.POWERUPS;
     this.combat.damageModifier = (src, tgt) => {
-      if (src.team === 'player') return this.combo.multiplier;
+      if (src.team === 'player') return this.combo.multiplier * (this.player.hasPower('rage') ? PW.RAGE_DAMAGE : 1);
+      // DEMIR DERI: oyuncuya gelen tüm dövüş hasarı yarıya iner
+      const iron = tgt && tgt.team === 'player' && this.player.hasPower('iron') ? PW.IRON_TAKEN : 1;
+      return iron * this._baseDamageMod(src, tgt);
+    };
+    this._baseDamageMod = (src, tgt) => {
       // Ortam öğeleri (varil patlaması, avize, elektrik): oyuncuya giden hasar zorluk çarpanından geçer; düşmana tam değer
       if (src.team === 'env') return tgt && tgt.team === 'player' ? diff('ENEMY_DAMAGE') * (src.playerScale ?? 1) : 1;
       if (src.team !== 'enemy') return 1;
@@ -473,7 +482,19 @@ export class LevelScene extends Scene {
     bus.on('breakable:break', (e) => {
       this.particles.debris(e.x, e.y, e.breakable.def.debris, 14);
       this.pickups.spawnLoot(e.loot, e.x, e.y - 2);
+      this._maybeDropPower(CONFIG.POWERUPS.BREAK_CHANCE, e.x, e.y - 2);
       cam.addTrauma(0.15);
+    }, this);
+    // Geçici güçlendirmeler
+    bus.on('power:collect', (e) => {
+      const def = CONFIG.POWERUPS.TYPES[e.id];
+      const col = POWER_COLORS[e.id][0];
+      this.particles.ring(e.x, e.y, 3, 120, col, 0.3);
+      this.particles.sparkle(e.x, e.y - 6, POWER_COLORS[e.id][1]);
+      this._showBanner(`${def.LABEL}! ${def.DESC}`, 1.8);
+    }, this);
+    bus.on('power:end', (e) => {
+      if (this.player.alive) this._showToast(`${CONFIG.POWERUPS.TYPES[e.id].LABEL} BITTI`, 1.2);
     }, this);
     bus.on('pickup:collect', (e) => {
       if (e.type === 'coin') {
@@ -484,7 +505,7 @@ export class LevelScene extends Scene {
       } else if (e.type === 'apple' || e.type === 'chicken') {
         this.particles.sparkle(e.x, e.y, PAL.grassLight);
         this._showToast(`+${e.amount} CAN`);
-      } else {
+      } else if (!e.type.startsWith('pow_')) {
         this.particles.sparkle(e.x, e.y, PAL.metalLight);
         this.hudFlash.ammo = 0.3;
         this._showToast(e.amount > 0 ? `+${e.amount} CEPHANE` : 'CEPHANE DOLU');
@@ -608,6 +629,10 @@ export class LevelScene extends Scene {
     // ---------------- Düşmanlar ----------------
     bus.on('enemy:dead', (e) => {
       this.pickups.spawnLoot(e.loot, e.x, e.y);
+      if (!this.bossDown && !BIG_BOSS.has(e.type) && !(e.enemy && e.enemy.isBoss)) {
+        const PW = CONFIG.POWERUPS;
+        this._maybeDropPower(BIG_DROPPERS.has(e.type) ? PW.BIG_CHANCE : PW.ENEMY_CHANCE, e.x, e.y);
+      }
       this.stats.kills++;
       if (!this.bossDown && e.enemy) this.env.enemyDrop(e.enemy);   // brute vb. bazen yakin dovus silahi dusurur
       // Boss yenilince dağılan çağrılmış haydutlar puan / XP vermez
@@ -1082,6 +1107,9 @@ export class LevelScene extends Scene {
     this.camera.addTrauma(0.8);
     this.particles.explosion(e.x, e.y, true);
     this._showBanner(`${b.name} YENILDI!`, 2.4);
+    // Ara boss ödülü: garanti güçlendirme
+    const drops = globalThis.__FOP_NO_POWERDROPS ? 0 : CONFIG.POWERUPS.MINIBOSS_DROP;
+    for (let i = 0; i < drops; i++) this.pickups.spawn(powerPickupType(randomPower()), e.x, e.y - 8, 0.7);
     this._queueDialogue(e.type, b.arena);
   }
 
@@ -1113,6 +1141,26 @@ export class LevelScene extends Scene {
   resume() {
     this.game.input.reset();
     this._refreshSkills();
+  }
+
+  /** Şansa bağlı güç düşürme (yerde en fazla CONFIG.POWERUPS.MAX_ON_FIELD güç). */
+  _maybeDropPower(chance, x, y) {
+    const id = rollPowerDrop(this.pickups, chance);
+    if (id) this.pickups.spawn(powerPickupType(id), x, y, 0.7);
+    return id;
+  }
+
+  /** Aktif güçlerin oyuncu etrafında renkli kıvılcımları. */
+  _powerAura(dt) {
+    const p = this.player;
+    const ids = Object.keys(p.powers);
+    if (!ids.length || !p.alive) return;
+    this._auraT = (this._auraT || 0) - dt;
+    if (this._auraT > 0) return;
+    this._auraT = 0.12;
+    const id = ids[Math.floor(this.game.time * 8) % ids.length];
+    const c = POWER_COLORS[id];
+    this.particles.spawn({ type: 'px', x: p.x + Math.random() * p.w, y: p.y + Math.random() * p.h, vx: (Math.random() - 0.5) * 16, vy: -30 - Math.random() * 20, gravity: -10, life: 0.45, color: Math.random() < 0.5 ? c[0] : c[1], size: 1 });
   }
 
   _showBanner(text, t = 2.2) {
@@ -1298,6 +1346,8 @@ export class LevelScene extends Scene {
       noHit: !(st.hurt > 0),
     };
     const starMask = (stars.time ? 1 : 0) | (stars.crystals ? 2 : 0) | (stars.noHit ? 4 : 0);
+    // Başarımlar (hasarsız / hızlı bitirme) yalnız gerçek bölümlerde
+    if (this.levelId !== 'test') bus.emit('level:complete', { levelId: this.levelId, time: st.time, noHit: stars.noHit, victory, nightmare: this.nightmare });
     if (this._persists() && g.save.recordStars) g.save.recordStars(this.levelId, starMask);
     // Kâbus: ayrı ilerleme (kendi kilit sırası ve yıldızları); normal kayıt dokunulmaz
     const nm = this.nightmare ? g.save.completeNightmare(this.levelId, starMask) : null;
@@ -1520,6 +1570,7 @@ export class LevelScene extends Scene {
       }
     }
 
+    this._powerAura(dt);
     this.camera.update(dt);
     this._tickUi(dt);
     const boss = this._boss();

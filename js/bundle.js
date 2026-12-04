@@ -551,8 +551,28 @@ const CONFIG = Object.freeze({
     CHICKEN_HEAL: 40,
   }),
 
+  // Geçici güçlendirmeler (sandık / düşman / ara boss düşürür; süre biter, bölümler arası taşınmaz)
+  POWERUPS: Object.freeze({
+    ORDER: Object.freeze(['rage', 'iron', 'wind', 'magnet']),
+    TYPES: Object.freeze({
+      rage: Object.freeze({ LABEL: 'OFKE', DESC: 'VURUSLAR 1.6X', TIME: 12 }),
+      iron: Object.freeze({ LABEL: 'DEMIR DERI', DESC: 'HASAR YARIYA INER', TIME: 12 }),
+      wind: Object.freeze({ LABEL: 'RUZGAR', DESC: 'HIZ 1.35X', TIME: 12 }),
+      magnet: Object.freeze({ LABEL: 'MIKNATIS', DESC: 'ALTINLAR SANA KOSAR', TIME: 20 }),
+    }),
+    RAGE_DAMAGE: 1.6,
+    IRON_TAKEN: 0.5,
+    WIND_SPEED: 1.35,
+    MAGNET_RADIUS: 220,
+    ENEMY_CHANCE: 0.04,         // sıradan düşman ölünce
+    BIG_CHANCE: 0.14,           // iri yarı / kalkancı / patlayan / kancacı
+    BREAK_CHANCE: 0.07,         // kırılan sandık / fıçı
+    MINIBOSS_DROP: 1,           // ara boss yenilince garanti düşen güç sayısı
+    MAX_ON_FIELD: 2,            // yerde aynı anda en fazla bu kadar güç
+  }),
+
   CAMERA: Object.freeze({
-    LERP: 8,                    // takip yumuşaklığı (1/sn)
+    LERP: 8,                   // takip yumuşaklığı (1/sn)
     LOOK_AHEAD: 36,
     DEADZONE_W: 24,
     DEADZONE_H: 28,
@@ -2349,7 +2369,22 @@ function defaultData() {
     campaignDone: false,
     bonusDone: {},
     nightmare: defaultNightmare(),
+    achievements: defaultAchievements(),
   };
+}
+
+/** Başarımlar: açılanlar { id: true }, sayaçlar { anahtar: n }, alınan güç türleri. */
+function defaultAchievements() {
+  return { unlocked: {}, counters: {}, powers: [] };
+}
+
+function cleanAchievements(a) {
+  const out = defaultAchievements();
+  if (!isObj(a)) return out;
+  if (isObj(a.unlocked)) for (const [k, v] of Object.entries(a.unlocked)) if (v === true && /^[a-zA-Z0-9_]{1,24}$/.test(k)) out.unlocked[k] = true;
+  if (isObj(a.counters)) for (const [k, v] of Object.entries(a.counters)) if (/^[a-zA-Z0-9_]{1,24}$/.test(k) && Number.isFinite(v)) out.counters[k] = Math.max(0, Math.min(1e9, Math.floor(v)));
+  if (Array.isArray(a.powers)) out.powers = [...new Set(a.powers.filter((x) => CONFIG.POWERUPS.ORDER.includes(x)))];
+  return out;
 }
 
 function defaultNightmare() {
@@ -2556,6 +2591,7 @@ function validate(raw) {
     campaignDone: raw.campaignDone === true,
     bonusDone: cleanBonusDone(raw.bonusDone),
     nightmare: cleanNightmare(raw.nightmare),
+    achievements: cleanAchievements(raw.achievements),
   };
   if (data.progress && !data.unlocked[data.progress.level]) {
     data.unlocked[data.progress.level] = data.progress.carry || cleanCarry({});
@@ -2943,6 +2979,55 @@ class SaveSystem {
     this.data.campaignDone = true;
     this.flush();
     return true;
+  }
+
+  // ---------------- Başarımlar ----------------
+
+  _achv() {
+    if (!isObj(this.data.achievements)) this.data.achievements = defaultAchievements();
+    return this.data.achievements;
+  }
+
+  achievementUnlocked(id) {
+    return this._achv().unlocked[id] === true;
+  }
+
+  /** Başarımı açar; yeni açıldıysa true. */
+  unlockAchievement(id) {
+    const a = this._achv();
+    if (a.unlocked[id]) return false;
+    a.unlocked[id] = true;
+    this.flush();
+    return true;
+  }
+
+  achievementCount() {
+    return Object.keys(this._achv().unlocked).length;
+  }
+
+  achvCounter(key) {
+    return this._achv().counters[key] || 0;
+  }
+
+  /** Sayaç artırır (diske yazmaz; AchievementTracker toplu yazar). */
+  addAchvCounter(key, n = 1) {
+    const c = this._achv().counters;
+    c[key] = Math.min(1e9, (c[key] || 0) + n);
+    return c[key];
+  }
+
+  /** Sayacı en az bu değere çeker (en iyi kombo gibi). */
+  maxAchvCounter(key, v) {
+    const c = this._achv().counters;
+    if (v > (c[key] || 0)) c[key] = Math.floor(v);
+    return c[key] || 0;
+  }
+
+  /** Alınan güç türünü işaretler; toplam farklı tür sayısını döner. */
+  notePower(id) {
+    const a = this._achv();
+    if (!a.powers.includes(id)) a.powers.push(id);
+    return a.powers.length;
   }
 
   _costumes() {
@@ -3643,6 +3728,7 @@ class SFX {
     on('pickup:collect', (e) => this.s_pickup(e));
     on('pickup:bounce', () => { if (this._gate('bounce')) this.s_bounce(); });
     on('secret:found', () => this.s_secret());
+    on('achievement:unlock', () => this.s_achievement());
 
     // Paket A tehlikeleri
     on('player:acid', () => this.s_acid());
@@ -3918,6 +4004,11 @@ class SFX {
   s_pickup(e) {
     const syn = this.engine.synth;
     const dst = this.engine.sfx;
+    if (typeof e.type === 'string' && e.type.startsWith('pow_')) {
+      // Güçlendirme: hızlı yükselen arpej + parlak bitiş
+      syn.sequence(dst, [{ n: 'C5', d: 0.05 }, { n: 'E5', d: 0.05 }, { n: 'G5', d: 0.05 }, { n: 'C6', d: 0.05 }, { n: 'E6', d: 0.05 }, { n: 'G6', d: 0.22 }], { wave: 'square', attack: 0.001, decay: 0.03, sustain: 0.5, release: 0.08, vol: 0.07 });
+      return;
+    }
     if (e.type === 'coin' || e.type === 'gem') {
       if (!this._gate('coin')) return;
       // Klasik iki notalı "ding-ding"
@@ -3937,6 +4028,13 @@ class SFX {
 
   s_bounce() {
     this._t({ wave: 'triangle', freq: 900, freqEnd: 1200, sweep: 0.03, attack: 0.001, decay: 0.02, sustain: 0.2, release: 0.02, vol: 0.03 });
+  }
+
+  /** Başarım açıldı: kısa zafer fanfarı. */
+  s_achievement() {
+    this.engine.synth.sequence(this.engine.sfx, [
+      { n: 'G5', d: 0.08 }, { n: 'C6', d: 0.08 }, { n: 'E6', d: 0.08 }, { n: 'G6', d: 0.12 }, { n: 'E6', d: 0.06 }, { n: 'G6', d: 0.3 },
+    ], { wave: 'pulse25', attack: 0.002, decay: 0.03, sustain: 0.6, release: 0.08, vol: 0.08 });
   }
 
   s_secret() {
@@ -5648,325 +5746,6 @@ return { setDifficulty, difficultyId, setNightmare, isNightmare, difficultyMode,
 })();
 if (__late["js/core/Difficulty.js"]) for (const f of __late["js/core/Difficulty.js"]) f();
 
-// ---- js/core/Game.js ----
-__M["js/core/Game.js"] = (function () {
-  const { CONFIG } = __M["js/config.js"];
-  const { Loop } = __M["js/core/Loop.js"];
-  const { Input } = __M["js/core/Input.js"];
-  const { SceneManager } = __M["js/core/SceneManager.js"];
-  const { bus } = __M["js/core/EventBus.js"];
-  const { Renderer } = __M["js/gfx/Renderer.js"];
-  const { SaveSystem } = __M["js/save/SaveSystem.js"];
-  const { AudioEngine } = __M["js/audio/AudioEngine.js"];
-  const { SFX } = __M["js/audio/SFX.js"];
-  const { Music } = __M["js/audio/Music.js"];
-  const { PLAYABLE_IDS, isBonus, levelInfo } = __M["js/world/LevelList.js"];
-  const { hasStory } = __M["js/story/Story.js"];
-  const { setDifficulty } = __M["js/core/Difficulty.js"];
-// Ana orkestratör: renderer, girdi, döngü, sahneler, ses, kayıt ve global ayarları birbirine bağlar.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-class Game {
-  /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {HTMLElement|null} crtEl
-   */
-  constructor(canvas, crtEl = null) {
-    this.canvas = canvas;
-    this.crtEl = crtEl;
-    this.bus = bus;
-    this.renderer = new Renderer(canvas, crtEl);
-    this.renderer.onResize = () => {
-      if (this.scenes && this.scenes.top) this._render(1);
-    };
-    this.input = new Input(canvas);
-    this.scenes = new SceneManager(this);
-
-    // Kayıt (FAZ 5): ayarlar, rekorlar ve aktif oyun ilerlemesi
-    this.save = new SaveSystem();
-    this.settings = { ...this.save.settings };
-    setDifficulty(this.settings.difficulty);
-    this.debug = false;
-
-    // Ses (FAZ 5): motor + EventBus'a bağlı efektler + müzik tracker'ı.
-    // Bunlar oyun boyunca tek örnektir; sahne geçişlerinde yeniden kurulmaz.
-    this.audio = new AudioEngine(this.settings);
-    this.sfx = new SFX(this.audio);
-    this.music = new Music(this.audio);
-
-    // Bölümler arası ilerleme (FAZ 4): altın, yükseltmeler, cephane, can.
-    // Bir bölüme girerken buradaki anlık görüntü yüklenir; ölünce bölüm aynı
-    // görüntüyle yeniden başlar (ölmeden önce toplananlar kaybolur, çoğaltma olmaz).
-    this.carry = null;
-    // Özellik 10: Kâbus kampanyası koşusu (yalnız startNightmare açar; diğer tüm girişler kapatır)
-    this.nightmareRun = false;
-    // Koşu istatistikleri (bölüm sonu / zafer ekranı)
-    this.runStats = { levels: [] };
-    // Hikaye ara sahneleri (Node QA düzeneği eski akış testleri için __FOP_NO_CUTSCENES ile kapatır)
-    this.cutscenes = !globalThis.__FOP_NO_CUTSCENES;
-    this._applySettings();
-
-    this.loop = new Loop({
-      update: (dt) => this._update(dt),
-      frozenUpdate: (dt) => this._frozenUpdate(dt),
-      render: (alpha) => this._render(alpha),
-    });
-
-    canvas.addEventListener('pointerdown', () => canvas.focus());
-  }
-
-  start(initialScene, params) {
-    this.scenes.set(initialScene, params);
-    // Kuyruğu hemen uygula ki ilk karede sahne hazır olsun
-    this.scenes._flush();
-    this.canvas.focus();
-    this.loop.start();
-    bus.emit('game:start', { scene: initialScene });
-  }
-
-  // ---------------- Bölüm ilerlemesi (FAZ 4) ----------------
-
-  /** Sıfırdan yeni koşu: seçilen karakterle başlar, taşınan durum ve kayıtlı ilerleme temizlenir. */
-  newRun(firstLevel = 'village', charId = null) {
-    const character = charId || this.save.selectedCharacter;
-    this.save.setCharacter(character);
-    this.nightmareRun = false;
-    this.carry = { character };
-    this.runStats = { levels: [] };
-    this.save.clearProgress();
-    const carry = this.carry;
-    this.playStory(firstLevel, character, () => this.scenes.fadeTo('level', { level: firstLevel, carry }));
-  }
-
-  /**
-   * Hikaye ara sahnesi: varsa önce sahne oynar (karartmalı), bitince / ESC ile atlanınca `then` çağrılır.
-   * Ara sahne kapalıysa veya o bölümün sahnesi yoksa `then` hemen çağrılır.
-   */
-  playStory(id, character, then) {
-    if (!this.cutscenes || this.nightmareRun || !hasStory(id)) {
-      then();
-      return;
-    }
-    this.scenes.fadeTo('cutscene', { id, character, onDone: () => then() });
-  }
-
-  /** Sonsuz Hayatta Kalma Modunu başlatır (Paket E). */
-  startSurvival(charId = null) {
-    const character = charId || this.save.selectedCharacter;
-    this.save.setCharacter(character);
-    this.nightmareRun = false;
-    this.scenes.fadeTo('survival', { character });
-  }
-
-  /** Kapışma (2 kişilik VS) modunu başlatır: karakter seçimi sahnenin içinde yapılır. */
-  startVersus(params = {}) {
-    this.nightmareRun = false;
-    this.scenes.fadeTo('versus', params);
-  }
-
-  /** Boss Rush Modunu başlatır (Paket E). */
-  startBossRush(charId = null) {
-    const character = charId || this.save.selectedCharacter;
-    this.save.setCharacter(character);
-    this.nightmareRun = false;
-    this.scenes.fadeTo('bossrush', { character });
-  }
-
-  /** Kayıtlı ilerlemeden devam et (ana menü → DEVAM ET). */
-  continueRun() {
-    const p = this.save.progress;
-    if (!p) {
-      this.newRun('village');
-      return;
-    }
-    this.nightmareRun = false;
-    this.runStats = JSON.parse(JSON.stringify(p.runStats));
-    this.carry = p.carry ? JSON.parse(JSON.stringify(p.carry)) : { character: this.save.selectedCharacter };
-    if (!this.carry.character) this.carry.character = this.save.selectedCharacter;
-    this.scenes.fadeTo('level', { level: p.level, carry: this.carry });
-  }
-
-  /** Ana menüye dön (ilerleme bölüm girişindeki kayıtta durur). */
-  toMenu() {
-    this.nightmareRun = false;
-    this.scenes.fadeTo('menu', {});
-  }
-
-  /** Ana menüye dön ve Bölüm Seç'i aç (bonus / Kâbus bölümü bitince). `nightmare`: Kâbus sayfasında aç. */
-  toLevelSelect(nightmare = false) {
-    this.nightmareRun = false;
-    this.scenes.fadeTo('menu', { openLevelSelect: true, nightmare });
-  }
-
-  /** Bölüm girişinde ilerlemeyi kaydet (kontrol noktası). `test` haritası kaydedilmez. */
-  checkpoint(levelId, carry) {
-    if (!PLAYABLE_IDS.includes(levelId)) return;
-    this.save.saveProgress(levelId, carry || {}, this.runStats);
-  }
-
-  /**
-   * Bölüm seçimi (ana menü → BOLUM SEC): açılmış bir bölümü (veya Bölüm 1'i), o bölüme en güçlü
-   * girildiği andaki altın / yükseltme / cephane ile yeni bir koşu olarak başlatır (skor 0).
-   */
-  startAtLevel(levelId) {
-    if (!PLAYABLE_IDS.includes(levelId)) return;
-    if (levelId !== 'village' && !this.save.isUnlocked(levelId)) return;
-    const carry = this.save.unlockedCarry(levelId);
-    const character = this.save.selectedCharacter;
-    this.nightmareRun = false;
-    this.runStats = { levels: [] };
-    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
-    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
-  }
-
-  /**
-   * Gizli bonus bölümü başlatır (Kısım'ın 24 kristali toplanmış olmalı). Altın / yükseltmeler, bağlı olduğu
-   * Kısım'ın son bölümünden gelir; kayıt kontrol noktası ve kampanya ilerlemesi değişmez.
-   */
-  startBonus(levelId) {
-    if (!isBonus(levelId) || !this.save.bonusUnlocked(levelId)) return false;
-    const info = levelInfo(levelId);
-    const carry = this.save.unlockedCarry(info.carryFrom);
-    const character = this.save.selectedCharacter;
-    this.nightmareRun = false;
-    this.runStats = { levels: [] };
-    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
-    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
-    return true;
-  }
-
-  /**
-   * KÂBUS kampanyasını belirtilen bölümden başlatır (ana kampanya bitmiş ve bölüm Kâbus'ta açılmış olmalı).
-   * Normal kampanya kaydı (kontrol noktası, yıldız, kristal, görev) bu koşuda değişmez.
-   */
-  startNightmare(levelId = 'village') {
-    if (!PLAYABLE_IDS.includes(levelId) || !this.save.nightmareOpen() || !this.save.nightmareUnlocked(levelId)) return false;
-    const carry = this.save.unlockedCarry(levelId);
-    const character = this.save.selectedCharacter;
-    this.nightmareRun = true;
-    this.runStats = { levels: [] };
-    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
-    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
-    return true;
-  }
-
-  /**
-   * Sonraki bölüme geç: oyuncu durumu (altın, yükseltmeler, cephane, can) taşınır.
-   * @param {string} levelId
-   * @param {object} carry  Player.exportProgress() çıktısı
-   */
-  gotoLevel(levelId, carry) {
-    this.carry = carry ? JSON.parse(JSON.stringify(carry)) : null;
-    const c = this.carry;
-    const character = (c && c.character) || this.save.selectedCharacter;
-    this.playStory(levelId, character, () => this.scenes.fadeTo('level', { level: levelId, carry: c }));
-  }
-
-  /** Bölümü giriş anındaki durumla yeniden başlat (ölüm / duraklat menüsü). */
-  restartLevel(levelId, carry) {
-    const c = carry ? { ...JSON.parse(JSON.stringify(carry)), hp: undefined } : null;
-    this.scenes.fadeTo('level', { level: levelId, carry: c });
-  }
-
-  /** Hit-stop (ekran donması) — saniye cinsinden. */
-  hitStop(seconds) {
-    this.loop.freeze(seconds);
-  }
-
-  get time() {
-    return this.loop.simTime;
-  }
-
-  // ---------------- Ayarlar ----------------
-
-  setSetting(key, value) {
-    // Ayar nesnesi AudioEngine ile paylaşılır: yerinde güncellenir
-    this.settings[key] = value;
-    this._applySettings();
-    this.save.saveSettings(this.settings);
-    bus.emit('settings:changed', { key, value });
-  }
-
-  toggleMute() {
-    this.setSetting('muted', !this.settings.muted);
-  }
-
-  /** F5: zorluk modunu sırayla değiştirir (dir: +1 / -1). KOLAY → NORMAL → ZOR → EKSTREM. */
-  cycleDifficulty(dir = 1) {
-    const order = CONFIG.DIFFICULTY_ORDER;
-    const i = Math.max(0, order.indexOf(this.settings.difficulty));
-    this.setSetting('difficulty', order[(i + dir + order.length) % order.length]);
-  }
-
-  _applySettings() {
-    if (this.crtEl) this.crtEl.classList.toggle('off', !this.settings.crt);
-    setDifficulty(this.settings.difficulty);   // F5: zorluk modu
-  }
-
-  // ---------------- Döngü kancaları ----------------
-
-  _globalHotkeys() {
-    const input = this.input;
-    if (input.pressed('debug')) {
-      this.debug = !this.debug;
-      bus.emit('debug:toggle', this.debug);
-    }
-    if (input.pressed('crt')) this.setSetting('crt', !this.settings.crt);
-    if (input.pressed('mute')) this.toggleMute();
-  }
-
-  _update(dt) {
-    this.input.beginStep(dt);
-    // Gamepad basışları DOM olayı üretmez: ses kilidini döngüden de açmayı dene
-    if (!this.audio.unlocked && this.input.lastDevice === 'gamepad' && this.input.anyPressed()) this.audio.unlock();
-    this._globalHotkeys();
-    this.scenes.update(dt);
-  }
-
-  _frozenUpdate(dt) {
-    // Hit-stop sırasında girdiler kaybolmasın: tampon süreleri ilerlemeden basışlar
-    // biriksin diye beginStep çağrılmaz; ham olaylar donma bitince işlenir.
-    this.scenes.frozenUpdate(dt);
-  }
-
-  _render(alpha) {
-    const r = this.renderer;
-    r.beginFrame();
-    this.scenes.render(r, alpha);
-    if (this.debug) this._renderDebug(r);
-  }
-
-  _renderDebug(r) {
-    const l = this.loop;
-    const top = this.scenes.top;
-    const lines = [
-      `FPS ${l.fps}  STEP ${(l.step * 1000).toFixed(1)}MS`,
-      `UPD ${l.updateMs.toFixed(2)}  RND ${l.renderMs.toFixed(2)}`,
-      `SCALE ${r.scale.toFixed(2)}X  ${r.width}x${r.height}`,
-      `SCENE ${top ? top.name : '-'} (${this.scenes.stack.length})`,
-      `INPUT ${this.input.lastDevice}${l.frozen ? '  HITSTOP' : ''}`,
-    ];
-    if (top && typeof top.debugLines === 'function') lines.push(...top.debugLines());
-    r.textPanel(lines, 2, 2, CONFIG.COLORS.GREEN);
-  }
-}
-
-return { Game };
-})();
-if (__late["js/core/Game.js"]) for (const f of __late["js/core/Game.js"]) f();
-
 // ---- js/gfx/Palette.js ----
 __M["js/gfx/Palette.js"] = (function () {
 
@@ -6708,6 +6487,693 @@ function mix(a, b, t) {
 return { PAL, ENEMY_PAL, MELEE_PAL, ENV_PAL, MINIBOSS_PAL, COSTUME_ROLES, COSTUME_PAL, hexToRgb, rgbToHex, mix };
 })();
 if (__late["js/gfx/Palette.js"]) for (const f of __late["js/gfx/Palette.js"]) f();
+
+// ---- js/ui/PixelFont.js ----
+__M["js/ui/PixelFont.js"] = (function () {
+
+// 5×7 bitmap piksel font (harici font dosyası yok).
+// Glifler offscreen canvas'a fillRect ile bir kez çizilir; renk başına bir atlas
+// önbelleğe alınır. Büyük harf, rakam, noktalama; Türkçe harfler en yakın glife eşlenir.
+//
+//   PixelFont.draw(r, 'SKOR 120', x, y, color, { align, shadow, outline, scale })
+//   PixelFont.measure(text, scale) → { w, h }
+
+const G = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####'],
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
+  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  N: ['#...#', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '#.#.#', '.#.#.'],
+  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+  Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  0: ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
+  1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  2: ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
+  3: ['#####', '...#.', '..#..', '...#.', '....#', '#...#', '.###.'],
+  4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
+  5: ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  6: ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'],
+  7: ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+  8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
+  9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
+  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
+  '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
+  ',': ['.....', '.....', '.....', '.....', '.##..', '..#..', '.#...'],
+  ':': ['.....', '.##..', '.##..', '.....', '.##..', '.##..', '.....'],
+  ';': ['.....', '.##..', '.##..', '.....', '.##..', '..#..', '.#...'],
+  '!': ['..#..', '..#..', '..#..', '..#..', '..#..', '.....', '..#..'],
+  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
+  '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
+  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
+  '=': ['.....', '.....', '#####', '.....', '#####', '.....', '.....'],
+  '/': ['.....', '....#', '...#.', '..#..', '.#...', '#....', '.....'],
+  '(': ['...#.', '..#..', '.#...', '.#...', '.#...', '..#..', '...#.'],
+  ')': ['.#...', '..#..', '...#.', '...#.', '...#.', '..#..', '.#...'],
+  '[': ['.###.', '.#...', '.#...', '.#...', '.#...', '.#...', '.###.'],
+  ']': ['.###.', '...#.', '...#.', '...#.', '...#.', '...#.', '.###.'],
+  '<': ['...#.', '..#..', '.#...', '#....', '.#...', '..#..', '...#.'],
+  '>': ['.#...', '..#..', '...#.', '....#', '...#.', '..#..', '.#...'],
+  '%': ['##...', '##..#', '...#.', '..#..', '.#...', '#..##', '...##'],
+  '*': ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
+  "'": ['..#..', '..#..', '.#...', '.....', '.....', '.....', '.....'],
+  '"': ['.#.#.', '.#.#.', '.#.#.', '.....', '.....', '.....', '.....'],
+  '_': ['.....', '.....', '.....', '.....', '.....', '.....', '#####'],
+  '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
+  x: ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  // Ok glifleri (kontroller ekranı)
+  '^': ['..#..', '.###.', '#.#.#', '..#..', '..#..', '..#..', '..#..'],
+  '~': ['..#..', '..#..', '..#..', '..#..', '#.#.#', '.###.', '..#..'],
+  '{': ['.....', '..#..', '.#...', '#####', '.#...', '..#..', '.....'],
+  '}': ['.....', '..#..', '...#.', '#####', '...#.', '..#..', '.....'],
+};
+
+const ALIAS = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'ç': 'C', 'ğ': 'G', 'ı': 'I', 'ö': 'O', 'ş': 'S', 'ü': 'U' };
+
+const GLYPH_W = 5;
+const GLYPH_H = 7;
+const ADVANCE = 6;
+const LINE_H = 9;
+
+const CHARS = Object.keys(G);
+const INDEX = new Map(CHARS.map((c, i) => [c, i]));
+const atlases = new Map();
+
+function atlas(color) {
+  let a = atlases.get(color);
+  if (a) return a;
+  a = document.createElement('canvas');
+  a.width = CHARS.length * ADVANCE;
+  a.height = GLYPH_H;
+  const g = a.getContext('2d');
+  g.fillStyle = color;
+  CHARS.forEach((ch, i) => {
+    const rows = G[ch];
+    for (let y = 0; y < GLYPH_H; y++) {
+      const row = rows[y];
+      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y, 1, 1);
+    }
+  });
+  atlases.set(color, a);
+  return a;
+}
+
+function norm(ch) {
+  if (ALIAS[ch]) return ALIAS[ch];
+  if (ch === 'x') return 'x';
+  const up = ch.toUpperCase();
+  return INDEX.has(up) ? up : '?';
+}
+
+function lineWidth(line, scale) {
+  return Math.max(0, line.length * ADVANCE - 1) * scale;
+}
+
+const PixelFont = {
+  measure(text, scale = 1) {
+    const lines = String(text).split('\n');
+    let w = 0;
+    for (const l of lines) w = Math.max(w, lineWidth(l, scale));
+    return { w, h: (lines.length * LINE_H - (LINE_H - GLYPH_H)) * scale };
+  },
+
+  _raw(r, text, x, y, color, align, scale) {
+    const img = atlas(color);
+    const ctx = r.ctx;
+    const lines = String(text).split('\n');
+    let cy = Math.round(y);
+    for (const line of lines) {
+      const lw = lineWidth(line, scale);
+      let cx = Math.round(x);
+      if (align === 'center') cx = Math.round(x - lw / 2);
+      else if (align === 'right') cx = Math.round(x - lw);
+      for (const raw of line) {
+        if (raw !== ' ') {
+          const i = INDEX.get(norm(raw));
+          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H, cx, cy, GLYPH_W * scale, GLYPH_H * scale);
+        }
+        cx += ADVANCE * scale;
+      }
+      cy += LINE_H * scale;
+    }
+  },
+
+  /**
+   * @param {import('../gfx/Renderer.js').Renderer} r
+   * @param {object} [opt]
+   * @param {'left'|'center'|'right'} [opt.align]
+   * @param {string} [opt.shadow]   sağ-alt gölge rengi
+   * @param {string} [opt.outline]  4 yönlü dış hat rengi
+   * @param {number} [opt.scale]
+   */
+  draw(r, text, x, y, color, opt = {}) {
+    const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
+    if (outline) {
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale);
+      }
+    }
+    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale);
+    this._raw(r, text, x, y, color, align, scale);
+  },
+};
+
+return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, PixelFont };
+})();
+if (__late["js/ui/PixelFont.js"]) for (const f of __late["js/ui/PixelFont.js"]) f();
+
+// ---- js/save/Achievements.js ----
+__M["js/save/Achievements.js"] = (function () {
+  const { bus } = __M["js/core/EventBus.js"];
+  const { PAL } = __M["js/gfx/Palette.js"];
+  const { PixelFont } = __M["js/ui/PixelFont.js"];
+// Başarımlar: 25 kalıcı hedef (kayıtta `achievements`). AchievementTracker oyun boyunca tek örnektir (Game kurar),
+// EventBus olaylarını dinler, sayaçları artırır, koşulu tutan başarımı açar ve ekranın üstünde kısa bir
+// "BASARIM ACILDI" kartı gösterir (Game._render tüm sahnelerin üstüne çizer). Ana menü → BASARIMLAR listeyi açar.
+// Tür: counter (sayaç ≥ hedef) · flag (tek seferlik olay) · check (kayıttaki bir değere bakar).
+
+
+
+
+const FRIENDS = ['hasan', 'ayse', 'osman'];
+
+const ACHIEVEMENTS = Object.freeze([
+  { id: 'firstBlood', name: 'ILK KAN', desc: 'ILK DUSMANINI YEN', counter: 'kills', goal: 1 },
+  { id: 'kills100', name: 'TEMIZLIKCI', desc: '100 DUSMAN YEN', counter: 'kills', goal: 100 },
+  { id: 'kills1000', name: 'KATLIAMCI', desc: '1000 DUSMAN YEN', counter: 'kills', goal: 1000 },
+  { id: 'combo20', name: 'KOMBO USTASI', desc: '20 VURUSLUK KOMBO YAP', counter: 'bestCombo', goal: 20 },
+  { id: 'combo50', name: 'KOMBO EFSANESI', desc: '50 VURUSLUK KOMBO YAP', counter: 'bestCombo', goal: 50 },
+  { id: 'envko10', name: 'ORTAMI KULLAN', desc: '10 DUSMANI VARIL / TUZAKLA YEN', counter: 'envko', goal: 10 },
+  { id: 'gold1000', name: 'HAZINE AVCISI', desc: 'TOPLAM 1000 ALTIN TOPLA', counter: 'gold', goal: 1000 },
+  { id: 'secrets10', name: 'GIZLI KASIF', desc: '10 GIZLI ALAN BUL', counter: 'secrets', goal: 10 },
+  { id: 'crystals12', name: 'KRISTAL AVCISI', desc: '12 PIKSEL KRISTALI TOPLA', counter: 'crystals', goal: 12 },
+  { id: 'rescue3', name: 'KURTARICI', desc: 'UC KOYLUYU DE KURTAR', check: (s) => FRIENDS.every((f) => s.isRescued(f)) },
+  { id: 'champion', name: 'KALKAN KIRAN', desc: 'BUYUK KALKANLI SAMPIYONU YEN', flag: true },
+  { id: 'emperor', name: 'TAHT DEVIREN', desc: 'SIBER IMPARATORU YEN', flag: true },
+  { id: 'shadow', name: 'GOLGE AVCISI', desc: 'GOLGE SUIKASTCIYI YEN', flag: true },
+  { id: 'omega', name: 'SON SOZ', desc: 'OMEGA CEKIRDEGI YOK ET', flag: true },
+  { id: 'mini3', name: 'ARA BOSS AVCISI', desc: '3 ARA BOSS YEN', counter: 'miniboss', goal: 3 },
+  { id: 'ulti', name: 'ULTI!', desc: 'ILK ULTI SALDIRINI YAP', counter: 'ulti', goal: 1 },
+  { id: 'power1', name: 'GUCLENDIN', desc: 'ILK GUCLENDIRMEYI AL', counter: 'powers', goal: 1 },
+  { id: 'power4', name: 'GUC KOLEKSIYONU', desc: 'DORT FARKLI GUCU DE AL', check: (s) => s._achv().powers.length >= 4 },
+  { id: 'shop10', name: 'IYI MUSTERI', desc: 'DUKKANDAN 10 KEZ ALISVERIS YAP', counter: 'shop', goal: 10 },
+  { id: 'noHit', name: 'DOKUNULMAZ', desc: 'BIR BOLUMU HASAR ALMADAN BITIR', flag: true },
+  { id: 'speed', name: 'HIZ CANAVARI', desc: 'BIR BOLUMU 90 SN ALTINDA BITIR', flag: true },
+  { id: 'survival10', name: 'HAYATTA KALAN', desc: 'HAYATTA KALMADA 10. DALGAYA ULAS', check: (s) => s.survivalBestWave >= 10 },
+  { id: 'bossrush', name: 'BOSS AVCISI', desc: 'BOSS RUSH MODUNU BITIR', check: (s) => s.bossRushBestTime !== null },
+  { id: 'story', name: 'HIKAYE KAHRAMANI', desc: 'HIKAYEYI BASTAN SONA BITIR', check: (s) => s.campaignFinished() },
+  { id: 'nightmare', name: 'KABUS FATIHI', desc: 'KABUS HIKAYESINI BITIR', check: (s) => s.nightmareConquered() },
+]);
+
+const achievementDef = (id) => ACHIEVEMENTS.find((a) => a.id === id) || null;
+
+const BOSS_FLAGS = { champion: 'champion', emperor: 'emperor', shadow: 'shadow', omega: 'omega' };
+const SPEED_TIME = 90;
+const CARD_TIME = 3.2;
+const FLUSH_EVERY = 3;
+
+class AchievementTracker {
+  constructor(game) {
+    this.game = game;
+    this.save = game.save;
+    this.queue = [];        // gösterilecek kartlar
+    this.card = null;       // { def, t }
+    this.dirty = false;
+    this.flushT = 0;
+    this._bind();
+    this.checkAll();
+  }
+
+  _bind() {
+    const on = (ev, fn) => bus.on(ev, fn, this);
+    on('enemy:dead', () => this._count('kills'));
+    on('enemy:envko', () => this._count('envko'));
+    on('combo:hit', (e) => this._max('bestCombo', e.count));
+    on('pickup:collect', (e) => { if (e.type === 'coin' && e.amount > 0) this._count('gold', e.amount); });
+    on('secret:found', () => this._count('secrets'));
+    on('crystal:collect', () => this._count('crystals'));
+    on('friend:rescued', () => this.checkAll());
+    on('boss:defeated', (e) => {
+      const t = e.boss && e.boss.type;
+      if (BOSS_FLAGS[t]) this.unlock(BOSS_FLAGS[t]);
+    });
+    on('miniboss:defeated', () => this._count('miniboss'));
+    on('player:ultimate', () => this._count('ulti'));
+    on('power:collect', (e) => {
+      this.save.notePower(e.id);
+      this._count('powers');
+    });
+    on('shop:buy', () => this._count('shop'));
+    on('level:complete', (e) => {
+      if (e.noHit) this.unlock('noHit');
+      if (Number.isFinite(e.time) && e.time > 0 && e.time < SPEED_TIME) this.unlock('speed');
+      this.checkAll();
+    });
+    on('game:over', () => this.checkAll());
+    on('story:end', () => this.checkAll());
+  }
+
+  _count(key, n = 1) {
+    this.save.addAchvCounter(key, n);
+    this.dirty = true;
+    this._checkCounter(key);
+  }
+
+  _max(key, v) {
+    const before = this.save.achvCounter(key);
+    if (v <= before) return;
+    this.save.maxAchvCounter(key, v);
+    this.dirty = true;
+    this._checkCounter(key);
+  }
+
+  _checkCounter(key) {
+    const v = this.save.achvCounter(key);
+    for (const a of ACHIEVEMENTS) if (a.counter === key && v >= a.goal) this.unlock(a.id);
+    if (key === 'powers') this.checkAll();
+  }
+
+  /** Kayıttaki değerlere bakan başarımları ve sayaçları yeniden denetler (eski kayıtlar da açılır). */
+  checkAll() {
+    const s = this.save;
+    for (const a of ACHIEVEMENTS) {
+      if (s.achievementUnlocked(a.id)) continue;
+      let ok = false;
+      try {
+        if (a.check) ok = !!a.check(s);
+        else if (a.counter) ok = s.achvCounter(a.counter) >= a.goal;
+      } catch {
+        ok = false;
+      }
+      if (ok) this.unlock(a.id);
+    }
+  }
+
+  /** Başarımı açar ve kart kuyruğuna ekler. */
+  unlock(id) {
+    const def = achievementDef(id);
+    if (!def || !this.save.unlockAchievement(id)) return false;
+    this.dirty = false;
+    this.queue.push(def);
+    bus.emit('achievement:unlock', { id, name: def.name });
+    return true;
+  }
+
+  /** İlerleme yazısı (liste ekranı): sayaçlı başarımlarda "45/100". */
+  progressText(def) {
+    if (!def.counter) return '';
+    return `${Math.min(def.goal, this.save.achvCounter(def.counter))}/${def.goal}`;
+  }
+
+  update(dt) {
+    if (this.dirty) {
+      this.flushT += dt;
+      if (this.flushT >= FLUSH_EVERY) {
+        this.flushT = 0;
+        this.dirty = false;
+        this.save.flush();
+      }
+    }
+    if (!this.card && this.queue.length) this.card = { def: this.queue.shift(), t: 0 };
+    if (this.card) {
+      this.card.t += dt;
+      if (this.card.t >= CARD_TIME) this.card = null;
+    }
+  }
+
+  /** Ekranın üst ortasında kayarak inen başarım kartı. */
+  render(r) {
+    const c = this.card;
+    if (!c) return;
+    const k = Math.min(1, c.t * 6, (CARD_TIME - c.t) * 5);
+    const w = Math.max(150, PixelFont.measure(c.def.name).w + 40);
+    const h = 24;
+    const x = Math.round((r.width - w) / 2);
+    const y = Math.round(-h + (h + 4) * Math.max(0, k));
+    r.rect(x - 1, y - 1, w + 2, h + 2, PAL.outline);
+    r.rect(x, y, w, h, '#2e2446');
+    r.rect(x, y, w, 1, PAL.gold);
+    r.rect(x, y + h - 1, w, 1, PAL.goldDark);
+    // Kupa simgesi
+    const ix = x + 6;
+    const iy = y + 5;
+    r.rect(ix, iy, 11, 6, PAL.gold);
+    r.rect(ix + 1, iy + 1, 3, 2, '#fff2b0');
+    r.rect(ix - 2, iy + 1, 2, 3, PAL.goldDark);
+    r.rect(ix + 11, iy + 1, 2, 3, PAL.goldDark);
+    r.rect(ix + 4, iy + 6, 3, 4, PAL.goldDark);
+    r.rect(ix + 2, iy + 10, 7, 3, PAL.gold);
+    r.text('BASARIM ACILDI', x + 24, y + 4, PAL.gold, { shadow: PAL.outline });
+    PixelFont.draw(r, c.def.name, x + 24, y + 13, PAL.white, { shadow: PAL.outline });
+  }
+}
+
+return { ACHIEVEMENTS, achievementDef, AchievementTracker };
+})();
+if (__late["js/save/Achievements.js"]) for (const f of __late["js/save/Achievements.js"]) f();
+
+// ---- js/core/Game.js ----
+__M["js/core/Game.js"] = (function () {
+  const { CONFIG } = __M["js/config.js"];
+  const { Loop } = __M["js/core/Loop.js"];
+  const { Input } = __M["js/core/Input.js"];
+  const { SceneManager } = __M["js/core/SceneManager.js"];
+  const { bus } = __M["js/core/EventBus.js"];
+  const { Renderer } = __M["js/gfx/Renderer.js"];
+  const { SaveSystem } = __M["js/save/SaveSystem.js"];
+  const { AudioEngine } = __M["js/audio/AudioEngine.js"];
+  const { SFX } = __M["js/audio/SFX.js"];
+  const { Music } = __M["js/audio/Music.js"];
+  const { PLAYABLE_IDS, isBonus, levelInfo } = __M["js/world/LevelList.js"];
+  const { hasStory } = __M["js/story/Story.js"];
+  const { setDifficulty } = __M["js/core/Difficulty.js"];
+  const { AchievementTracker } = __M["js/save/Achievements.js"];
+// Ana orkestratör: renderer, girdi, döngü, sahneler, ses, kayıt ve global ayarları birbirine bağlar.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Game {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {HTMLElement|null} crtEl
+   */
+  constructor(canvas, crtEl = null) {
+    this.canvas = canvas;
+    this.crtEl = crtEl;
+    this.bus = bus;
+    this.renderer = new Renderer(canvas, crtEl);
+    this.renderer.onResize = () => {
+      if (this.scenes && this.scenes.top) this._render(1);
+    };
+    this.input = new Input(canvas);
+    this.scenes = new SceneManager(this);
+
+    // Kayıt (FAZ 5): ayarlar, rekorlar ve aktif oyun ilerlemesi
+    this.save = new SaveSystem();
+    this.settings = { ...this.save.settings };
+    setDifficulty(this.settings.difficulty);
+    this.debug = false;
+
+    // Ses (FAZ 5): motor + EventBus'a bağlı efektler + müzik tracker'ı.
+    // Bunlar oyun boyunca tek örnektir; sahne geçişlerinde yeniden kurulmaz.
+    this.audio = new AudioEngine(this.settings);
+    this.sfx = new SFX(this.audio);
+    this.music = new Music(this.audio);
+    // Başarımlar: tüm oyun boyunca olayları dinler, açılınca ekranın üstünde kart gösterir
+    this.achievements = new AchievementTracker(this);
+
+    // Bölümler arası ilerleme (FAZ 4): altın, yükseltmeler, cephane, can.
+    // Bir bölüme girerken buradaki anlık görüntü yüklenir; ölünce bölüm aynı
+    // görüntüyle yeniden başlar (ölmeden önce toplananlar kaybolur, çoğaltma olmaz).
+    this.carry = null;
+    // Özellik 10: Kâbus kampanyası koşusu (yalnız startNightmare açar; diğer tüm girişler kapatır)
+    this.nightmareRun = false;
+    // Koşu istatistikleri (bölüm sonu / zafer ekranı)
+    this.runStats = { levels: [] };
+    // Hikaye ara sahneleri (Node QA düzeneği eski akış testleri için __FOP_NO_CUTSCENES ile kapatır)
+    this.cutscenes = !globalThis.__FOP_NO_CUTSCENES;
+    this._applySettings();
+
+    this.loop = new Loop({
+      update: (dt) => this._update(dt),
+      frozenUpdate: (dt) => this._frozenUpdate(dt),
+      render: (alpha) => this._render(alpha),
+    });
+
+    canvas.addEventListener('pointerdown', () => canvas.focus());
+  }
+
+  start(initialScene, params) {
+    this.scenes.set(initialScene, params);
+    // Kuyruğu hemen uygula ki ilk karede sahne hazır olsun
+    this.scenes._flush();
+    this.canvas.focus();
+    this.loop.start();
+    bus.emit('game:start', { scene: initialScene });
+  }
+
+  // ---------------- Bölüm ilerlemesi (FAZ 4) ----------------
+
+  /** Sıfırdan yeni koşu: seçilen karakterle başlar, taşınan durum ve kayıtlı ilerleme temizlenir. */
+  newRun(firstLevel = 'village', charId = null) {
+    const character = charId || this.save.selectedCharacter;
+    this.save.setCharacter(character);
+    this.nightmareRun = false;
+    this.carry = { character };
+    this.runStats = { levels: [] };
+    this.save.clearProgress();
+    const carry = this.carry;
+    this.playStory(firstLevel, character, () => this.scenes.fadeTo('level', { level: firstLevel, carry }));
+  }
+
+  /**
+   * Hikaye ara sahnesi: varsa önce sahne oynar (karartmalı), bitince / ESC ile atlanınca `then` çağrılır.
+   * Ara sahne kapalıysa veya o bölümün sahnesi yoksa `then` hemen çağrılır.
+   */
+  playStory(id, character, then) {
+    if (!this.cutscenes || this.nightmareRun || !hasStory(id)) {
+      then();
+      return;
+    }
+    this.scenes.fadeTo('cutscene', { id, character, onDone: () => then() });
+  }
+
+  /** Sonsuz Hayatta Kalma Modunu başlatır (Paket E). */
+  startSurvival(charId = null) {
+    const character = charId || this.save.selectedCharacter;
+    this.save.setCharacter(character);
+    this.nightmareRun = false;
+    this.scenes.fadeTo('survival', { character });
+  }
+
+  /** Kapışma (2 kişilik VS) modunu başlatır: karakter seçimi sahnenin içinde yapılır. */
+  startVersus(params = {}) {
+    this.nightmareRun = false;
+    this.scenes.fadeTo('versus', params);
+  }
+
+  /** Boss Rush Modunu başlatır (Paket E). */
+  startBossRush(charId = null) {
+    const character = charId || this.save.selectedCharacter;
+    this.save.setCharacter(character);
+    this.nightmareRun = false;
+    this.scenes.fadeTo('bossrush', { character });
+  }
+
+  /** Kayıtlı ilerlemeden devam et (ana menü → DEVAM ET). */
+  continueRun() {
+    const p = this.save.progress;
+    if (!p) {
+      this.newRun('village');
+      return;
+    }
+    this.nightmareRun = false;
+    this.runStats = JSON.parse(JSON.stringify(p.runStats));
+    this.carry = p.carry ? JSON.parse(JSON.stringify(p.carry)) : { character: this.save.selectedCharacter };
+    if (!this.carry.character) this.carry.character = this.save.selectedCharacter;
+    this.scenes.fadeTo('level', { level: p.level, carry: this.carry });
+  }
+
+  /** Ana menüye dön (ilerleme bölüm girişindeki kayıtta durur). */
+  toMenu() {
+    this.nightmareRun = false;
+    this.scenes.fadeTo('menu', {});
+  }
+
+  /** Ana menüye dön ve Bölüm Seç'i aç (bonus / Kâbus bölümü bitince). `nightmare`: Kâbus sayfasında aç. */
+  toLevelSelect(nightmare = false) {
+    this.nightmareRun = false;
+    this.scenes.fadeTo('menu', { openLevelSelect: true, nightmare });
+  }
+
+  /** Bölüm girişinde ilerlemeyi kaydet (kontrol noktası). `test` haritası kaydedilmez. */
+  checkpoint(levelId, carry) {
+    if (!PLAYABLE_IDS.includes(levelId)) return;
+    this.save.saveProgress(levelId, carry || {}, this.runStats);
+  }
+
+  /**
+   * Bölüm seçimi (ana menü → BOLUM SEC): açılmış bir bölümü (veya Bölüm 1'i), o bölüme en güçlü
+   * girildiği andaki altın / yükseltme / cephane ile yeni bir koşu olarak başlatır (skor 0).
+   */
+  startAtLevel(levelId) {
+    if (!PLAYABLE_IDS.includes(levelId)) return;
+    if (levelId !== 'village' && !this.save.isUnlocked(levelId)) return;
+    const carry = this.save.unlockedCarry(levelId);
+    const character = this.save.selectedCharacter;
+    this.nightmareRun = false;
+    this.runStats = { levels: [] };
+    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
+    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
+  }
+
+  /**
+   * Gizli bonus bölümü başlatır (Kısım'ın 24 kristali toplanmış olmalı). Altın / yükseltmeler, bağlı olduğu
+   * Kısım'ın son bölümünden gelir; kayıt kontrol noktası ve kampanya ilerlemesi değişmez.
+   */
+  startBonus(levelId) {
+    if (!isBonus(levelId) || !this.save.bonusUnlocked(levelId)) return false;
+    const info = levelInfo(levelId);
+    const carry = this.save.unlockedCarry(info.carryFrom);
+    const character = this.save.selectedCharacter;
+    this.nightmareRun = false;
+    this.runStats = { levels: [] };
+    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
+    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
+    return true;
+  }
+
+  /**
+   * KÂBUS kampanyasını belirtilen bölümden başlatır (ana kampanya bitmiş ve bölüm Kâbus'ta açılmış olmalı).
+   * Normal kampanya kaydı (kontrol noktası, yıldız, kristal, görev) bu koşuda değişmez.
+   */
+  startNightmare(levelId = 'village') {
+    if (!PLAYABLE_IDS.includes(levelId) || !this.save.nightmareOpen() || !this.save.nightmareUnlocked(levelId)) return false;
+    const carry = this.save.unlockedCarry(levelId);
+    const character = this.save.selectedCharacter;
+    this.nightmareRun = true;
+    this.runStats = { levels: [] };
+    this.carry = carry ? { ...carry, character, score: 0 } : { character, score: 0 };
+    this.scenes.fadeTo('level', { level: levelId, carry: this.carry });
+    return true;
+  }
+
+  /**
+   * Sonraki bölüme geç: oyuncu durumu (altın, yükseltmeler, cephane, can) taşınır.
+   * @param {string} levelId
+   * @param {object} carry  Player.exportProgress() çıktısı
+   */
+  gotoLevel(levelId, carry) {
+    this.carry = carry ? JSON.parse(JSON.stringify(carry)) : null;
+    const c = this.carry;
+    const character = (c && c.character) || this.save.selectedCharacter;
+    this.playStory(levelId, character, () => this.scenes.fadeTo('level', { level: levelId, carry: c }));
+  }
+
+  /** Bölümü giriş anındaki durumla yeniden başlat (ölüm / duraklat menüsü). */
+  restartLevel(levelId, carry) {
+    const c = carry ? { ...JSON.parse(JSON.stringify(carry)), hp: undefined } : null;
+    this.scenes.fadeTo('level', { level: levelId, carry: c });
+  }
+
+  /** Hit-stop (ekran donması) — saniye cinsinden. */
+  hitStop(seconds) {
+    this.loop.freeze(seconds);
+  }
+
+  get time() {
+    return this.loop.simTime;
+  }
+
+  // ---------------- Ayarlar ----------------
+
+  setSetting(key, value) {
+    // Ayar nesnesi AudioEngine ile paylaşılır: yerinde güncellenir
+    this.settings[key] = value;
+    this._applySettings();
+    this.save.saveSettings(this.settings);
+    bus.emit('settings:changed', { key, value });
+  }
+
+  toggleMute() {
+    this.setSetting('muted', !this.settings.muted);
+  }
+
+  /** F5: zorluk modunu sırayla değiştirir (dir: +1 / -1). KOLAY → NORMAL → ZOR → EKSTREM. */
+  cycleDifficulty(dir = 1) {
+    const order = CONFIG.DIFFICULTY_ORDER;
+    const i = Math.max(0, order.indexOf(this.settings.difficulty));
+    this.setSetting('difficulty', order[(i + dir + order.length) % order.length]);
+  }
+
+  _applySettings() {
+    if (this.crtEl) this.crtEl.classList.toggle('off', !this.settings.crt);
+    setDifficulty(this.settings.difficulty);   // F5: zorluk modu
+  }
+
+  // ---------------- Döngü kancaları ----------------
+
+  _globalHotkeys() {
+    const input = this.input;
+    if (input.pressed('debug')) {
+      this.debug = !this.debug;
+      bus.emit('debug:toggle', this.debug);
+    }
+    if (input.pressed('crt')) this.setSetting('crt', !this.settings.crt);
+    if (input.pressed('mute')) this.toggleMute();
+  }
+
+  _update(dt) {
+    this.input.beginStep(dt);
+    // Gamepad basışları DOM olayı üretmez: ses kilidini döngüden de açmayı dene
+    if (!this.audio.unlocked && this.input.lastDevice === 'gamepad' && this.input.anyPressed()) this.audio.unlock();
+    this._globalHotkeys();
+    this.scenes.update(dt);
+    this.achievements.update(dt);
+  }
+
+  _frozenUpdate(dt) {
+    // Hit-stop sırasında girdiler kaybolmasın: tampon süreleri ilerlemeden basışlar
+    // biriksin diye beginStep çağrılmaz; ham olaylar donma bitince işlenir.
+    this.scenes.frozenUpdate(dt);
+  }
+
+  _render(alpha) {
+    const r = this.renderer;
+    r.beginFrame();
+    this.scenes.render(r, alpha);
+    this.achievements.render(r);
+    if (this.debug) this._renderDebug(r);
+  }
+
+  _renderDebug(r) {
+    const l = this.loop;
+    const top = this.scenes.top;
+    const lines = [
+      `FPS ${l.fps}  STEP ${(l.step * 1000).toFixed(1)}MS`,
+      `UPD ${l.updateMs.toFixed(2)}  RND ${l.renderMs.toFixed(2)}`,
+      `SCALE ${r.scale.toFixed(2)}X  ${r.width}x${r.height}`,
+      `SCENE ${top ? top.name : '-'} (${this.scenes.stack.length})`,
+      `INPUT ${this.input.lastDevice}${l.frozen ? '  HITSTOP' : ''}`,
+    ];
+    if (top && typeof top.debugLines === 'function') lines.push(...top.debugLines());
+    r.textPanel(lines, 2, 2, CONFIG.COLORS.GREEN);
+  }
+}
+
+return { Game };
+})();
+if (__late["js/core/Game.js"]) for (const f of __late["js/core/Game.js"]) f();
 
 // ---- js/gfx/SpriteFactory.js ----
 __M["js/gfx/SpriteFactory.js"] = (function () {
@@ -18800,178 +19266,6 @@ return { buildVolcano };
 })();
 if (__late["js/world/levels/level13_volcano.js"]) for (const f of __late["js/world/levels/level13_volcano.js"]) f();
 
-// ---- js/ui/PixelFont.js ----
-__M["js/ui/PixelFont.js"] = (function () {
-
-// 5×7 bitmap piksel font (harici font dosyası yok).
-// Glifler offscreen canvas'a fillRect ile bir kez çizilir; renk başına bir atlas
-// önbelleğe alınır. Büyük harf, rakam, noktalama; Türkçe harfler en yakın glife eşlenir.
-//
-//   PixelFont.draw(r, 'SKOR 120', x, y, color, { align, shadow, outline, scale })
-//   PixelFont.measure(text, scale) → { w, h }
-
-const G = {
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
-  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
-  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
-  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####'],
-  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
-  J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
-  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
-  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
-  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
-  N: ['#...#', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
-  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
-  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
-  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
-  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '#.#.#', '.#.#.'],
-  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
-  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
-  Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
-  0: ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
-  1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
-  2: ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
-  3: ['#####', '...#.', '..#..', '...#.', '....#', '#...#', '.###.'],
-  4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
-  5: ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
-  6: ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'],
-  7: ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
-  8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
-  9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
-  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
-  '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
-  ',': ['.....', '.....', '.....', '.....', '.##..', '..#..', '.#...'],
-  ':': ['.....', '.##..', '.##..', '.....', '.##..', '.##..', '.....'],
-  ';': ['.....', '.##..', '.##..', '.....', '.##..', '..#..', '.#...'],
-  '!': ['..#..', '..#..', '..#..', '..#..', '..#..', '.....', '..#..'],
-  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
-  '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
-  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
-  '=': ['.....', '.....', '#####', '.....', '#####', '.....', '.....'],
-  '/': ['.....', '....#', '...#.', '..#..', '.#...', '#....', '.....'],
-  '(': ['...#.', '..#..', '.#...', '.#...', '.#...', '..#..', '...#.'],
-  ')': ['.#...', '..#..', '...#.', '...#.', '...#.', '..#..', '.#...'],
-  '[': ['.###.', '.#...', '.#...', '.#...', '.#...', '.#...', '.###.'],
-  ']': ['.###.', '...#.', '...#.', '...#.', '...#.', '...#.', '.###.'],
-  '<': ['...#.', '..#..', '.#...', '#....', '.#...', '..#..', '...#.'],
-  '>': ['.#...', '..#..', '...#.', '....#', '...#.', '..#..', '.#...'],
-  '%': ['##...', '##..#', '...#.', '..#..', '.#...', '#..##', '...##'],
-  '*': ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
-  "'": ['..#..', '..#..', '.#...', '.....', '.....', '.....', '.....'],
-  '"': ['.#.#.', '.#.#.', '.#.#.', '.....', '.....', '.....', '.....'],
-  '_': ['.....', '.....', '.....', '.....', '.....', '.....', '#####'],
-  '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
-  x: ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
-  // Ok glifleri (kontroller ekranı)
-  '^': ['..#..', '.###.', '#.#.#', '..#..', '..#..', '..#..', '..#..'],
-  '~': ['..#..', '..#..', '..#..', '..#..', '#.#.#', '.###.', '..#..'],
-  '{': ['.....', '..#..', '.#...', '#####', '.#...', '..#..', '.....'],
-  '}': ['.....', '..#..', '...#.', '#####', '...#.', '..#..', '.....'],
-};
-
-const ALIAS = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'ç': 'C', 'ğ': 'G', 'ı': 'I', 'ö': 'O', 'ş': 'S', 'ü': 'U' };
-
-const GLYPH_W = 5;
-const GLYPH_H = 7;
-const ADVANCE = 6;
-const LINE_H = 9;
-
-const CHARS = Object.keys(G);
-const INDEX = new Map(CHARS.map((c, i) => [c, i]));
-const atlases = new Map();
-
-function atlas(color) {
-  let a = atlases.get(color);
-  if (a) return a;
-  a = document.createElement('canvas');
-  a.width = CHARS.length * ADVANCE;
-  a.height = GLYPH_H;
-  const g = a.getContext('2d');
-  g.fillStyle = color;
-  CHARS.forEach((ch, i) => {
-    const rows = G[ch];
-    for (let y = 0; y < GLYPH_H; y++) {
-      const row = rows[y];
-      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y, 1, 1);
-    }
-  });
-  atlases.set(color, a);
-  return a;
-}
-
-function norm(ch) {
-  if (ALIAS[ch]) return ALIAS[ch];
-  if (ch === 'x') return 'x';
-  const up = ch.toUpperCase();
-  return INDEX.has(up) ? up : '?';
-}
-
-function lineWidth(line, scale) {
-  return Math.max(0, line.length * ADVANCE - 1) * scale;
-}
-
-const PixelFont = {
-  measure(text, scale = 1) {
-    const lines = String(text).split('\n');
-    let w = 0;
-    for (const l of lines) w = Math.max(w, lineWidth(l, scale));
-    return { w, h: (lines.length * LINE_H - (LINE_H - GLYPH_H)) * scale };
-  },
-
-  _raw(r, text, x, y, color, align, scale) {
-    const img = atlas(color);
-    const ctx = r.ctx;
-    const lines = String(text).split('\n');
-    let cy = Math.round(y);
-    for (const line of lines) {
-      const lw = lineWidth(line, scale);
-      let cx = Math.round(x);
-      if (align === 'center') cx = Math.round(x - lw / 2);
-      else if (align === 'right') cx = Math.round(x - lw);
-      for (const raw of line) {
-        if (raw !== ' ') {
-          const i = INDEX.get(norm(raw));
-          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H, cx, cy, GLYPH_W * scale, GLYPH_H * scale);
-        }
-        cx += ADVANCE * scale;
-      }
-      cy += LINE_H * scale;
-    }
-  },
-
-  /**
-   * @param {import('../gfx/Renderer.js').Renderer} r
-   * @param {object} [opt]
-   * @param {'left'|'center'|'right'} [opt.align]
-   * @param {string} [opt.shadow]   sağ-alt gölge rengi
-   * @param {string} [opt.outline]  4 yönlü dış hat rengi
-   * @param {number} [opt.scale]
-   */
-  draw(r, text, x, y, color, opt = {}) {
-    const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
-    if (outline) {
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale);
-      }
-    }
-    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale);
-    this._raw(r, text, x, y, color, align, scale);
-  },
-};
-
-return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, PixelFont };
-})();
-if (__late["js/ui/PixelFont.js"]) for (const f of __late["js/ui/PixelFont.js"]) f();
-
 // ---- js/world/LevelFeatures.js ----
 __M["js/world/LevelFeatures.js"] = (function () {
   const { CONFIG } = __M["js/config.js"];
@@ -24874,6 +25168,7 @@ class Player extends Entity {
     this.carry = null;           // taşınan varil (EnvProps.EnvBarrel)
     this.gold = 0;
     this.upgrades = { hp: 0, melee: 0, ranged: 0, crit: 0 };
+    this.powers = {};            // geçici güçlendirmeler: { rage|iron|wind|magnet: kalan sn } (world/PowerUps.js)
 
     this._recalcMaxHp();
     this.hp = this.maxHp;
@@ -25347,6 +25642,29 @@ class Player extends Entity {
 
   // ---------------- Güncelleme ----------------
 
+  /** Geçici güç ver (aynı güç tekrar alınırsa süre baştan başlar). Döner: süre (sn). */
+  addPower(id) {
+    const def = CONFIG.POWERUPS.TYPES[id];
+    if (!def) return 0;
+    this.powers[id] = def.TIME;
+    bus.emit('power:collect', { id, x: this.cx, y: this.cy, time: def.TIME });
+    return def.TIME;
+  }
+
+  hasPower(id) {
+    return (this.powers[id] || 0) > 0;
+  }
+
+  _tickPowers(dt) {
+    for (const id of Object.keys(this.powers)) {
+      const left = this.powers[id] - dt;
+      if (left <= 0) {
+        delete this.powers[id];
+        bus.emit('power:end', { id });
+      } else this.powers[id] = left;
+    }
+  }
+
   update(dt, world) {
     this.input = world.input;
     this.physics = world.physics;
@@ -25356,6 +25674,7 @@ class Player extends Entity {
     this.savePrev();
     this.tickTimers(dt);
     this.weapons.update(dt);
+    this._tickPowers(dt);
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
 
     // Ardıl gölge izleri (Kira air-dash)
@@ -25422,7 +25741,7 @@ class Player extends Entity {
     if (!airDashing) {
       const onIce = this.onGround && this.onIce;
       const charSpd = this.charDef.speedMult;
-      const speedMult = charSpd * (onIce ? P.ICE_SPEED_MULT : 1) * (this.inQuicksand > 0 ? P.QUICKSAND_SLOW : 1) * (this.carry ? CONFIG.ENV_PROPS.BARREL.CARRY_SPEED : 1);
+      const speedMult = charSpd * (this.powers.wind > 0 ? CONFIG.POWERUPS.WIND_SPEED : 1) * (onIce ? P.ICE_SPEED_MULT : 1) * (this.inQuicksand > 0 ? P.QUICKSAND_SLOW : 1) * (this.carry ? CONFIG.ENV_PROPS.BARREL.CARRY_SPEED : 1);
       const target = this.dir * P.RUN_SPEED * speedMult * this.moveLock;
       let accel;
       if (this.inQuicksand > 0) accel = 900;
@@ -26397,16 +26716,117 @@ return { Projectile, ProjectileManager };
 })();
 if (__late["js/entities/Projectile.js"]) for (const f of __late["js/entities/Projectile.js"]) f();
 
+// ---- js/world/PowerUps.js ----
+__M["js/world/PowerUps.js"] = (function () {
+  const { CONFIG } = __M["js/config.js"];
+  const { PAL } = __M["js/gfx/Palette.js"];
+  const { rng } = __M["js/core/MathUtil.js"];
+// Geçici güçlendirmeler: OFKE (vuruş 1.6x), DEMIR DERI (alınan hasar yarı), RUZGAR (hız 1.35x),
+// MIKNATIS (altınlar uzaktan çekilir). Yerde parlayan küre olarak durur (Pickups sistemi taşır),
+// alınınca oyuncuda `powers[id] = kalan sn` olur; HUD sol üstte ikon + süre çubuğu gösterir.
+// Süre bölüm içinde işler, bölümler arası taşınmaz (exportProgress'e girmez).
+
+
+
+
+const PW = CONFIG.POWERUPS;
+
+/** Güç renkleri: [ana, açık, koyu]. */
+const POWER_COLORS = Object.freeze({
+  rage: ['#e43b44', '#ff9a9a', '#8e1a2a'],
+  iron: ['#8aa0c8', '#e0ecff', '#3e4e72'],
+  wind: ['#3ce0a0', '#c4ffe8', '#1a7a5a'],
+  magnet: ['#feae34', '#fff2b0', '#a0601a'],
+});
+
+const powerPickupType = (id) => `pow_${id}`;
+const powerFromPickup = (type) => (typeof type === 'string' && type.startsWith('pow_') ? type.slice(4) : null);
+
+/** Rastgele bir güç kimliği. */
+function randomPower() {
+  const o = PW.ORDER;
+  return o[Math.floor(rng.range(0, o.length)) % o.length];
+}
+
+/**
+ * 9×9 güç simgesi (yerdeki küre ve HUD ikonu ortak). x, y: sol üst köşe.
+ * Her gücün tek bakışta okunan kendi işareti var: yumruk / kalkan / ok / mıknatıs.
+ */
+function drawPowerIcon(r, id, x, y, t = 0) {
+  const [c, cl, cd] = POWER_COLORS[id] || POWER_COLORS.rage;
+  x = Math.round(x);
+  y = Math.round(y);
+  // Küre
+  r.rect(x + 2, y, 5, 9, PAL.outline);
+  r.rect(x, y + 2, 9, 5, PAL.outline);
+  r.rect(x + 1, y + 1, 7, 7, PAL.outline);
+  r.rect(x + 2, y + 1, 5, 7, cd);
+  r.rect(x + 1, y + 2, 7, 5, cd);
+  r.rect(x + 2, y + 2, 5, 5, c);
+  r.rect(x + 2, y + 2, 2, 1, cl);
+  // İşaret
+  const w = PAL.white;
+  switch (id) {
+    case 'rage':      // yumruk
+      r.rect(x + 3, y + 3, 3, 3, w);
+      r.rect(x + 6, y + 4, 1, 2, w);
+      r.rect(x + 3, y + 3, 1, 1, cd);
+      break;
+    case 'iron':      // kalkan
+      r.rect(x + 3, y + 3, 3, 2, w);
+      r.rect(x + 4, y + 5, 1, 1, w);
+      break;
+    case 'wind': {    // sağa ok
+      r.rect(x + 2, y + 4, 4, 1, w);
+      r.rect(x + 5, y + 3, 1, 3, w);
+      r.rect(x + 6, y + 4, 1, 1, w);
+      break;
+    }
+    case 'magnet':    // U mıknatıs
+      r.rect(x + 3, y + 3, 1, 3, w);
+      r.rect(x + 5, y + 3, 1, 3, w);
+      r.rect(x + 3, y + 5, 3, 1, w);
+      r.rect(x + 3, y + 3, 1, 1, PAL.bandana);
+      r.rect(x + 5, y + 3, 1, 1, PAL.bandana);
+      break;
+    default:
+      break;
+  }
+  // Parıltı
+  if (Math.floor(t * 4) % 4 === 0) r.rect(x + 6, y + 1, 1, 1, w);
+}
+
+/** Yerde güç sayısı (aynı anda fazla birikmesin). */
+function powersOnField(pickups) {
+  let n = 0;
+  pickups.pool.forEach((p) => { if (powerFromPickup(p.type)) n++; });
+  return n;
+}
+
+/** Düşen bir varlıktan güç düşsün mü: tür / şans / sahadaki sınır. */
+function rollPowerDrop(pickups, chance) {
+  if (chance <= 0 || powersOnField(pickups) >= PW.MAX_ON_FIELD) return null;
+  // Node QA düzeneği eski testler belirlenimci kalsın diye şansa bağlı düşmeyi kapatır (şans 1 = zorunlu düşme çalışır)
+  if (globalThis.__FOP_NO_POWERDROPS && chance < 1) return null;
+  return rng.range(0, 1) < chance ? randomPower() : null;
+}
+
+return { POWER_COLORS, powerPickupType, powerFromPickup, randomPower, drawPowerIcon, powersOnField, rollPowerDrop };
+})();
+if (__late["js/world/PowerUps.js"]) for (const f of __late["js/world/PowerUps.js"]) f();
+
 // ---- js/entities/Pickup.js ----
 __M["js/entities/Pickup.js"] = (function () {
   const { CONFIG } = __M["js/config.js"];
   const { Pool } = __M["js/core/Pool.js"];
   const { bus } = __M["js/core/EventBus.js"];
   const { rng, aabbOverlap } = __M["js/core/MathUtil.js"];
+  const { drawPowerIcon, POWER_COLORS } = __M["js/world/PowerUps.js"];
 // Fiziksel loot: altın, elma/tavuk (can), cephane.
 // Doğunca havaya saçılır, zeminde sekerek durur, kısa gecikmeden sonra oyuncu
 // yaklaşınca mıknatısla çekilir (bu sırada duvarlardan geçer, takılmaz).
 // Ömrünün son 3 saniyesinde yanıp söner ve kaybolur.
+
 
 
 
@@ -26422,6 +26842,11 @@ const PICKUP_DEFS = Object.freeze({
   ammo_shuriken: { sprite: 'shuriken0', w: 8, h: 8, ammo: ['shuriken', 5] },
   ammo_pistol: { sprite: 'ammo_box', w: 9, h: 8, ammo: ['pistol', 4] },
   ammo_plasma: { sprite: 'plasma_cell', w: 9, h: 9, ammo: ['plasma', 2] },
+  // Geçici güçlendirmeler (world/PowerUps.js çizer; ömrü daha uzun, mıknatısla çekilmez)
+  pow_rage: { w: 9, h: 9, power: 'rage' },
+  pow_iron: { w: 9, h: 9, power: 'iron' },
+  pow_wind: { w: 9, h: 9, power: 'wind' },
+  pow_magnet: { w: 9, h: 9, power: 'magnet' },
 });
 
 class Pickup {
@@ -26445,7 +26870,7 @@ class Pickup {
     this.vx = Math.cos(a) * s;
     this.vy = Math.sin(a) * s - 40;
     this.age = 0;
-    this.life = L.LIFETIME;
+    this.life = def.power ? L.LIFETIME * 1.5 : L.LIFETIME;
     this.magnet = false;
     this.magnetSpeed = 0;
     this.alive = true;
@@ -26505,9 +26930,11 @@ class Pickups {
       const dy = pcy - (p.y + p.h / 2);
       const dist = Math.hypot(dx, dy);
       // F5: can doluyken yiyecek oyuncuya çekilmez (eskiden çekilip alınamayınca oyuncunun etrafında dönüyordu)
-      const wanted = !(p.def.heal && player.hp >= player.maxHp);
+      // Güçler mıknatısla çekilmez (oyuncu bilerek alsın); MIKNATIS gücü altınları uzaktan çeker
+      const wanted = !(p.def.heal && player.hp >= player.maxHp) && !p.def.power;
       if (!wanted) p.magnet = false;
-      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < L.MAGNET_RADIUS)) {
+      const radius = p.def.value && player.powers && player.powers.magnet > 0 ? CONFIG.POWERUPS.MAGNET_RADIUS : L.MAGNET_RADIUS;
+      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)) {
         // Mıknatıs: hız her karede doğrudan oyuncuya yönelir ve giderek artar (tile çarpışması yok).
         // Eskiden ivme uygulanıyordu → yandan gelen eşya oyuncunun etrafında yörüngeye girip daire çiziyordu.
         if (!p.magnet) p.magnetSpeed = Math.min(L.MAGNET_MAX, Math.hypot(p.vx, p.vy) * 0.5);
@@ -26567,6 +26994,9 @@ class Pickups {
       amount = player.hp - before;
     } else if (def.ammo) {
       amount = player.weapons.add(def.ammo[0], def.ammo[1]);
+    } else if (def.power) {
+      if (!player.addPower) return false;
+      amount = player.addPower(def.power);
     }
     bus.emit('pickup:collect', { type: p.type, x: p.x + p.w / 2, y: p.y + p.h / 2, amount });
     return true;
@@ -26577,6 +27007,16 @@ class Pickups {
       if (p.life < 3 && Math.floor(p.life * 10) % 2 === 0) return;
       const x = p.prevX + (p.x - p.prevX) * alpha;
       let y = p.prevY + (p.y - p.prevY) * alpha;
+      if (p.def.power) {
+        // Güç küresi: yukarı aşağı süzülür, etrafında renkli hale
+        const bob = Math.round(Math.sin((p.age + p.animOffset) * 4) * 1.5);
+        const glow = 0.25 + 0.15 * Math.sin(p.age * 6);
+        r.setAlpha(glow);
+        r.circle(x + 4.5, y + 3.5 + bob, 8, POWER_COLORS[p.def.power][0]);
+        r.setAlpha(1);
+        drawPowerIcon(r, p.def.power, x, y - 1 + bob, p.age);
+        return;
+      }
       let key = p.def.sprite;
       if (p.def.anim) {
         const f = Math.floor((p.age + p.animOffset) * 10) % 4;
@@ -34785,6 +35225,7 @@ __M["js/ui/HUD.js"] = (function () {
   const { sprites } = __M["js/gfx/SpriteFactory.js"];
   const { drawMelee } = __M["js/gfx/PropArt.js"];
   const { PixelFont } = __M["js/ui/PixelFont.js"];
+  const { drawPowerIcon, POWER_COLORS } = __M["js/world/PowerUps.js"];
 // Retro oyun içi HUD (FAZ 5).
 //   Sol üst : kahraman portresi, gecikmeli azalan (trailing damage) can barı,
 //             aktif silah ikonu + cephane
@@ -34792,6 +35233,7 @@ __M["js/ui/HUD.js"] = (function () {
 //   Kombo   : vuruş yaptıkça büyüyüp sönen "xN COMBO!" ve süre çubuğu
 //   Boss    : boss odasında ekran altında beliren; Faz 2'de kırmızılaşan ve titreyen bar
 // Portre ve ses ikonu offscreen canvas'ta fillRect ile üretilir (harici görsel yok).
+
 
 
 
@@ -35096,6 +35538,25 @@ class HUD {
 
     this._rageBar(r, p);
     this._meleeSlot(r, p);
+    this._powers(r, p);
+  }
+
+  /** Geçici güçler: portrenin altında ikon + kalan süre çubuğu (son 3 sn yanıp söner). */
+  _powers(r, p) {
+    const ids = CONFIG.POWERUPS.ORDER.filter((id) => p.hasPower && p.hasPower(id));
+    this.powersShown = ids;
+    if (!ids.length || !p.alive) return;
+    let x = 3;
+    const y = p.hasSkill('ultimate') ? 30 : 25;
+    for (const id of ids) {
+      const left = p.powers[id];
+      const k = Math.max(0, Math.min(1, left / CONFIG.POWERUPS.TYPES[id].TIME));
+      const blinkOff = left < 3 && Math.floor(this.t * 8) % 2 === 0;
+      if (!blinkOff) drawPowerIcon(r, id, x, y, this.t);
+      r.rect(x, y + 10, 9, 2, PAL.outline);
+      r.rect(x, y + 10, Math.max(1, Math.round(9 * k)), 1, POWER_COLORS[id][1]);
+      x += 12;
+    }
   }
 
   /** Yakın dövüş silahı: küçük silah ikonu + dayanıklılık çubuğu (silah yoksa çizilmez). */
@@ -35541,6 +36002,7 @@ __M["js/scenes/LevelScene.js"] = (function () {
   const { BossDialogue, DIALOGUE_KEYS } = __M["js/ui/BossDialogue.js"];
   const { LevelFeatures } = __M["js/world/LevelFeatures.js"];
   const { PixelFont } = __M["js/ui/PixelFont.js"];
+  const { POWER_COLORS, powerPickupType, randomPower, rollPowerDrop } = __M["js/world/PowerUps.js"];
 // Oynanış sahnesi (FAZ 4): Level.load ile 'village' / 'castle' / 'test' bölümlerini oynatır.
 // FAZ 1B–3 sistemlerinin tamamı (paralaks, tile haritası, platformlar, dövüş, loot,
 // düşman yapay zekası, kilitli arenalar, boss) + FAZ 4 eklemeleri:
@@ -35552,6 +36014,7 @@ __M["js/scenes/LevelScene.js"] = (function () {
 //   - Boss yenilince Zafer ekranı
 // Debug (F3): FPS/durum paneli, gövde/hurtbox/hitbox, tehlike kutuları, platform yolları,
 // gizli alanlar, loot kutuları, arena tetik/sınırları ve kamera ölü bölgesi.
+
 
 
 
@@ -35623,6 +36086,8 @@ const ENEMY_TYPES = {
 };
 /** Büyük gövdeli bölüm sonu boss'ları (itme ayrımı dışı, en arkada çizilir, doğuşta korumasız). */
 const BIG_BOSS = new Set(['boss', 'emperor', 'omega']);
+// Güç düşürme şansı yüksek iri düşmanlar
+const BIG_DROPPERS = new Set(['brute', 'shieldbearer', 'volatile', 'hooker', 'bomber']);
 const LAVA_THEMES = new Set(['factory', 'imperial_citadel', 'volcano', 'omega_reactor']);
 const SHOP_RANGE = 26;       // dükkan merkezine yatay etkileşim mesafesi
 const VICTORY_DELAY = 3.2;   // boss ölümünden zafer ekranına
@@ -35673,8 +36138,14 @@ class LevelScene extends Scene {
     this.combat = new CombatSystem();
     this.combo = new ComboTracker();
     // Oyuncu: kombo çarpanı · düşman/boss: zorluk çarpanı (CONFIG.DIFFICULTY.ENEMY_DAMAGE)
+    const PW = CONFIG.POWERUPS;
     this.combat.damageModifier = (src, tgt) => {
-      if (src.team === 'player') return this.combo.multiplier;
+      if (src.team === 'player') return this.combo.multiplier * (this.player.hasPower('rage') ? PW.RAGE_DAMAGE : 1);
+      // DEMIR DERI: oyuncuya gelen tüm dövüş hasarı yarıya iner
+      const iron = tgt && tgt.team === 'player' && this.player.hasPower('iron') ? PW.IRON_TAKEN : 1;
+      return iron * this._baseDamageMod(src, tgt);
+    };
+    this._baseDamageMod = (src, tgt) => {
       // Ortam öğeleri (varil patlaması, avize, elektrik): oyuncuya giden hasar zorluk çarpanından geçer; düşmana tam değer
       if (src.team === 'env') return tgt && tgt.team === 'player' ? diff('ENEMY_DAMAGE') * (src.playerScale ?? 1) : 1;
       if (src.team !== 'enemy') return 1;
@@ -36015,7 +36486,19 @@ class LevelScene extends Scene {
     bus.on('breakable:break', (e) => {
       this.particles.debris(e.x, e.y, e.breakable.def.debris, 14);
       this.pickups.spawnLoot(e.loot, e.x, e.y - 2);
+      this._maybeDropPower(CONFIG.POWERUPS.BREAK_CHANCE, e.x, e.y - 2);
       cam.addTrauma(0.15);
+    }, this);
+    // Geçici güçlendirmeler
+    bus.on('power:collect', (e) => {
+      const def = CONFIG.POWERUPS.TYPES[e.id];
+      const col = POWER_COLORS[e.id][0];
+      this.particles.ring(e.x, e.y, 3, 120, col, 0.3);
+      this.particles.sparkle(e.x, e.y - 6, POWER_COLORS[e.id][1]);
+      this._showBanner(`${def.LABEL}! ${def.DESC}`, 1.8);
+    }, this);
+    bus.on('power:end', (e) => {
+      if (this.player.alive) this._showToast(`${CONFIG.POWERUPS.TYPES[e.id].LABEL} BITTI`, 1.2);
     }, this);
     bus.on('pickup:collect', (e) => {
       if (e.type === 'coin') {
@@ -36026,7 +36509,7 @@ class LevelScene extends Scene {
       } else if (e.type === 'apple' || e.type === 'chicken') {
         this.particles.sparkle(e.x, e.y, PAL.grassLight);
         this._showToast(`+${e.amount} CAN`);
-      } else {
+      } else if (!e.type.startsWith('pow_')) {
         this.particles.sparkle(e.x, e.y, PAL.metalLight);
         this.hudFlash.ammo = 0.3;
         this._showToast(e.amount > 0 ? `+${e.amount} CEPHANE` : 'CEPHANE DOLU');
@@ -36150,6 +36633,10 @@ class LevelScene extends Scene {
     // ---------------- Düşmanlar ----------------
     bus.on('enemy:dead', (e) => {
       this.pickups.spawnLoot(e.loot, e.x, e.y);
+      if (!this.bossDown && !BIG_BOSS.has(e.type) && !(e.enemy && e.enemy.isBoss)) {
+        const PW = CONFIG.POWERUPS;
+        this._maybeDropPower(BIG_DROPPERS.has(e.type) ? PW.BIG_CHANCE : PW.ENEMY_CHANCE, e.x, e.y);
+      }
       this.stats.kills++;
       if (!this.bossDown && e.enemy) this.env.enemyDrop(e.enemy);   // brute vb. bazen yakin dovus silahi dusurur
       // Boss yenilince dağılan çağrılmış haydutlar puan / XP vermez
@@ -36624,6 +37111,9 @@ class LevelScene extends Scene {
     this.camera.addTrauma(0.8);
     this.particles.explosion(e.x, e.y, true);
     this._showBanner(`${b.name} YENILDI!`, 2.4);
+    // Ara boss ödülü: garanti güçlendirme
+    const drops = globalThis.__FOP_NO_POWERDROPS ? 0 : CONFIG.POWERUPS.MINIBOSS_DROP;
+    for (let i = 0; i < drops; i++) this.pickups.spawn(powerPickupType(randomPower()), e.x, e.y - 8, 0.7);
     this._queueDialogue(e.type, b.arena);
   }
 
@@ -36655,6 +37145,26 @@ class LevelScene extends Scene {
   resume() {
     this.game.input.reset();
     this._refreshSkills();
+  }
+
+  /** Şansa bağlı güç düşürme (yerde en fazla CONFIG.POWERUPS.MAX_ON_FIELD güç). */
+  _maybeDropPower(chance, x, y) {
+    const id = rollPowerDrop(this.pickups, chance);
+    if (id) this.pickups.spawn(powerPickupType(id), x, y, 0.7);
+    return id;
+  }
+
+  /** Aktif güçlerin oyuncu etrafında renkli kıvılcımları. */
+  _powerAura(dt) {
+    const p = this.player;
+    const ids = Object.keys(p.powers);
+    if (!ids.length || !p.alive) return;
+    this._auraT = (this._auraT || 0) - dt;
+    if (this._auraT > 0) return;
+    this._auraT = 0.12;
+    const id = ids[Math.floor(this.game.time * 8) % ids.length];
+    const c = POWER_COLORS[id];
+    this.particles.spawn({ type: 'px', x: p.x + Math.random() * p.w, y: p.y + Math.random() * p.h, vx: (Math.random() - 0.5) * 16, vy: -30 - Math.random() * 20, gravity: -10, life: 0.45, color: Math.random() < 0.5 ? c[0] : c[1], size: 1 });
   }
 
   _showBanner(text, t = 2.2) {
@@ -36840,6 +37350,8 @@ class LevelScene extends Scene {
       noHit: !(st.hurt > 0),
     };
     const starMask = (stars.time ? 1 : 0) | (stars.crystals ? 2 : 0) | (stars.noHit ? 4 : 0);
+    // Başarımlar (hasarsız / hızlı bitirme) yalnız gerçek bölümlerde
+    if (this.levelId !== 'test') bus.emit('level:complete', { levelId: this.levelId, time: st.time, noHit: stars.noHit, victory, nightmare: this.nightmare });
     if (this._persists() && g.save.recordStars) g.save.recordStars(this.levelId, starMask);
     // Kâbus: ayrı ilerleme (kendi kilit sırası ve yıldızları); normal kayıt dokunulmaz
     const nm = this.nightmare ? g.save.completeNightmare(this.levelId, starMask) : null;
@@ -37062,6 +37574,7 @@ class LevelScene extends Scene {
       }
     }
 
+    this._powerAura(dt);
     this.camera.update(dt);
     this._tickUi(dt);
     const boss = this._boss();
@@ -38523,11 +39036,13 @@ __M["js/ui/MainMenu.js"] = (function () {
   const { levelInfo } = __M["js/world/LevelList.js"];
   const { PixelFont } = __M["js/ui/PixelFont.js"];
   const { fmtChrono } = __M["js/scenes/GameOverScene.js"];
+  const { ACHIEVEMENTS } = __M["js/save/Achievements.js"];
 // Ana menü (FAZ 5 → Paket E): arka planda kayan köy paralaksı, "FIST OF PIXEL" piksel logosu.
 // Seçenekler (384×216 içine temiz yerleşim):
 //   DEVAM ET (kayıtlı ilerleme varsa) · YENI OYUN · BOLUM SEC · HAYATTA KALMA · BOSS RUSH · YETENEK AGACI ·
 //   ZORLUK (F5: KOLAY / NORMAL / ZOR / EKSTREM — Enter veya sol/sağ) · KONTROLLER · SES
 // Yeni Oyun, Hayatta Kalma ve Boss Rush önce Karakter Seçim ekranını (CharacterSelect) açar.
+
 
 
 
@@ -38579,6 +39094,7 @@ class MainMenu extends Scene {
       { id: 'bossrush' },
       { id: 'versus' },
       { id: 'skills' },
+      { id: 'achievements' },
       { id: 'difficulty' },
       { id: 'controls' },
       { id: 'sound' }
@@ -38603,6 +39119,7 @@ class MainMenu extends Scene {
         const lbl = CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].label;
         return this.items[this.index] === item ? `ZORLUK: < ${lbl} >` : `ZORLUK: ${lbl}`;
       }
+      case 'achievements': return 'BASARIMLAR';
       case 'controls': return 'KONTROLLER';
       case 'sound': return `SES: ${this.game.settings.muted ? 'KAPALI' : 'ACIK'}`;
       default: return '';
@@ -38675,6 +39192,10 @@ class MainMenu extends Scene {
       case 'controls':
         bus.emit('ui:confirm', {});
         g.scenes.push('controls');
+        break;
+      case 'achievements':
+        bus.emit('ui:confirm', {});
+        g.scenes.push('achievements');
         break;
       case 'difficulty':
         g.cycleDifficulty(1);
@@ -38751,8 +39272,8 @@ class MainMenu extends Scene {
   _drawItems(r) {
     const x = MENU_X;
     const n = this.items.length;
-    const rowH = n > 9 ? 10 : n > 8 ? 11 : 12;
-    const top = n > 9 ? 66 : n > 8 ? 72 : 74;
+    const rowH = n > 10 ? 9 : n > 9 ? 10 : n > 8 ? 11 : 12;
+    const top = n > 10 ? 64 : n > 9 ? 66 : n > 8 ? 72 : 74;
     this.items.forEach((item, i) => {
       const sel = i === this.index;
       const y = top + i * rowH;
@@ -38785,6 +39306,7 @@ class MainMenu extends Scene {
         return `SEVIYE ${st.level}  YETENEK ${st.nodes.length}/9`;
       }
       case 'difficulty': return CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].desc;
+      case 'achievements': return `${save.achievementCount()} / ${ACHIEVEMENTS.length} ACILDI`;
       default: return '';
     }
   }
@@ -39109,6 +39631,130 @@ class ControlsScreen extends Scene {
 return { ControlsScreen };
 })();
 if (__late["js/ui/ControlsScreen.js"]) for (const f of __late["js/ui/ControlsScreen.js"]) f();
+
+// ---- js/ui/AchievementsScreen.js ----
+__M["js/ui/AchievementsScreen.js"] = (function () {
+  const { Scene } = __M["js/core/SceneManager.js"];
+  const { bus } = __M["js/core/EventBus.js"];
+  const { PAL } = __M["js/gfx/Palette.js"];
+  const { PixelFont } = __M["js/ui/PixelFont.js"];
+  const { ACHIEVEMENTS } = __M["js/save/Achievements.js"];
+// Başarımlar ekranı: ana menü → BASARIMLAR. 25 hedefin listesi (açık: altın kupa, kilitli: gri),
+// sayaçlı olanlarda ilerleme (45/100). W/S veya yön tuşlarıyla kaydırılır; Esc / Backspace / Enter kapatır.
+
+
+
+
+
+
+const ROW_H = 15;
+const TOP = 34;
+const VISIBLE = 11;
+
+class AchievementsScreen extends Scene {
+  constructor(game) {
+    super(game);
+    this.transparent = true;
+    this.t = 0;
+    this.index = 0;
+    this.scroll = 0;
+    this.repeat = 0;
+  }
+
+  enter() {
+    this.t = 0;
+    this.index = 0;
+    this.scroll = 0;
+    this.game.achievements.checkAll();
+  }
+
+  update(dt) {
+    this.t += dt;
+    if (this.t < 0.2) return;
+    const input = this.game.input;
+    if (input.pressed('back') || input.pressed('pause') || input.pressed('confirm') || input.pressed('shoot')) {
+      bus.emit('ui:back', {});
+      this.game.scenes.pop();
+      return;
+    }
+    let d = 0;
+    if (input.pressed('down')) d = 1;
+    else if (input.pressed('up')) d = -1;
+    else if (input.down('down') || input.down('up')) {
+      this.repeat -= dt;
+      if (this.repeat <= 0) {
+        d = input.down('down') ? 1 : -1;
+        this.repeat = 0.09;
+      }
+    }
+    if (d) {
+      if (input.pressed('down') || input.pressed('up')) this.repeat = 0.3;
+      this.index = Math.max(0, Math.min(ACHIEVEMENTS.length - 1, this.index + d));
+      if (this.index < this.scroll) this.scroll = this.index;
+      if (this.index >= this.scroll + VISIBLE) this.scroll = this.index - VISIBLE + 1;
+      bus.emit('ui:move', {});
+    }
+  }
+
+  render(r) {
+    const k = Math.min(1, this.t * 6);
+    r.fadeOverlay(0.88 * k, PAL.black);
+    const save = this.game.save;
+    const tracker = this.game.achievements;
+    const W = r.width;
+    const done = ACHIEVEMENTS.filter((a) => save.achievementUnlocked(a.id)).length;
+    PixelFont.draw(r, 'BASARIMLAR', W / 2, 6, PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    r.text(`${done} / ${ACHIEVEMENTS.length} ACILDI`, W / 2, 23, done === ACHIEVEMENTS.length ? PAL.grassLight : PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+
+    const x = 30;
+    const w = W - 60;
+    for (let i = 0; i < VISIBLE; i++) {
+      const idx = this.scroll + i;
+      const a = ACHIEVEMENTS[idx];
+      if (!a) break;
+      const y = TOP + i * ROW_H;
+      const open = save.achievementUnlocked(a.id);
+      const sel = idx === this.index;
+      if (sel) {
+        r.setAlpha(0.35);
+        r.rect(x - 4, y - 2, w + 8, ROW_H - 1, PAL.goldDark);
+        r.setAlpha(1);
+        r.rect(x - 4, y - 2, 2, ROW_H - 1, PAL.gold);
+      }
+      this._cup(r, x, y, open);
+      PixelFont.draw(r, a.name, x + 16, y, open ? PAL.white : PAL.stone, { shadow: PAL.outline });
+      r.text(a.desc, x + 16, y + 8, open ? PAL.gold : PAL.stone, { shadow: PAL.outline });
+      const prog = open ? 'TAMAM' : tracker.progressText(a);
+      if (prog) r.text(prog, x + w, y + 1, open ? PAL.grassLight : PAL.stoneLight, { align: 'right', shadow: PAL.outline });
+    }
+    // Kaydırma göstergesi
+    const total = ACHIEVEMENTS.length;
+    if (total > VISIBLE) {
+      const trackH = VISIBLE * ROW_H - 4;
+      const barH = Math.max(8, Math.round((trackH * VISIBLE) / total));
+      const barY = TOP + Math.round(((trackH - barH) * this.scroll) / (total - VISIBLE));
+      r.rect(W - 22, TOP, 2, trackH, PAL.stoneDeep);
+      r.rect(W - 22, barY, 2, barH, PAL.gold);
+    }
+    r.text('W/S KAYDIR   ESC GERI', W / 2, r.height - 10, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
+  }
+
+  _cup(r, x, y, open) {
+    const c = open ? PAL.gold : PAL.stone;
+    const cl = open ? '#fff2b0' : PAL.stoneLight;
+    const cd = open ? PAL.goldDark : PAL.outline;
+    r.rect(x + 1, y, 9, 5, c);
+    r.rect(x + 2, y + 1, 2, 2, cl);
+    r.rect(x - 1, y + 1, 2, 2, cd);
+    r.rect(x + 10, y + 1, 2, 2, cd);
+    r.rect(x + 4, y + 5, 3, 3, cd);
+    r.rect(x + 2, y + 8, 7, 3, c);
+  }
+}
+
+return { AchievementsScreen };
+})();
+if (__late["js/ui/AchievementsScreen.js"]) for (const f of __late["js/ui/AchievementsScreen.js"]) f();
 
 // ---- js/ui/LevelSelect.js ----
 __M["js/ui/LevelSelect.js"] = (function () {
@@ -41537,6 +42183,7 @@ __M["js/main.js"] = (function () {
   const { MainMenu } = __M["js/ui/MainMenu.js"];
   const { PauseMenu } = __M["js/ui/PauseMenu.js"];
   const { ControlsScreen } = __M["js/ui/ControlsScreen.js"];
+  const { AchievementsScreen } = __M["js/ui/AchievementsScreen.js"];
   const { LevelSelect } = __M["js/ui/LevelSelect.js"];
   const { CharacterSelect } = __M["js/ui/CharacterSelect.js"];
   const { SkillTree } = __M["js/ui/SkillTree.js"];
@@ -41548,6 +42195,7 @@ __M["js/main.js"] = (function () {
 // FIST OF PIXEL — giriş noktası.
 // Sprite'ları bir kez üretir, sahneleri kaydeder ve oyunu Ana Menü ile açar.
 // URL kısayolları: ?level=<id> (kampanya/test), ?mode=survival, ?mode=bossrush.
+
 
 
 
@@ -41598,6 +42246,7 @@ function boot() {
   const game = new Game(canvas, crt);
   game.scenes.register('menu', (g) => new MainMenu(g));
   game.scenes.register('controls', (g) => new ControlsScreen(g));
+  game.scenes.register('achievements', (g) => new AchievementsScreen(g));
   game.scenes.register('levelselect', (g) => new LevelSelect(g));
   game.scenes.register('charselect', (g) => new CharacterSelect(g));
   game.scenes.register('skilltree', (g) => new SkillTree(g));

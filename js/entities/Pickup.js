@@ -7,6 +7,7 @@ import { CONFIG } from '../config.js';
 import { Pool } from '../core/Pool.js';
 import { bus } from '../core/EventBus.js';
 import { rng, aabbOverlap } from '../core/MathUtil.js';
+import { drawPowerIcon, POWER_COLORS } from '../world/PowerUps.js';
 
 const L = CONFIG.LOOT;
 
@@ -18,6 +19,11 @@ export const PICKUP_DEFS = Object.freeze({
   ammo_shuriken: { sprite: 'shuriken0', w: 8, h: 8, ammo: ['shuriken', 5] },
   ammo_pistol: { sprite: 'ammo_box', w: 9, h: 8, ammo: ['pistol', 4] },
   ammo_plasma: { sprite: 'plasma_cell', w: 9, h: 9, ammo: ['plasma', 2] },
+  // Geçici güçlendirmeler (world/PowerUps.js çizer; ömrü daha uzun, mıknatısla çekilmez)
+  pow_rage: { w: 9, h: 9, power: 'rage' },
+  pow_iron: { w: 9, h: 9, power: 'iron' },
+  pow_wind: { w: 9, h: 9, power: 'wind' },
+  pow_magnet: { w: 9, h: 9, power: 'magnet' },
 });
 
 class Pickup {
@@ -41,7 +47,7 @@ class Pickup {
     this.vx = Math.cos(a) * s;
     this.vy = Math.sin(a) * s - 40;
     this.age = 0;
-    this.life = L.LIFETIME;
+    this.life = def.power ? L.LIFETIME * 1.5 : L.LIFETIME;
     this.magnet = false;
     this.magnetSpeed = 0;
     this.alive = true;
@@ -101,9 +107,11 @@ export class Pickups {
       const dy = pcy - (p.y + p.h / 2);
       const dist = Math.hypot(dx, dy);
       // F5: can doluyken yiyecek oyuncuya çekilmez (eskiden çekilip alınamayınca oyuncunun etrafında dönüyordu)
-      const wanted = !(p.def.heal && player.hp >= player.maxHp);
+      // Güçler mıknatısla çekilmez (oyuncu bilerek alsın); MIKNATIS gücü altınları uzaktan çeker
+      const wanted = !(p.def.heal && player.hp >= player.maxHp) && !p.def.power;
       if (!wanted) p.magnet = false;
-      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < L.MAGNET_RADIUS)) {
+      const radius = p.def.value && player.powers && player.powers.magnet > 0 ? CONFIG.POWERUPS.MAGNET_RADIUS : L.MAGNET_RADIUS;
+      if (player.alive && wanted && p.age >= L.MAGNET_DELAY && (p.magnet || dist < radius)) {
         // Mıknatıs: hız her karede doğrudan oyuncuya yönelir ve giderek artar (tile çarpışması yok).
         // Eskiden ivme uygulanıyordu → yandan gelen eşya oyuncunun etrafında yörüngeye girip daire çiziyordu.
         if (!p.magnet) p.magnetSpeed = Math.min(L.MAGNET_MAX, Math.hypot(p.vx, p.vy) * 0.5);
@@ -163,6 +171,9 @@ export class Pickups {
       amount = player.hp - before;
     } else if (def.ammo) {
       amount = player.weapons.add(def.ammo[0], def.ammo[1]);
+    } else if (def.power) {
+      if (!player.addPower) return false;
+      amount = player.addPower(def.power);
     }
     bus.emit('pickup:collect', { type: p.type, x: p.x + p.w / 2, y: p.y + p.h / 2, amount });
     return true;
@@ -173,6 +184,16 @@ export class Pickups {
       if (p.life < 3 && Math.floor(p.life * 10) % 2 === 0) return;
       const x = p.prevX + (p.x - p.prevX) * alpha;
       let y = p.prevY + (p.y - p.prevY) * alpha;
+      if (p.def.power) {
+        // Güç küresi: yukarı aşağı süzülür, etrafında renkli hale
+        const bob = Math.round(Math.sin((p.age + p.animOffset) * 4) * 1.5);
+        const glow = 0.25 + 0.15 * Math.sin(p.age * 6);
+        r.setAlpha(glow);
+        r.circle(x + 4.5, y + 3.5 + bob, 8, POWER_COLORS[p.def.power][0]);
+        r.setAlpha(1);
+        drawPowerIcon(r, p.def.power, x, y - 1 + bob, p.age);
+        return;
+      }
       let key = p.def.sprite;
       if (p.def.anim) {
         const f = Math.floor((p.age + p.animOffset) * 10) % 4;

@@ -542,8 +542,28 @@ export const CONFIG = Object.freeze({
     CHICKEN_HEAL: 40,
   }),
 
+  // Geçici güçlendirmeler (sandık / düşman / ara boss düşürür; süre biter, bölümler arası taşınmaz)
+  POWERUPS: Object.freeze({
+    ORDER: Object.freeze(['rage', 'iron', 'wind', 'magnet']),
+    TYPES: Object.freeze({
+      rage: Object.freeze({ LABEL: 'OFKE', DESC: 'VURUSLAR 1.6X', TIME: 12 }),
+      iron: Object.freeze({ LABEL: 'DEMIR DERI', DESC: 'HASAR YARIYA INER', TIME: 12 }),
+      wind: Object.freeze({ LABEL: 'RUZGAR', DESC: 'HIZ 1.35X', TIME: 12 }),
+      magnet: Object.freeze({ LABEL: 'MIKNATIS', DESC: 'ALTINLAR SANA KOSAR', TIME: 20 }),
+    }),
+    RAGE_DAMAGE: 1.6,
+    IRON_TAKEN: 0.5,
+    WIND_SPEED: 1.35,
+    MAGNET_RADIUS: 220,
+    ENEMY_CHANCE: 0.04,         // sıradan düşman ölünce
+    BIG_CHANCE: 0.14,           // iri yarı / kalkancı / patlayan / kancacı
+    BREAK_CHANCE: 0.07,         // kırılan sandık / fıçı
+    MINIBOSS_DROP: 1,           // ara boss yenilince garanti düşen güç sayısı
+    MAX_ON_FIELD: 2,            // yerde aynı anda en fazla bu kadar güç
+  }),
+
   CAMERA: Object.freeze({
-    LERP: 8,                    // takip yumuşaklığı (1/sn)
+    LERP: 8,                   // takip yumuşaklığı (1/sn)
     LOOK_AHEAD: 36,
     DEADZONE_W: 24,
     DEADZONE_H: 28,

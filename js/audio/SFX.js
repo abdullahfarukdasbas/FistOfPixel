@@ -133,6 +133,7 @@ export class SFX {
     on('pickup:collect', (e) => this.s_pickup(e));
     on('pickup:bounce', () => { if (this._gate('bounce')) this.s_bounce(); });
     on('secret:found', () => this.s_secret());
+    on('achievement:unlock', () => this.s_achievement());
 
     // Paket A tehlikeleri
     on('player:acid', () => this.s_acid());
@@ -408,6 +409,11 @@ export class SFX {
   s_pickup(e) {
     const syn = this.engine.synth;
     const dst = this.engine.sfx;
+    if (typeof e.type === 'string' && e.type.startsWith('pow_')) {
+      // Güçlendirme: hızlı yükselen arpej + parlak bitiş
+      syn.sequence(dst, [{ n: 'C5', d: 0.05 }, { n: 'E5', d: 0.05 }, { n: 'G5', d: 0.05 }, { n: 'C6', d: 0.05 }, { n: 'E6', d: 0.05 }, { n: 'G6', d: 0.22 }], { wave: 'square', attack: 0.001, decay: 0.03, sustain: 0.5, release: 0.08, vol: 0.07 });
+      return;
+    }
     if (e.type === 'coin' || e.type === 'gem') {
       if (!this._gate('coin')) return;
       // Klasik iki notalı "ding-ding"
@@ -427,6 +433,13 @@ export class SFX {
 
   s_bounce() {
     this._t({ wave: 'triangle', freq: 900, freqEnd: 1200, sweep: 0.03, attack: 0.001, decay: 0.02, sustain: 0.2, release: 0.02, vol: 0.03 });
+  }
+
+  /** Başarım açıldı: kısa zafer fanfarı. */
+  s_achievement() {
+    this.engine.synth.sequence(this.engine.sfx, [
+      { n: 'G5', d: 0.08 }, { n: 'C6', d: 0.08 }, { n: 'E6', d: 0.08 }, { n: 'G6', d: 0.12 }, { n: 'E6', d: 0.06 }, { n: 'G6', d: 0.3 },
+    ], { wave: 'pulse25', attack: 0.002, decay: 0.03, sustain: 0.6, release: 0.08, vol: 0.08 });
   }
 
   s_secret() {

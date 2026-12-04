@@ -637,6 +637,7 @@ export class Player extends Entity {
     this.carry = null;           // taşınan varil (EnvProps.EnvBarrel)
     this.gold = 0;
     this.upgrades = { hp: 0, melee: 0, ranged: 0, crit: 0 };
+    this.powers = {};            // geçici güçlendirmeler: { rage|iron|wind|magnet: kalan sn } (world/PowerUps.js)
 
     this._recalcMaxHp();
     this.hp = this.maxHp;
@@ -1110,6 +1111,29 @@ export class Player extends Entity {
 
   // ---------------- Güncelleme ----------------
 
+  /** Geçici güç ver (aynı güç tekrar alınırsa süre baştan başlar). Döner: süre (sn). */
+  addPower(id) {
+    const def = CONFIG.POWERUPS.TYPES[id];
+    if (!def) return 0;
+    this.powers[id] = def.TIME;
+    bus.emit('power:collect', { id, x: this.cx, y: this.cy, time: def.TIME });
+    return def.TIME;
+  }
+
+  hasPower(id) {
+    return (this.powers[id] || 0) > 0;
+  }
+
+  _tickPowers(dt) {
+    for (const id of Object.keys(this.powers)) {
+      const left = this.powers[id] - dt;
+      if (left <= 0) {
+        delete this.powers[id];
+        bus.emit('power:end', { id });
+      } else this.powers[id] = left;
+    }
+  }
+
   update(dt, world) {
     this.input = world.input;
     this.physics = world.physics;
@@ -1119,6 +1143,7 @@ export class Player extends Entity {
     this.savePrev();
     this.tickTimers(dt);
     this.weapons.update(dt);
+    this._tickPowers(dt);
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
 
     // Ardıl gölge izleri (Kira air-dash)
@@ -1185,7 +1210,7 @@ export class Player extends Entity {
     if (!airDashing) {
       const onIce = this.onGround && this.onIce;
       const charSpd = this.charDef.speedMult;
-      const speedMult = charSpd * (onIce ? P.ICE_SPEED_MULT : 1) * (this.inQuicksand > 0 ? P.QUICKSAND_SLOW : 1) * (this.carry ? CONFIG.ENV_PROPS.BARREL.CARRY_SPEED : 1);
+      const speedMult = charSpd * (this.powers.wind > 0 ? CONFIG.POWERUPS.WIND_SPEED : 1) * (onIce ? P.ICE_SPEED_MULT : 1) * (this.inQuicksand > 0 ? P.QUICKSAND_SLOW : 1) * (this.carry ? CONFIG.ENV_PROPS.BARREL.CARRY_SPEED : 1);
       const target = this.dir * P.RUN_SPEED * speedMult * this.moveLock;
       let accel;
       if (this.inQuicksand > 0) accel = 900;

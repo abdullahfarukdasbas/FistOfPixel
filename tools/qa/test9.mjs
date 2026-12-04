@@ -37,8 +37,8 @@ assert(game.save.selectedCharacter === 'rook' && game.save.survivalBestWave === 
   'Paket E save fields initialized cleanly on legacy save');
 
 const menuIds = game.scenes.top.items.map((i) => i.id).join(',');
-assert(menuIds === 'continue,new,select,survival,bossrush,versus,skills,difficulty,controls,sound',
-  'MainMenu displays all 10 ordered options (incl. KAPISMA) incl. YETENEK AGACI + ZORLUK (' + menuIds + ')');
+assert(menuIds === 'continue,new,select,survival,bossrush,versus,skills,achievements,difficulty,controls,sound',
+  'MainMenu displays all 11 ordered options (incl. KAPISMA, BASARIMLAR) incl. YETENEK AGACI + ZORLUK (' + menuIds + ')');
 
 // ---------- 2) Karakter Seçim Ekranı + KIRA (Hızlı Suikastçı) ----------
 game.scenes.top.index = game.scenes.top.items.findIndex((i) => i.id === 'new');

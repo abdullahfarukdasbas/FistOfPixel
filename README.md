@@ -81,5 +81,7 @@ npm run qa:fuzz  # seeded random-input stress test (~4 min)
 - **Bosslar:** 3 fazlı Siber İmparator, Gölge Suikastçı, mini bosslar, 3 fazlı final boss Omega Çekirdek.
 - **Modlar:** kampanya, sonsuz **Hayatta Kalma**, **Boss Rush**, 4 zorluk, bölüm meydan okumaları.
 - **KAPISMA (2 kişi):** aynı bilgisayarda biri klavye, biri kolla birbirine karşı dövüşür; ilk 2 raundu alan kazanır.
+- **Güçlendirmeler:** sandık ve düşmanlardan düşen geçici güçler (Öfke, Demir Deri, Rüzgar, Mıknatıs).
+- **25 başarım:** oyun içinde açılınca bildirim, ana menüde ayrı liste ekranı.
 
 Yerelde çalıştırma: `npm start` (Node.js gerekir) ya da `index.html`'e çift tıkla. Kodda `js/` altını değiştirince `npm run build` ile `bundle.js`'i yenile. Ayrıntılı geliştirme günlüğü: [PROGRESS.md](PROGRESS.md).

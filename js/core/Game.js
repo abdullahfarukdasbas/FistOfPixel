@@ -13,6 +13,7 @@ import { Music } from '../audio/Music.js';
 import { PLAYABLE_IDS, isBonus, levelInfo } from '../world/LevelList.js';
 import { hasStory } from '../story/Story.js';
 import { setDifficulty } from './Difficulty.js';
+import { AchievementTracker } from '../save/Achievements.js';
 
 export class Game {
   /**
@@ -41,6 +42,8 @@ export class Game {
     this.audio = new AudioEngine(this.settings);
     this.sfx = new SFX(this.audio);
     this.music = new Music(this.audio);
+    // Başarımlar: tüm oyun boyunca olayları dinler, açılınca ekranın üstünde kart gösterir
+    this.achievements = new AchievementTracker(this);
 
     // Bölümler arası ilerleme (FAZ 4): altın, yükseltmeler, cephane, can.
     // Bir bölüme girerken buradaki anlık görüntü yüklenir; ölünce bölüm aynı
@@ -269,6 +272,7 @@ export class Game {
     if (!this.audio.unlocked && this.input.lastDevice === 'gamepad' && this.input.anyPressed()) this.audio.unlock();
     this._globalHotkeys();
     this.scenes.update(dt);
+    this.achievements.update(dt);
   }
 
   _frozenUpdate(dt) {
@@ -281,6 +285,7 @@ export class Game {
     const r = this.renderer;
     r.beginFrame();
     this.scenes.render(r, alpha);
+    this.achievements.render(r);
     if (this.debug) this._renderDebug(r);
   }
 

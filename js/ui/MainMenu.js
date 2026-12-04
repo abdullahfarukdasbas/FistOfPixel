@@ -15,6 +15,7 @@ import { skinFor } from '../gfx/Costumes.js';
 import { levelInfo } from '../world/LevelList.js';
 import { PixelFont } from './PixelFont.js';
 import { fmtChrono } from '../scenes/GameOverScene.js';
+import { ACHIEVEMENTS } from '../save/Achievements.js';
 
 const SCROLL_SPEED = 26;
 const GROUND_Y = CONFIG.VIEW_H - 26;
@@ -55,6 +56,7 @@ export class MainMenu extends Scene {
       { id: 'bossrush' },
       { id: 'versus' },
       { id: 'skills' },
+      { id: 'achievements' },
       { id: 'difficulty' },
       { id: 'controls' },
       { id: 'sound' }
@@ -79,6 +81,7 @@ export class MainMenu extends Scene {
         const lbl = CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].label;
         return this.items[this.index] === item ? `ZORLUK: < ${lbl} >` : `ZORLUK: ${lbl}`;
       }
+      case 'achievements': return 'BASARIMLAR';
       case 'controls': return 'KONTROLLER';
       case 'sound': return `SES: ${this.game.settings.muted ? 'KAPALI' : 'ACIK'}`;
       default: return '';
@@ -151,6 +154,10 @@ export class MainMenu extends Scene {
       case 'controls':
         bus.emit('ui:confirm', {});
         g.scenes.push('controls');
+        break;
+      case 'achievements':
+        bus.emit('ui:confirm', {});
+        g.scenes.push('achievements');
         break;
       case 'difficulty':
         g.cycleDifficulty(1);
@@ -227,8 +234,8 @@ export class MainMenu extends Scene {
   _drawItems(r) {
     const x = MENU_X;
     const n = this.items.length;
-    const rowH = n > 9 ? 10 : n > 8 ? 11 : 12;
-    const top = n > 9 ? 66 : n > 8 ? 72 : 74;
+    const rowH = n > 10 ? 9 : n > 9 ? 10 : n > 8 ? 11 : 12;
+    const top = n > 10 ? 64 : n > 9 ? 66 : n > 8 ? 72 : 74;
     this.items.forEach((item, i) => {
       const sel = i === this.index;
       const y = top + i * rowH;
@@ -261,6 +268,7 @@ export class MainMenu extends Scene {
         return `SEVIYE ${st.level}  YETENEK ${st.nodes.length}/9`;
       }
       case 'difficulty': return CONFIG.DIFFICULTY_MODES[this.game.settings.difficulty].desc;
+      case 'achievements': return `${save.achievementCount()} / ${ACHIEVEMENTS.length} ACILDI`;
       default: return '';
     }
   }

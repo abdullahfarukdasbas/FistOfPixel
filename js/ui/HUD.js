@@ -11,6 +11,7 @@ import { PAL } from '../gfx/Palette.js';
 import { sprites } from '../gfx/SpriteFactory.js';
 import { drawMelee } from '../gfx/PropArt.js';
 import { PixelFont } from './PixelFont.js';
+import { drawPowerIcon, POWER_COLORS } from '../world/PowerUps.js';
 
 const TRAIL_DELAY = 0.45;   // hasardan sonra beyaz izin beklemesi (sn)
 const TRAIL_SPEED = 0.7;    // maks. canın saniyedeki oranı
@@ -310,6 +311,25 @@ export class HUD {
 
     this._rageBar(r, p);
     this._meleeSlot(r, p);
+    this._powers(r, p);
+  }
+
+  /** Geçici güçler: portrenin altında ikon + kalan süre çubuğu (son 3 sn yanıp söner). */
+  _powers(r, p) {
+    const ids = CONFIG.POWERUPS.ORDER.filter((id) => p.hasPower && p.hasPower(id));
+    this.powersShown = ids;
+    if (!ids.length || !p.alive) return;
+    let x = 3;
+    const y = p.hasSkill('ultimate') ? 30 : 25;
+    for (const id of ids) {
+      const left = p.powers[id];
+      const k = Math.max(0, Math.min(1, left / CONFIG.POWERUPS.TYPES[id].TIME));
+      const blinkOff = left < 3 && Math.floor(this.t * 8) % 2 === 0;
+      if (!blinkOff) drawPowerIcon(r, id, x, y, this.t);
+      r.rect(x, y + 10, 9, 2, PAL.outline);
+      r.rect(x, y + 10, Math.max(1, Math.round(9 * k)), 1, POWER_COLORS[id][1]);
+      x += 12;
+    }
   }
 
   /** Yakın dövüş silahı: küçük silah ikonu + dayanıklılık çubuğu (silah yoksa çizilmez). */

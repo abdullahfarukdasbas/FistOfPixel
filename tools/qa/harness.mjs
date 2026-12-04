@@ -158,6 +158,7 @@ export { errors, audioStats, store };
 
 // Hikaye ara sahneleri eski akış testlerinde kapalı (test11 açıkça `game.cutscenes = true` yapar)
 globalThis.__FOP_NO_CUTSCENES = true;
+globalThis.__FOP_NO_POWERDROPS = true;   // rastgele güç düşmesi eski testleri bozmasın (test27 zorunlu düşmeyi dener)
 
 export async function boot(root) {
   await import(pathToFileURL(root + '/js/main.js').href);

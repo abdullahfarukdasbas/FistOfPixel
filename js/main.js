@@ -21,6 +21,7 @@ import { ShopMenu } from './ui/ShopMenu.js';
 import { MainMenu } from './ui/MainMenu.js';
 import { PauseMenu } from './ui/PauseMenu.js';
 import { ControlsScreen } from './ui/ControlsScreen.js';
+import { AchievementsScreen } from './ui/AchievementsScreen.js';
 import { LevelSelect } from './ui/LevelSelect.js';
 import { CharacterSelect } from './ui/CharacterSelect.js';
 import { SkillTree } from './ui/SkillTree.js';
@@ -52,6 +53,7 @@ function boot() {
   const game = new Game(canvas, crt);
   game.scenes.register('menu', (g) => new MainMenu(g));
   game.scenes.register('controls', (g) => new ControlsScreen(g));
+  game.scenes.register('achievements', (g) => new AchievementsScreen(g));
   game.scenes.register('levelselect', (g) => new LevelSelect(g));
   game.scenes.register('charselect', (g) => new CharacterSelect(g));
   game.scenes.register('skilltree', (g) => new SkillTree(g));

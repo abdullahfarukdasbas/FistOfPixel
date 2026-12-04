@@ -93,7 +93,22 @@ function defaultData() {
     campaignDone: false,
     bonusDone: {},
     nightmare: defaultNightmare(),
+    achievements: defaultAchievements(),
   };
+}
+
+/** Başarımlar: açılanlar { id: true }, sayaçlar { anahtar: n }, alınan güç türleri. */
+function defaultAchievements() {
+  return { unlocked: {}, counters: {}, powers: [] };
+}
+
+function cleanAchievements(a) {
+  const out = defaultAchievements();
+  if (!isObj(a)) return out;
+  if (isObj(a.unlocked)) for (const [k, v] of Object.entries(a.unlocked)) if (v === true && /^[a-zA-Z0-9_]{1,24}$/.test(k)) out.unlocked[k] = true;
+  if (isObj(a.counters)) for (const [k, v] of Object.entries(a.counters)) if (/^[a-zA-Z0-9_]{1,24}$/.test(k) && Number.isFinite(v)) out.counters[k] = Math.max(0, Math.min(1e9, Math.floor(v)));
+  if (Array.isArray(a.powers)) out.powers = [...new Set(a.powers.filter((x) => CONFIG.POWERUPS.ORDER.includes(x)))];
+  return out;
 }
 
 function defaultNightmare() {
@@ -300,6 +315,7 @@ export function validate(raw) {
     campaignDone: raw.campaignDone === true,
     bonusDone: cleanBonusDone(raw.bonusDone),
     nightmare: cleanNightmare(raw.nightmare),
+    achievements: cleanAchievements(raw.achievements),
   };
   if (data.progress && !data.unlocked[data.progress.level]) {
     data.unlocked[data.progress.level] = data.progress.carry || cleanCarry({});
@@ -687,6 +703,55 @@ export class SaveSystem {
     this.data.campaignDone = true;
     this.flush();
     return true;
+  }
+
+  // ---------------- Başarımlar ----------------
+
+  _achv() {
+    if (!isObj(this.data.achievements)) this.data.achievements = defaultAchievements();
+    return this.data.achievements;
+  }
+
+  achievementUnlocked(id) {
+    return this._achv().unlocked[id] === true;
+  }
+
+  /** Başarımı açar; yeni açıldıysa true. */
+  unlockAchievement(id) {
+    const a = this._achv();
+    if (a.unlocked[id]) return false;
+    a.unlocked[id] = true;
+    this.flush();
+    return true;
+  }
+
+  achievementCount() {
+    return Object.keys(this._achv().unlocked).length;
+  }
+
+  achvCounter(key) {
+    return this._achv().counters[key] || 0;
+  }
+
+  /** Sayaç artırır (diske yazmaz; AchievementTracker toplu yazar). */
+  addAchvCounter(key, n = 1) {
+    const c = this._achv().counters;
+    c[key] = Math.min(1e9, (c[key] || 0) + n);
+    return c[key];
+  }
+
+  /** Sayacı en az bu değere çeker (en iyi kombo gibi). */
+  maxAchvCounter(key, v) {
+    const c = this._achv().counters;
+    if (v > (c[key] || 0)) c[key] = Math.floor(v);
+    return c[key] || 0;
+  }
+
+  /** Alınan güç türünü işaretler; toplam farklı tür sayısını döner. */
+  notePower(id) {
+    const a = this._achv();
+    if (!a.powers.includes(id)) a.powers.push(id);
+    return a.powers.length;
   }
 
   _costumes() {
