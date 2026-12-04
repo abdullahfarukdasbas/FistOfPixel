@@ -56,7 +56,7 @@ game.save.rescue('hasan');
 await away(L);
 standAt(L, fr); await run(10);
 assert(game.save.perks.shopDiscount === 1 && Math.abs(game.save.shopDiscount() - CONFIG.FRIEND_PERKS.HASAN_DISCOUNT) < 1e-9, 'rescued Hasan in forest: 20% discount saved');
-assert(L.banner && /HASAN: DUKKANLARDA %20 INDIRIM/.test(L.banner.text), 'notification: ' + (L.banner && L.banner.text));
+assert(L.toast && /HASAN: DUKKANLARDA %20 INDIRIM/.test(L.toast.text), 'notification: ' + (L.toast && L.toast.text));
 game.scenes.push('shop', { player: L.player, mode: 'shop' });
 await run(30);
 const shop = game.scenes.top;
@@ -77,9 +77,10 @@ assert(new SaveSystem().perks.shopDiscount === 1, 'discount perk persists in sto
 // volkan: ek bonus
 L = await load('volcano');
 fr = L.features.friends[0];
+const toasts = []; const _st = L._showToast.bind(L); L._showToast = (t, d) => { toasts.push(t); _st(t, d); };
 standAt(L, fr); await run(10);
 assert(game.save.perks.shopDiscount === 2 && Math.abs(game.save.shopDiscount() - 0.25) < 1e-9, 'Hasan again in volcano: bonus makes it 25%');
-assert(L.banner && /EK %5/.test(L.banner.text), 'bonus notification: ' + (L.banner && L.banner.text));
+assert(toasts.some((t) => /EK %5/.test(t)), 'bonus notification: ' + toasts.join('|'));
 game.scenes.push('shop', { player: L.player, mode: 'shop' });
 await run(10);
 assert(game.scenes.top.discount === 0.25, 'shop opens with 25% discount');
@@ -94,7 +95,7 @@ assert(L.features.nearestCrystal() !== null, 'nearestCrystal works without compa
 game.save.rescue('ayse');
 standAt(L, fr); await run(10);
 assert(game.save.perks.crystalCompass === true, 'rescued Ayse unlocks the crystal compass (saved)');
-assert(L.banner && /KRISTAL PUSULASI/.test(L.banner.text), 'compass notification: ' + (L.banner && L.banner.text));
+assert(L.toast && /KRISTAL PUSULASI/.test(L.toast.text), 'compass notification: ' + (L.toast && L.toast.text));
 assert(new SaveSystem().perks.crystalCompass === true, 'compass persists in storage');
 stand(L, 33, 4); await run(2);
 let nc = L.features.nearestCrystal();
@@ -142,7 +143,7 @@ for (const [lvl, hx, rowGate, roomRow, stepRow] of [['desert', 65, 20, 24, 23], 
   await away(L);
   standAt(L, fr); await run(10);
   assert(g.state !== 'closed', `${lvl}: talking to rescued Osman opens the hatch`);
-  assert(L.banner && /BU KAPIYI BILIRIM/.test(L.banner.text), `${lvl}: notification: ` + (L.banner && L.banner.text));
+  assert(L.toast && /BU KAPIYI BILIRIM/.test(L.toast.text), `${lvl}: notification: ` + (L.toast && L.toast.text));
   await run(150);
   assert(g.state === 'open' && L.level.get(hx, rowGate) === 0, `${lvl}: hatch tile is now empty`);
   // oda ödülü
@@ -165,10 +166,10 @@ L = await load('forest');
 fr = L.features.friends[0];
 standAt(L, fr); await run(10);
 const first = game.save.perks.shopDiscount;
-L.banner = null;
+L.banner = null; L.toast = null;
 await away(L);
 standAt(L, fr); await run(10);
-assert(first === 1 && game.save.perks.shopDiscount === 1 && !L.banner, 'meeting Hasan again in the same stage gives no duplicate notification');
+assert(first === 1 && game.save.perks.shopDiscount === 1 && !L.toast, 'meeting Hasan again in the same stage gives no duplicate notification');
 
 assert(errors.length === 0, 'no runtime errors (' + errors.length + ')');
 if (errors.length) console.log(errors.slice(0, 3));

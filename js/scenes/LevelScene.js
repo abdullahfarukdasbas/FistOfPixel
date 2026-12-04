@@ -808,20 +808,25 @@ export class LevelScene extends Scene {
     }, this);
     bus.on('objective:done', (e) => {
       const label = this.level.objectiveLabel || 'HEDEF';
-      if (e.all) {
-        this._showBanner(this.level.exitLocked ? `${label} TAMAM! CIKIS ACILDI` : `${label} TAMAM!`, 2.6);
-      } else {
-        this._showBanner(`${label} ${e.count}/${e.total}`, 2.0);
-      }
       // F5: köylü / esir sözleri başının üstünde konuşma balonunda (LevelFeatures.renderSpeech); diğerleri daha uzun bildirim
       const speaks = e.obj && (e.obj.kind === 'cage' || e.obj.kind === 'cell');
+      // Balon çıkacaksa büyük afiş hiç açılmaz (üst üste binmesin); sayaç HUD'da zaten görünür
+      const bubble = speaks && !!e.say;
+      if (!bubble) {
+        if (e.all) {
+          this._showBanner(this.level.exitLocked ? `${label} TAMAM! CIKIS ACILDI` : `${label} TAMAM!`, 2.6);
+        } else {
+          this._showBanner(`${label} ${e.count}/${e.total}`, 2.0);
+        }
+      }
       if (e.say && !speaks) this._showToast(e.say, 2.6);
     }, this);
     // F5: yan karakterle ilk karşılaşma (hediye bırakır)
     bus.on('friend:meet', (e) => this.particles.sparkle(e.x, e.y, PAL.gold), this);
     // Özellik 6: yeni açılan fayda bildirimi (HASAN: DUKKANLARDA %20 INDIRIM! ...)
     bus.on('perk:open', (e) => {
-      this._showBanner(e.text, 3.0);
+      // Dost konusma balonu açıkken büyük afiş çıkmaz (üst üste binmesin); fayda metni bildirimde
+      this._showToast(e.text, 3.0);
       this.particles.ring(e.x, e.y, 4, 110, PAL.gold, 0.3);
     }, this);    bus.on('switch:on', (e) => {
       this.particles.hitSpark(e.x, e.y, 1, true);
