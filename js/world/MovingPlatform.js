@@ -27,6 +27,11 @@ export class MovingPlatform {
     this.once = !!def.once;
     this.started = !this.board;
     this.finished = false;
+    // returnHome: binilen tek seferlik vagon, oyuncu geride kalırsa (ör. lava düşüp başa döndü) boş olarak
+    // hızlıca başlangıca döner ve yeniden binilmeyi bekler. Yoksa oyuncu karşı uçta kalan vagon yüzünden takılır.
+    this.returnHome = !!def.returnHome;
+    this.returnSpeed = def.returnSpeed ?? this.speed * 3;
+    this.returning = false;
 
     this.x = this.path[0].x;
     this.y = this.path[0].y;
@@ -63,9 +68,50 @@ export class MovingPlatform {
     this.waitTimer = this.wait;
   }
 
+  /** Oyuncu vagonun gerisinde ve üstünde değil mi (geri dönüş koşulu). */
+  _playerBehind(player) {
+    return !!player && player.alive !== false && player.platform !== this && player.x + (player.w || 0) < this.x - 8;
+  }
+
   update(dt, player) {
     this.prevX = this.x;
     this.prevY = this.y;
+    // Geri dönüşü başlat: yolda ya da sonda, oyuncu geride kaldıysa
+    if (this.returnHome && this.started && !this.returning && this._playerBehind(player)
+      && (this.finished || player.platform !== this && this.x > this.path[0].x + this.w)) {
+      this.returning = true;
+      this.finished = false;
+      this.waitTimer = 0.5;
+      // Bulunduğu yerden başlangıca tek parça yol
+      this._retFrom = { x: this.x, y: this.y };
+      this.t = 0;
+      this._segLen = Math.max(1, Math.hypot(this.x - this.path[0].x, this.y - this.path[0].y));
+    }
+    if (this.returning) {
+      if (this.waitTimer > 0) this.waitTimer -= dt;
+      else {
+        this.t = Math.min(1, this.t + (this.returnSpeed * dt) / this._segLen);
+        const k = Ease.inOutQuad(this.t);
+        const a = this._retFrom;
+        const b = this.path[0];
+        this.x = a.x + (b.x - a.x) * k;
+        this.y = a.y + (b.y - a.y) * k;
+        if (this.t >= 1) {
+          // Başlangıçta: ilk durum, yeniden binilmeyi bekler
+          this.returning = false;
+          this.started = false;
+          this.from = 0;
+          this.to = 1;
+          this.dirStep = 1;
+          this.t = 0;
+          this._segLen = this._len(0, 1);
+          this.waitTimer = this.wait;
+        }
+      }
+      this.dx = this.x - this.prevX;
+      this.dy = this.y - this.prevY;
+      return;
+    }
     if (!this.started && player && player.platform === this && player.onGround) {
       this.started = true;
       this.waitTimer = Math.min(this.waitTimer, 0.35);

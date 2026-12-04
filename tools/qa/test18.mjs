@@ -306,6 +306,8 @@ for (const id of ['desert', 'harbor', 'glacier', 'neoncity', 'volcano', 'biolab'
     for (const e of S.enemies) if (NEW.has(e.type)) found.add(e.type);
   }
   placed[id] = [...found];
+  // Volkanik Maden: vagona atlayan düşmanlar kullanıcı isteğiyle tek sıradan düşmana indirildi (yeni tür yok)
+  if (id === 'volcano') continue;
   assert(found.size >= 2, `Part 2 level ${id}: uses >= 2 new enemy types (${[...found].join(', ')})`);
 }
 const F = await load('factory');

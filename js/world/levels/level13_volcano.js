@@ -53,7 +53,7 @@ export function buildVolcano() {
   L.addRisingLava(22, 89, 49.6, 51, { risePx: 22, holdLow: 1.6, riseTime: 1.0, holdHigh: 0.8, fallTime: 1.0 });
   L.addPlatform({
     path: [{ x: 22 * TS, y: GR * TS }, { x: 85 * TS, y: GR * TS }],
-    w: 5 * TS, speed: 62, wait: 0.6, style: 'cart', board: true, once: true,
+    w: 5 * TS, speed: 62, wait: 0.6, style: 'cart', board: true, once: true, returnHome: true,
   });
   // Tavan alev boruları (vagonun üstüne yağar: vagon üzerinde kenara kaç)
   L.addFlamePipe(36, 39, { dir: 'down', height: 92, off: 1.8, on: 0.8, offset: 0 });
@@ -66,7 +66,7 @@ export function buildVolcano() {
   L.addCrystal(57, 40);
   L.placeCoins(30, 33, 43, 1);
   L.placeCoins(60, 64, 43, 1);
-  // Tavandan vagona atlayan düşmanlar
+  // Tavandan vagona atlayan düşmanlar (kullanıcı: "kafama 3 düşman atıyorsun, çok zor" → her tetikte tek düşman)
   L.addTrigger(30, 36, 30, 45, 'riders1');
   L.addTrigger(62, 36, 62, 45, 'riders2');
 
@@ -125,8 +125,8 @@ export function buildVolcano() {
       scene.spawnEnemy('drone', x, p.y - 30);
     }
   };
-  L.featureEvents.riders1 = { toast: 'VAGONA ATLIYORLAR!', trauma: 0.2, flash: false, ring: false, run: (s) => riders(s, ['thug', 'ninja', 'volatile']) };
-  L.featureEvents.riders2 = { trauma: 0.2, flash: false, ring: false, run: (s) => riders(s, ['brute', 'shieldbearer']) };
+  L.featureEvents.riders1 = { toast: 'VAGONA ATLIYORLAR!', trauma: 0.2, flash: false, ring: false, run: (s) => riders(s, ['thug']) };
+  L.featureEvents.riders2 = { trauma: 0.2, flash: false, ring: false, run: (s) => riders(s, ['ninja']) };
   L.featureEvents.shaftDrones = { trauma: 0.1, flash: false, ring: false, run: drones };
   L.featureEvents.shaftDrones2 = { trauma: 0.1, flash: false, ring: false, run: drones };
 
