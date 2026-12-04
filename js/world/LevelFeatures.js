@@ -21,6 +21,9 @@ const GATE_OPEN_TIME = 0.55;
 const FREED_TIME = 4.2;     // F5: kurtarılan köylü sevinir, konuşur, koşup gider (konuşma balonu bu süre boyunca)
 const FRIEND_RANGE = 44;    // F5: yan karakterin konuşmaya başladığı yatay mesafe (px)
 const FRIEND_TALK_TIME = 4.5;
+// Konusma balonu sadece oyuncu konusana cok yakinken gorunur: yatay 3 kare (48 px), dikey 2 kare (32 px)
+const SPEECH_RANGE_X = 48;
+const SPEECH_RANGE_Y = 32;
 const LIFT_FELL_GAP = 3 * TS;      // asansör tabanından bu kadar aşağı düşen düşman olmuş sayılır
 const LIFT_LEFT_GAP = 3 * TS;     // F5: oyuncu asansör tabanından bu kadar aşağıdaysa "kaçırdı" sayılır
 const LIFT_RETURN_DELAY = 1.5;     // bu süre aşağıda kalınca asansör geri iner (sn)
@@ -55,6 +58,7 @@ export const OBJECTIVE_KINDS = Object.freeze({
  * ("KOYLU:" / "ESIR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
  */
 function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
+  cx = Math.round(cx); tipY = Math.round(tipY); // tam piksel: balon konusanla birlikte kayar, titremez
   let name = '';
   let body = text;
   const m = /^([A-Z ]{2,16}):\s*(.*)$/.exec(text);
@@ -210,8 +214,10 @@ class Objective {
   }
 
   /** Kurtarılan köylünün söylediği söz: başının üstünde konuşma balonu (sözcüklere göre satır kırar). */
-  renderSpeech(r, t, ox = 0, oy = 0) {
+  renderSpeech(r, t, ox = 0, oy = 0, player = null) {
     if (this.freedT <= 0 || !this.def.say || (this.kind !== 'cage' && this.kind !== 'cell')) return null;
+    // Yakinlik kafesin/hucrenin yerine gore olculur (kurtulan koylu kosup gitse de oyuncu kafesin yaninda ise balon kalir)
+    if (!player || Math.abs(player.cx - this.cx) > SPEECH_RANGE_X || Math.abs((player.y + player.h / 2) - (this.y + this.h / 2)) > SPEECH_RANGE_Y) return null;
     const el = FREED_TIME - this.freedT;
     const dir = this.kind === 'cage' ? -1 : 1;
     const run = Math.max(0, el - 1.4) * 70;
@@ -1166,18 +1172,20 @@ export class LevelFeatures {
    * (LevelScene._drawHud, büyük yazı bandından SONRA) çizilir; böylece afiş/toast altında kalmaz.
    * Dünya koordinatları kameraya göre ekrana çevrilir. @returns {{x,y,w,h}[]} çizilen balon dikdörtgenleri
    */
-  renderSpeechBubbles(r, cam) {
+  renderSpeechBubbles(r, cam, player = null) {
     const rects = [];
-    const ox = Math.round(cam.x);
-    const oy = Math.round(cam.y);
+    // Dunya katmaniyla AYNI kaydirma: Renderer.pushWorld translate(snap(-kamera + sarsinti)); cam = {x, y, sx, sy}
+    const ox = -r.snap(-cam.x + (cam.sx || 0));
+    const oy = -r.snap(-cam.y + (cam.sy || 0));
     for (const o of this.objectives) {
-      const b = o.renderSpeech(r, this.t, ox, oy);
+      const b = o.renderSpeech(r, this.t, ox, oy, player);
       if (b) rects.push(b);
     }
     for (const f of this.friends) {
-      if (f.talkT <= 0) continue;
+      if (f.talkT <= 0 || !player) continue;
+      if (Math.abs(player.cx - f.x) > SPEECH_RANGE_X || Math.abs((player.y + player.h / 2) - f.y) > SPEECH_RANGE_Y) continue;
       const el = FRIEND_TALK_TIME - f.talkT;
-      const b = drawSpeechBubble(r, Math.round(f.x) - ox, Math.round(f.y) - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6));
+      const b = drawSpeechBubble(r, f.x - ox, f.y - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6));
       if (b) rects.push(b);
     }
     return rects;

@@ -79,6 +79,48 @@ async function checkFriend(levelId) {
 }
 for (const id of ['forest', 'factory', 'desert', 'volcano', 'biolab', 'omega']) await checkFriend(id);
 
+// Yakinlik + titreme: balon sadece oyuncu konusana ~3 kare yakinken gorunur; kamera kayarken balon konusanla ayni kayar
+{
+  game.scenes.set('level', { level: 'forest' });
+  await run(30);
+  const L = game.scenes.top;
+  const f = L.features.friends[0];
+  const r = game.renderer;
+  game.save.rescue(f.id);
+  L.banner = null; L.player.invuln = 999;
+  const place = async (dx) => {
+    L.player.x = f.x + dx; L.player.y = f.y - L.player.h; L.player.vx = 0;
+    await run(3); L.camera.snap && L.camera.snap(); await run(2);
+    f.talkT = 4; f.lineIdx = 0;
+    L.render(r, 1); L._drawHud(r);
+    return L.speechRects.length;
+  };
+  assert((await place(-10)) === 1, 'yakinlik: yakinken balon var');
+  assert((await place(-5 * 16)) === 0, 'yakinlik: ~5 kare uzakta balon yok');
+  assert((await place(10)) === 1, 'yakinlik: geri donunce (soz hala aktif) balon yine var');
+  // Yurume: balon x - konusan ekran x sabit (|fark| <= 1 px, balon x tam sayi)
+  const diffs = [];
+  let intOk = true;
+  L.player.x = f.x - 20; L.player.y = f.y - L.player.h;
+  await run(3); L.camera.snap && L.camera.snap();
+  for (let i = 0; i < 60; i++) {
+    L.player.x += 0.6; L.player.y = f.y - L.player.h;
+    await run(1);
+    f.talkT = 4;
+    L.render(r, 1); L._drawHud(r);
+    const b = L.speechRects[0];
+    if (!b) continue;
+    const v = L._renderView;
+    const sprX = f.x + r.snap(-v.x + v.sx);
+    if (!Number.isInteger(b.x) || !Number.isInteger(b.y)) intOk = false;
+    diffs.push(b.x + Math.round(b.w / 2) - sprX);
+  }
+  const spread = Math.max(...diffs) - Math.min(...diffs);
+  assert(diffs.length >= 50, `titreme: yururken balon surekli gorunur (${diffs.length}/60)`);
+  assert(intOk, 'titreme: balon konumu tam sayi');
+  assert(spread <= 1, `titreme: balon-konusan ekran farki sabit (yayilim ${spread})`);
+}
+
 // Bildirim kuyrugu: iki bildirim arka arkaya, ikisi de sirayla gosterilir; kopya ve tasma yok
 {
   game.scenes.set('level', { level: 'village' });

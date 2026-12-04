@@ -1694,6 +1694,7 @@ export class LevelScene extends Scene {
     const cam = this.camera.view(alpha);
     const sx = this.camera.shakeX;
     const sy = this.camera.shakeY;
+    this._renderView = { x: cam.x, y: cam.y, sx, sy }; // HUD balonlari dunya katmaniyla ayni kaydirmayi kullanir
 
     this.parallax.draw(r, cam.x, cam.y, sx, sy, alpha);
 
@@ -2136,7 +2137,7 @@ export class LevelScene extends Scene {
     }
 
     // Köylü / esir konuşma balonları afiş ve toast'un ÜSTÜNDE (okunabilir kalsın)
-    this.speechRects = this.features ? this.features.renderSpeechBubbles(r, this.camera) : [];
+    this.speechRects = this.features ? this.features.renderSpeechBubbles(r, this._renderView || { x: this.camera.x, y: this.camera.y, sx: 0, sy: 0 }, this.player) : [];
 
     // Boss sonrası konuşma kutusu (her şeyin üstünde)
     if (this.dialogue) this.dialogue.render(r, sprites, this.game.time);
