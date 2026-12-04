@@ -54,7 +54,7 @@ export function buildCitadel() {
       { type: 'brute', side: 'left', delay: 0.5 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 34, GR, { opens: 'g1', say: 'BIRINCI MUHUR KIRILDI!' });
+  L.addObjective('seal', 34, GR, { opens: 'g1', say: 'BİRİNCİ MÜHÜR KIRILDI!' });
   L.addGate('g1', 36, 4, 36, 11);
 
   // ================= SINAV 2 — LAZER (37-61) =================
@@ -72,7 +72,7 @@ export function buildCitadel() {
       { type: 'ninja', side: 'right', delay: 1.2 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 60, GR, { opens: 'g2', say: 'IKINCI MUHUR KIRILDI!' });
+  L.addObjective('seal', 60, GR, { opens: 'g2', say: 'İKİNCİ MÜHÜR KIRILDI!' });
   L.addGate('g2', 62, 4, 62, 11);
   // ================= SINAV 3 — LAV (63-87) =================
   L.fill(66, GR, 70, GR + 3, T.EMPTY);
@@ -93,7 +93,7 @@ export function buildCitadel() {
       { type: 'ninja', side: 'drop', delay: 1.0 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 86, GR, { opens: 'g3', say: 'SON MUHUR! TAHT ODASI ACIK' });
+  L.addObjective('seal', 86, GR, { opens: 'g3', say: 'SON MÜHÜR! TAHT ODASI AÇIK' });
   L.addGate('g3', 88, 4, 88, 11);
 
   // ---------------- Son dükkân (89-99) ----------------

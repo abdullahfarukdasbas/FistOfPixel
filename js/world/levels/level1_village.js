@@ -144,7 +144,7 @@ export function buildVillage() {
   // ---------------- B) Meydan: pusu + 1. kafes (16-33) ----------------
   house(L, 19, 23, 10);                      // alçak ev: zıplama eğitimi
   L.place('pot', 21, 10);
-  L.addObjective('cage', 29, GR, { say: 'HASAN: SAG OL EVLAT! AYSE TEYZE VE OSMAN DEDE ILERIDE!' });
+  L.addObjective('cage', 29, GR, { say: 'HASAN: SAĞ OL EVLAT! AYŞE TEYZE VE OSMAN DEDE İLERİDE!' });
   L.addAmbush('villageAmbush1', 24, { x: 16 * TS, y: 0, w: 20 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'right' },
@@ -162,7 +162,7 @@ export function buildVillage() {
 
   // ---------------- D) Tarla: 2. pusu + 2. kafes + sandık çukuru (44-62) ----------------
   L.fill(49, 9, 52, 9, O);
-  L.addObjective('cage', 55, GR, { say: 'AYSE TEYZE: ALLAH RAZI OLSUN! CATILARA CIK, EVLER YANIYOR!' });
+  L.addObjective('cage', 55, GR, { say: 'AYŞE TEYZE: ALLAH RAZI OLSUN! ÇATILARA ÇIK, EVLER YANIYOR!' });
   L.addAmbush('villageAmbush2', 46, { x: 43 * TS, y: 0, w: 22 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'right' },
@@ -197,7 +197,7 @@ export function buildVillage() {
   L.fill(80, 3, 81, 3, O);
   L.addCrystal(81, 3);
   L.placeCoins(70, 74, 8, 1);
-  L.addObjective('cage', 92, 8, { say: 'OSMAN DEDE: YASLI KEMIKLERIM SAGOLSUN... KOY CIKISINI TUTMUSLAR!' });
+  L.addObjective('cage', 92, 8, { say: 'OSMAN DEDE: YAŞLI KEMİKLERİM SAĞOLSUN... KÖY ÇIKIŞINI TUTMUŞLAR!' });
   // Çökme: oyuncu sokağa girince yanan ev molozla yolu kapatır
   L.addTrigger(65, 0, 65, 15, 'collapse');
   L.featureEvents.collapse = {

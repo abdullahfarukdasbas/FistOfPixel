@@ -47,7 +47,7 @@ export function buildHarbor() {
   // ---------------- Konteyner sahası (35-63) ----------------
   L.fill(42, 11, 47, GR - 1, S);             // yığın 1 (üstünde kargo 1)
   L.fill(39, 13, 41, 13, O);
-  L.addObjective('cargo', 45, 11, { say: 'KARGO PATLADI! DORDU KALDI' });
+  L.addObjective('cargo', 45, 11, { say: 'KARGO PATLADI! DÖRDÜ KALDI' });
   L.fill(52, 8, 58, GR - 1, S);              // yüksek yığın (arkasında Kristal 2)
   L.fill(49, 12, 51, 12, O);
   L.fill(50, 9, 51, 9, O);
@@ -73,13 +73,13 @@ export function buildHarbor() {
   L.fill(70, 9, 73, 9, O);                   // kabinin altındaki basamak
   for (const row of [13, 10]) L.fill(64, row, 65, row, O);
   L.addCrystal(72, 6);
-  L.addObjective('cargo', 76, GR, { say: 'BIR KARGO DAHA!' });
+  L.addObjective('cargo', 76, GR, { say: 'BİR KARGO DAHA!' });
 
   // ---------------- Vinç boşluğu 2 (81-104) ----------------
   L.fill(81, GR, 104, 23, T.EMPTY);
   L.addPlatform({ path: [{ x: 82 * TS, y: 15 * TS }, { x: 89 * TS, y: 14 * TS }], w: 3 * TS, speed: 52, wait: 0.4 });
   L.fill(92, 12, 94, 23, S);                 // konteyner adası (kargo 3)
-  L.addObjective('cargo', 93, 12, { say: 'IKISI GEMIDE!' });
+  L.addObjective('cargo', 93, 12, { say: 'İKİSİ GEMİDE!' });
   L.addPlatform({ path: [{ x: 96 * TS, y: 14 * TS }, { x: 102 * TS, y: 15 * TS }], w: 3 * TS, speed: 54, wait: 0.4 });
   L.addDecor('craneHook', 86, 3, { len: 46 });
   L.addDecor('craneHook', 99, 2, { len: 50 });
@@ -116,7 +116,7 @@ export function buildHarbor() {
   L.fill(141, 6, 143, 6, O);
   L.fill(137, 3, 139, 3, O);
   L.addCrystal(138, 3);
-  L.addObjective('cargo', 133, DECK, { say: 'SON KARGO KOPRU USTUNDE!' });
+  L.addObjective('cargo', 133, DECK, { say: 'SON KARGO KÖPRÜ ÜSTÜNDE!' });
   // Köprü üstü (kaptan köşkü)
   L.fill(160, 5, 168, DECK - 1, S);
   L.fill(157, 9, 159, 9, O);

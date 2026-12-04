@@ -130,7 +130,7 @@ export function buildTrain() {
   L.fill(89, DECK - 3, 91, DECK - 1, T.EMPTY);
   L.addDecor('cabRecess', 89, DECK - 3, { w: 3, h: 3 });
   L.setExit(90, DECK);
-  L.addObjective('brake', 88, DECK, { event: 'brake', say: 'FREN CEKILDI! KABINE GIR!' });
+  L.addObjective('brake', 88, DECK, { event: 'brake', say: 'FREN ÇEKİLDİ! KABİNE GİR!' });
   L.addCrystal(94, 5);
   L.featureEvents.brake = { banner: 'TREN DURUYOR!', trauma: 1, ring: false };
 
