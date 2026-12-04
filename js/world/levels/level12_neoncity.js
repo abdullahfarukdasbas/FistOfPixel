@@ -209,10 +209,8 @@ export function buildNeonCity() {
       }
     },
 
-    renderBack(r, scene) {
-      const bb = this.bb;
-      const t = scene.game.time;
-      // Milo'nun kamyoneti (dükkânın arkasında)
+    // Milo'nun kamyoneti: dükkândan (tezgah + satıcı) ÖNCE çizilir, yoksa dükkânı örter
+    renderBehind(r) {
       const vx = 100 * TS;
       const vy = 8 * TS + 6;
       r.rect(vx, vy, 8 * TS, GR * TS - vy - 5, PAL.neonWallLight);
@@ -224,6 +222,11 @@ export function buildNeonCity() {
         r.rect(wx - 6, GR * TS - 10, 12, 10, PAL.black);
         r.rect(wx - 2, GR * TS - 6, 4, 4, PAL.steelLight);
       }
+    },
+
+    renderBack(r, scene) {
+      const bb = this.bb;
+      const t = scene.game.time;
       if (bb.state !== 'up' && bb.state !== 'shake') return;
       const sx = bb.state === 'shake' ? Math.round(Math.sin(t * 70) * 1.5) : 0;
       // Direkler

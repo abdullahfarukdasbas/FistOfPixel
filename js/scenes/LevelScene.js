@@ -1689,6 +1689,8 @@ export class LevelScene extends Scene {
     this.tiles.draw(r, cam.x, cam.y);
     this.hazards.renderBack(r, cam.x, r.width);
     this._drawDecor(r, cam);
+    // Betik 'renderBehind': dükkanın ARKASINDA kalan dekor (ör. Bölüm 12 Milo'nun kamyoneti)
+    if (this.script && this.script.renderBehind) this.script.renderBehind(r, this, cam);
     this._drawShops(r);
     this._drawExit(r);
     this._drawSigns(r);
