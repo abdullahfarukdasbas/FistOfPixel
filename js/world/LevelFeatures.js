@@ -52,15 +52,15 @@ export const OBJECTIVE_KINDS = Object.freeze({
 
 /**
  * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
- * ("KOYLU:" / "ESIR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
+ * ("KÖYLÜ:" / "ESİR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
  */
 function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   let name = '';
   let body = text;
-  const m = /^([A-Z ]{2,16}):\s*(.*)$/.exec(text);
+  const m = /^([A-ZÇŞĞÖÜİ ]{2,16}):\s*(.*)$/.exec(text);
   if (m) {
     body = m[2];
-    if (m[1] !== 'KOYLU' && m[1] !== 'ESIR') name = m[1];
+    if (!['KOYLU', 'KÖYLÜ', 'ESIR', 'ESİR'].includes(m[1])) name = m[1];
   }
   const lines = [];
   for (const word of body.split(' ')) {
@@ -818,7 +818,7 @@ export class LevelFeatures {
     if (f.opens && !f.opened) {
       f.opened = true;
       if (this.gate(f.opens) && this.gate(f.opens).state === 'closed') {
-        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BILIRIM!', x: f.x, y: f.y - 20 });
+        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BİLİRİM!', x: f.x, y: f.y - 20 });
         this._openGate(f.opens);
       }
     }

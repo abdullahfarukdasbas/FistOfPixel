@@ -523,15 +523,15 @@ export class SaveSystem {
       if (pk.shopDiscount === 0) {
         pk.shopDiscount = levelId === FP.HASAN_BONUS_LEVEL ? 2 : 1;
         msg = pk.shopDiscount === 2
-          ? `HASAN: DUKKANLARDA %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`
-          : `HASAN: DUKKANLARDA %${Math.round(FP.HASAN_DISCOUNT * 100)} INDIRIM!`;
+          ? `HASAN: DÜKKANLARDA %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} İNDİRİM!`
+          : `HASAN: DÜKKANLARDA %${Math.round(FP.HASAN_DISCOUNT * 100)} İNDİRİM!`;
       } else if (pk.shopDiscount === 1 && levelId === FP.HASAN_BONUS_LEVEL) {
         pk.shopDiscount = 2;
-        msg = `HASAN: EK %${Math.round(FP.HASAN_BONUS * 100)}! TOPLAM %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`;
+        msg = `HASAN: EK %${Math.round(FP.HASAN_BONUS * 100)}! TOPLAM %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} İNDİRİM!`;
       }
     } else if (id === 'ayse' && !pk.crystalCompass) {
       pk.crystalCompass = true;
-      msg = 'AYSE TEYZE: KRISTAL PUSULASI ACILDI!';
+      msg = 'AYŞE TEYZE: KRİSTAL PUSULASI AÇILDI!';
     }
     if (msg) this.flush();
     return msg;

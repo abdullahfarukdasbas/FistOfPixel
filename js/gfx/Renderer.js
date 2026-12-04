@@ -7,6 +7,7 @@
 // - Harici font yok: 3×5 dahili küçük font (ipuçları, debug); başlık/HUD için ui/PixelFont.js (5×7).
 
 import { CONFIG } from '../config.js';
+import { foldChar } from './textFold.js';
 
 // 3×5 bitmap glif tablosu: her glif 5 satır, her satır 3 bit (soldan sağa).
 const GLYPHS = {
@@ -74,10 +75,15 @@ const GLYPHS = {
   'x': [0, 0b101, 0b010, 0b101, 0],
 };
 
-// Türkçe karakterleri en yakın glife eşle (3×5 boyutunda ayrı glif okunmaz)
-const ALIASES = {
-  'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'I': 'I',
+
+// Türkçe harfler: gövde glifi + üstte (satır -1) ve/veya altta (satır 5) 1 satırlık işaret.
+// FONT_LINE 7 olduğundan işaretler satır aralığındaki 2 boş satıra düşer; yerleşim değişmez.
+// Glif dizisi 7 satır = [üst işaret, gövde x5, alt işaret]. Gerçek glif varsa katlama (textFold) devreye girmez.
+const TR_MARKS = {
+  'Ç': ['C', 0, 0b010], 'Ş': ['S', 0, 0b010], 'Ğ': ['G', 0b101, 0],
+  'Ö': ['O', 0b101, 0], 'Ü': ['U', 0b101, 0], 'İ': ['I', 0b010, 0],
 };
+for (const [ch, [base, up, down]] of Object.entries(TR_MARKS)) GLYPHS[ch] = [up, ...GLYPHS[base], down];
 
 export const FONT_W = 3;
 export const FONT_H = 5;
@@ -378,16 +384,17 @@ export class Renderer {
     const chars = Object.keys(GLYPHS);
     const c = document.createElement('canvas');
     c.width = chars.length * FONT_ADVANCE;
-    c.height = FONT_H;
+    c.height = FONT_H + 2; // üst/alt işaret satırları
     const g = c.getContext('2d');
     g.fillStyle = color;
     const index = new Map();
     chars.forEach((ch, i) => {
       index.set(ch, i);
       const rows = GLYPHS[ch];
-      for (let ry = 0; ry < FONT_H; ry++) {
+      const oy = rows.length === FONT_H ? 1 : 0; // 5 satırlık glif gövde konumunda (satır 1)
+      for (let ry = 0; ry < rows.length; ry++) {
         for (let rx = 0; rx < FONT_W; rx++) {
-          if (rows[ry] & (1 << (FONT_W - 1 - rx))) g.fillRect(i * FONT_ADVANCE + rx, ry, 1, 1);
+          if (rows[ry] & (1 << (FONT_W - 1 - rx))) g.fillRect(i * FONT_ADVANCE + rx, ry + oy, 1, 1);
         }
       }
     });
@@ -427,13 +434,14 @@ export class Renderer {
       if (align === 'center') cx = Math.round(x - lw / 2);
       else if (align === 'right') cx = Math.round(x - lw);
       for (const rawCh of line) {
-        const ch = ALIASES[rawCh] || rawCh;
-        const i = atlas.index.get(ch);
+        let ch = rawCh;
+        let i = atlas.index.get(ch); // glif varsa o kazanir
+        if (i === undefined) { ch = foldChar(rawCh); i = atlas.index.get(ch); }
         if (i !== undefined && ch !== ' ') {
           ctx.drawImage(
             atlas.canvas,
-            i * FONT_ADVANCE, 0, FONT_W, FONT_H,
-            cx, cy, FONT_W * scale, FONT_H * scale
+            i * FONT_ADVANCE, 0, FONT_W, FONT_H + 2,
+            cx, cy - scale, FONT_W * scale, (FONT_H + 2) * scale
           );
         }
         cx += FONT_ADVANCE * scale;

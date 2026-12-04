@@ -5,6 +5,8 @@
 //   PixelFont.draw(r, 'SKOR 120', x, y, color, { align, shadow, outline, scale })
 //   PixelFont.measure(text, scale) → { w, h }
 
+import { foldChar } from '../gfx/textFold.js';
+
 const G = {
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
   B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
@@ -73,7 +75,16 @@ const G = {
   '}': ['.....', '..#..', '...#.', '#####', '...#.', '..#..', '.....'],
 };
 
-const ALIAS = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'ç': 'C', 'ğ': 'G', 'ı': 'I', 'ö': 'O', 'ş': 'S', 'ü': 'U' };
+
+// Türkçe harfler: gövde glifi + üstte (satır -1) ve/veya altta (satır 7) 1 satırlık işaret.
+// LINE_H 9 olduğundan işaretler satır aralığındaki 2 boş satıra düşer; yerleşim değişmez.
+// Glif dizisi 9 satır = [üst işaret, gövde x7, alt işaret]. Gerçek glif varsa katlama (textFold) devreye girmez.
+const BLANK = '.....';
+const TR_MARKS = {
+  'Ç': ['C', BLANK, '..#..'], 'Ş': ['S', BLANK, '..#..'], 'Ğ': ['G', '#...#', BLANK],
+  'Ö': ['O', '.#.#.', BLANK], 'Ü': ['U', '.#.#.', BLANK], 'İ': ['I', '..#..', BLANK],
+};
+for (const [ch, [base, up, down]] of Object.entries(TR_MARKS)) G[ch] = [up, ...G[base], down];
 
 export const GLYPH_W = 5;
 export const GLYPH_H = 7;
@@ -89,14 +100,15 @@ function atlas(color) {
   if (a) return a;
   a = document.createElement('canvas');
   a.width = CHARS.length * ADVANCE;
-  a.height = GLYPH_H;
+  a.height = GLYPH_H + 2; // üst/alt işaret satırları
   const g = a.getContext('2d');
   g.fillStyle = color;
   CHARS.forEach((ch, i) => {
     const rows = G[ch];
-    for (let y = 0; y < GLYPH_H; y++) {
+    const oy = rows.length === GLYPH_H ? 1 : 0;
+    for (let y = 0; y < rows.length; y++) {
       const row = rows[y];
-      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y, 1, 1);
+      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y + oy, 1, 1);
     }
   });
   atlases.set(color, a);
@@ -104,10 +116,11 @@ function atlas(color) {
 }
 
 function norm(ch) {
-  if (ALIAS[ch]) return ALIAS[ch];
-  if (ch === 'x') return 'x';
-  const up = ch.toUpperCase();
-  return INDEX.has(up) ? up : '?';
+  if (INDEX.has(ch)) return ch; // glif varsa o kazanir
+  const up = ch.toUpperCase(); // ç->Ç, ı->I ...
+  if (INDEX.has(up)) return up;
+  const f = foldChar(up); // glifi olmayan Turkce harf -> ASCII
+  return INDEX.has(f) ? f : '?';
 }
 
 function lineWidth(line, scale) {
@@ -135,7 +148,7 @@ export const PixelFont = {
       for (const raw of line) {
         if (raw !== ' ') {
           const i = INDEX.get(norm(raw));
-          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H, cx, cy, GLYPH_W * scale, GLYPH_H * scale);
+          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H + 2, cx, cy - scale, GLYPH_W * scale, (GLYPH_H + 2) * scale);
         }
         cx += ADVANCE * scale;
       }
@@ -162,3 +175,8 @@ export const PixelFont = {
     this._raw(r, text, x, y, color, align, scale);
   },
 };
+
+/** Karakterin gerçek glifi var mı (katlama gerekmez)? Test/teşhis için. */
+export function hasGlyph(ch) {
+  return INDEX.has(ch);
+}

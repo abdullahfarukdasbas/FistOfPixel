@@ -487,7 +487,7 @@ assert(L.dialogue === null, 'Enter closes the finished dialogue');
 game.cutscenes = false;
 
 // =============== 7) Metin verisi + Boss Rush / Hayatta Kalma ===============
-const LINE_RE = /^[A-Z0-9 .,:;!?\-+=/()'"%*#]+$/;
+const LINE_RE = /^[A-ZÇŞĞÖÜİ0-9 .,:;!?\-+=/()'"%*#]+$/;
 let bad = '';
 for (const [k, v] of Object.entries(BOSS_LINES)) {
   if (v.lines.length !== 2) bad += `${k}: needs 2 lines; `;
