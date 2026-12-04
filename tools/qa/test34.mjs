@@ -9,6 +9,8 @@ let fail = 0;
 const assert = (c, m) => {
   if (!c) { console.log('FAIL:', m); fail++; } else console.log('ok  ', m);
 };
+const { pathToFileURL } = await import('node:url');
+const { PixelFont } = await import(pathToFileURL(ROOT + '/js/ui/PixelFont.js').href);
 const game = await boot(ROOT);
 await run(40);
 
@@ -33,6 +35,22 @@ async function check(levelId) {
   assert(rects.length >= 1, `${levelId}: balon dikdortgeni var`);
   const b = rects[0];
   assert(b.x >= 0 && b.y >= 0 && b.x + b.w <= r.width && b.y + b.h <= r.height, `${levelId}: balon ekran icinde (${b.x},${b.y},${b.w},${b.h})`);
+  // Metin ve kutu birlikte durur (metin merkezi = kutu merkezi)
+  const drawn = [];
+  const _d = PixelFont.draw;
+  PixelFont.draw = function (rr, t, x, ...rest) { drawn.push(x); return _d.call(this, rr, t, x, ...rest); };
+  L._drawHud(r);
+  PixelFont.draw = _d;
+  const bc = L.speechRects[0].x + L.speechRects[0].w / 2;
+  assert(drawn.some((x) => Math.abs(x - bc) <= 1), `${levelId}: metin kutuyla ayni yerde (kutu merkezi ${bc}, metin x ${drawn.join(',')})`);
+  // Oyuncu uzaklasinca (konusan ekran disi) balon cizilmez
+  if (levelId === 'village') {
+    L.player.x += 14 * 16;
+    L.camera && L.camera.snap && L.camera.snap();
+    await run(2);
+    L._drawHud(r);
+    assert(L.speechRects.length === 0, `${levelId}: konusan ekran disinda balon yok (${JSON.stringify(L.speechRects)})`);
+  }
 }
 
 await check('village');

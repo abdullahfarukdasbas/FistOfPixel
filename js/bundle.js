@@ -19811,18 +19811,24 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   const w = Math.max(...rows.map((l) => PixelFont.measure(l).w)) + 8;
   const h = rows.length * 9 + 5;
   // Ekran icinde kal (kamera dunyasindan ekrana cevrilmis koordinatla cagrilir)
-  const x0 = Math.max(2, Math.min(r.width - w - 2, cx - Math.round(w / 2)));
-  const y0 = Math.max(2, tipY - 2 - h);
+  // Konusan kisiye bagli kalir: sadece birkac px kaydirilabilir, fazlasi gerekiyorsa (konusan ekran disi) hic cizilmez
+  const ideal = cx - Math.round(w / 2);
+  const x0 = Math.max(2, Math.min(r.width - w - 2, ideal));
+  const yTop = tipY - 2 - h;
+  if (Math.abs(x0 - ideal) > 6 || cx < 0 || cx >= r.width || yTop < -4 || tipY > r.height + 30) return null;
+  const y0 = Math.max(2, yTop);
   r.setAlpha(alpha);
   r.rect(x0 - 1, y0, w + 2, h, PAL.speechEdge);
   r.rect(x0, y0 - 1, w, h + 2, PAL.speechEdge);
   r.rect(x0, y0, w, h, PAL.speech);
-  r.rect(cx - 2, y0 + h, 5, 2, PAL.speechEdge);              // kuyruk
-  r.rect(cx - 1, y0 + h, 3, 1, PAL.speech);
-  r.rect(cx, y0 + h + 2, 1, 2, PAL.speechEdge);
+  const tx = Math.max(x0 + 3, Math.min(x0 + w - 4, cx));       // kuyruk kutu icinde, konusana dogru
+  r.rect(tx - 2, y0 + h, 5, 2, PAL.speechEdge);              // kuyruk
+  r.rect(tx - 1, y0 + h, 3, 1, PAL.speech);
+  r.rect(tx, y0 + h + 2, 1, 2, PAL.speechEdge);
+  const tcx = x0 + Math.round(w / 2);                        // metin kutuyla birlikte kayar
   rows.forEach((l, i) => {
     const isName = name && i === 0;
-    PixelFont.draw(r, l, cx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
+    PixelFont.draw(r, l, tcx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
   });
   r.setAlpha(1);
   return { x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 };
@@ -20910,7 +20916,8 @@ class LevelFeatures {
     for (const f of this.friends) {
       if (f.talkT <= 0) continue;
       const el = FRIEND_TALK_TIME - f.talkT;
-      rects.push(drawSpeechBubble(r, Math.round(f.x) - ox, Math.round(f.y) - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6)));
+      const b = drawSpeechBubble(r, Math.round(f.x) - ox, Math.round(f.y) - 30 - oy, `${f.name}: ${f.lines[f.lineIdx]}`, Math.min(1, f.talkT * 2.5, el * 6));
+      if (b) rects.push(b);
     }
     return rects;
   }
