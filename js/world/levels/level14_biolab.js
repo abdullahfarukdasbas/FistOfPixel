@@ -113,9 +113,9 @@ export function buildBiolab() {
   L.addShop(108, GR);
   L.place('pickup:chicken', 106, GR);
   L.addFriend('ayse', 104, GR, [
-    'KARANLIKTAN KORKMA EVLADIM. SALTERLER KIRMIZI PARLAR.',
-    'MANTAR IZINI GORURSEN TAKIP ET. YERDE BIR KAPAK VAR.',
-    'SAGDAKI BUYUK CAM KAPSULUN SOL DUVARINI KIR: KRISTAL ICERIDE!',
+    'KARANLIKTAN KORKMA EVLADIM. ŞALTERLER KIRMIZI PARLAR.',
+    'MANTAR İZİNİ GÖRÜRSEN TAKİP ET. YERDE BİR KAPAK VAR.',
+    'SAĞDAKİ BÜYÜK CAM KAPSÜLÜN SOL DUVARINI KIR: KRİSTAL İÇERİDE!',
   ], [{ type: 'apple', count: 2 }]);
   L.addObjective('breaker', 113, GR, { say: 'ŞALTER 2 AÇIK! BİRİ KALDI' });
 

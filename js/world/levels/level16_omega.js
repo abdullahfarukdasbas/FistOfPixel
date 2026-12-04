@@ -136,8 +136,8 @@ export function buildOmega() {
   L.addDecor('reactorPillar', 148, GR - 3);
   L.place('pickup:chicken', 139, GR);
   L.addFriend('osman', 137, GR, [
-    'SON KAPIYA GELDIN EVLAT. BUTUN KOY SENI BEKLIYOR.',
-    'O CEKIRDEK BIZDEN KORKUYOR. SENDEN DAHA COK.',
+    'SON KAPIYA GELDİN EVLAT. BÜTÜN KÖY SENİ BEKLİYOR.',
+    'O ÇEKİRDEK BİZDEN KORKUYOR. SENDEN DAHA ÇOK.',
     'YEN ONU... SONRA EVE GEL. SOFRAN HAZIR.',
   ], [{ type: 'coin', count: 6 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: reaktör altı depo odası (altın + can); yalnızca Osman'la konuşunca açılır

@@ -128,9 +128,9 @@ assert(c3.got === true && L.features.nearestCrystal() === null, 'picking the cry
 
 // ---------- 5) Ayşe sözleri gerçek kristal yerini tarif eder ----------
 const lines6 = (await load('factory')).features.friends[0].lines.join(' ');
-assert(/KIRIS|VINC/.test(lines6) && /KRISTAL/.test(lines6), 'factory Ayse hints the crane-beam crystal');
+assert(/KİRİŞ|VİNÇ/.test(lines6) && /KRİSTAL/.test(lines6), 'factory Ayse hints the crane-beam crystal');
 const lines14 = (await load('biolab')).features.friends[0].lines.join(' ');
-assert(/KAPSUL/.test(lines14) && /KRISTAL/.test(lines14), 'biolab Ayse hints the glass capsule crystal');
+assert(/KAPSÜL/.test(lines14) && /KRİSTAL/.test(lines14), 'biolab Ayse hints the glass capsule crystal');
 
 // ---------- 6) Osman: kilitli kapak + ödül odası ----------
 for (const [lvl, hx, rowGate, roomRow, stepRow] of [['desert', 65, 20, 24, 23], ['omega', 143, 36, 39, 39]]) {

@@ -17851,9 +17851,9 @@ function buildForest() {
   // ---------------- Başlangıç + yol ayrımı: Milo (0-24) ----------------
   L.addShop(13, MID);
   L.addFriend('hasan', 9, MID, [
-    'BENI KOYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
-    'UST YOL HIZLI AMA KOPRULER CURUK. DURMADAN KOS!',
-    'SISIN ARDINDA BIR SEY PARLIYOR... ALT YOLA ININCE SOLA BAK.',
+    'BENİ KÖYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
+    'ÜST YOL HIZLI AMA KÖPRÜLER ÇÜRÜK. DURMADAN KOŞ!',
+    'SİSİN ARDINDA BİR ŞEY PARLIYOR... ALT YOLA İNİNCE SOLA BAK.',
   ], [{ type: 'apple', count: 2 }]);
   L.place('crate', 4, MID);
   L.place('pot', 7, MID);
@@ -18246,9 +18246,9 @@ function buildFactory() {
   L.setExit(82, DN);
   L.place('pickup:chicken', 76, DN);
   L.addFriend('ayse', 73, DN, [
-    'EVLADIM! BENI DE BURAYA GETIRMISLERDI, KACTIM.',
-    'MILOYA SENDEN BAHSETTIM. AL SU ALTINLARI.',
-    'SOL SAHANLIKTAN KANCAYA, ORADAN VINC KIRISINE ZIPLA: KRISTAL!',
+    'EVLADIM! BENİ DE BURAYA GETİRMİŞLERDİ, KAÇTIM.',
+    'MİLOYA SENDEN BAHSETTİM. AL ŞU ALTINLARI.',
+    'SOL SAHANLIKTAN KANCAYA, ORADAN VİNÇ KİRİŞİNE ZIPLA: KRİSTAL!',
   ], [{ type: 'coin', count: 8 }]);
   // Kat merdiveni (iki yanda tek yönlü sahanlıklar) + üst geçit
   for (const [x0, row] of [[63, 21], [67, 18], [63, 15], [83, 21], [79, 18], [83, 15]]) L.fill(x0, row, x0 + 3, row, O);
@@ -18809,9 +18809,9 @@ function buildDesert() {
   L.addDecor('obelisk', 61, 17);
   L.place('pickup:chicken', 64, GR);
   L.addFriend('osman', 62, GR, [
-    'GENCKEN BU COLU YAYAN GECTIM. HARITA DOGRU SOYLER.',
-    'FIRTINA KOPUNCA YUKSEK SUTUNUN TEPESINE BAK.',
-    'KUMUN HER YERI SAGLAM DEGILDIR. BAZEN BATTIGIN YER BIR KAPIDIR.',
+    'GENÇKEN BU ÇÖLÜ YAYAN GEÇTİM. HARİTA DOĞRU SÖYLER.',
+    'FIRTINA KOPUNCA YÜKSEK SÜTUNUN TEPESİNE BAK.',
+    'KUMUN HER YERİ SAĞLAM DEĞİLDİR. BAZEN BATTIĞIN YER BİR KAPIDIR.',
   ], [{ type: 'chicken', count: 1 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: kum altı depo odası (altın + can); kapak yalnızca Osman'la konuşunca açılır
   L.fill(61, 21, 69, 23, T.EMPTY);
@@ -19666,9 +19666,9 @@ function buildVolcano() {
   L.place('crate', 3, GR);
   L.place('pickup:apple', 17, GR);
   L.addFriend('hasan', 15, GR, [
-    'BIZI BU MADENDE CALISTIRDILAR! SIMDI SIRA ONLARDA.',
-    'VAGONDAYKEN YUKARI BAK, TAVANDA BIR OYUK VAR.',
-    'SAFTTA LAV YUKSELIR. YAN ODAYA GIRECEKSEN HIZLI OL!',
+    'BİZİ BU MADENDE ÇALIŞTIRDILAR! ŞİMDİ SIRA ONLARDA.',
+    'VAGONDAYKEN YUKARI BAK, TAVANDA BİR OYUK VAR.',
+    'ŞAFTTA LAV YÜKSELİR. YAN ODAYA GİRECEKSEN HIZLI OL!',
   ], [{ type: 'ammo_pistol', count: 1 }]);
 
   // ---------------- Vagon tüneli + lav hendeği (22-89) ----------------
@@ -21305,9 +21305,9 @@ function buildBiolab() {
   L.addShop(108, GR);
   L.place('pickup:chicken', 106, GR);
   L.addFriend('ayse', 104, GR, [
-    'KARANLIKTAN KORKMA EVLADIM. SALTERLER KIRMIZI PARLAR.',
-    'MANTAR IZINI GORURSEN TAKIP ET. YERDE BIR KAPAK VAR.',
-    'SAGDAKI BUYUK CAM KAPSULUN SOL DUVARINI KIR: KRISTAL ICERIDE!',
+    'KARANLIKTAN KORKMA EVLADIM. ŞALTERLER KIRMIZI PARLAR.',
+    'MANTAR İZİNİ GÖRÜRSEN TAKİP ET. YERDE BİR KAPAK VAR.',
+    'SAĞDAKİ BÜYÜK CAM KAPSÜLÜN SOL DUVARINI KIR: KRİSTAL İÇERİDE!',
   ], [{ type: 'apple', count: 2 }]);
   L.addObjective('breaker', 113, GR, { say: 'ŞALTER 2 AÇIK! BİRİ KALDI' });
 
@@ -21760,8 +21760,8 @@ function buildOmega() {
   L.addDecor('reactorPillar', 148, GR - 3);
   L.place('pickup:chicken', 139, GR);
   L.addFriend('osman', 137, GR, [
-    'SON KAPIYA GELDIN EVLAT. BUTUN KOY SENI BEKLIYOR.',
-    'O CEKIRDEK BIZDEN KORKUYOR. SENDEN DAHA COK.',
+    'SON KAPIYA GELDİN EVLAT. BÜTÜN KÖY SENİ BEKLİYOR.',
+    'O ÇEKİRDEK BİZDEN KORKUYOR. SENDEN DAHA ÇOK.',
     'YEN ONU... SONRA EVE GEL. SOFRAN HAZIR.',
   ], [{ type: 'coin', count: 6 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: reaktör altı depo odası (altın + can); yalnızca Osman'la konuşunca açılır

@@ -51,9 +51,9 @@ export function buildFactory() {
   L.setExit(82, DN);
   L.place('pickup:chicken', 76, DN);
   L.addFriend('ayse', 73, DN, [
-    'EVLADIM! BENI DE BURAYA GETIRMISLERDI, KACTIM.',
-    'MILOYA SENDEN BAHSETTIM. AL SU ALTINLARI.',
-    'SOL SAHANLIKTAN KANCAYA, ORADAN VINC KIRISINE ZIPLA: KRISTAL!',
+    'EVLADIM! BENİ DE BURAYA GETİRMİŞLERDİ, KAÇTIM.',
+    'MİLOYA SENDEN BAHSETTİM. AL ŞU ALTINLARI.',
+    'SOL SAHANLIKTAN KANCAYA, ORADAN VİNÇ KİRİŞİNE ZIPLA: KRİSTAL!',
   ], [{ type: 'coin', count: 8 }]);
   // Kat merdiveni (iki yanda tek yönlü sahanlıklar) + üst geçit
   for (const [x0, row] of [[63, 21], [67, 18], [63, 15], [83, 21], [79, 18], [83, 15]]) L.fill(x0, row, x0 + 3, row, O);

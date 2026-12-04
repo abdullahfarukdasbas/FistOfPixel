@@ -40,9 +40,9 @@ export function buildVolcano() {
   L.place('crate', 3, GR);
   L.place('pickup:apple', 17, GR);
   L.addFriend('hasan', 15, GR, [
-    'BIZI BU MADENDE CALISTIRDILAR! SIMDI SIRA ONLARDA.',
-    'VAGONDAYKEN YUKARI BAK, TAVANDA BIR OYUK VAR.',
-    'SAFTTA LAV YUKSELIR. YAN ODAYA GIRECEKSEN HIZLI OL!',
+    'BİZİ BU MADENDE ÇALIŞTIRDILAR! ŞİMDİ SIRA ONLARDA.',
+    'VAGONDAYKEN YUKARI BAK, TAVANDA BİR OYUK VAR.',
+    'ŞAFTTA LAV YÜKSELİR. YAN ODAYA GİRECEKSEN HIZLI OL!',
   ], [{ type: 'ammo_pistol', count: 1 }]);
 
   // ---------------- Vagon tüneli + lav hendeği (22-89) ----------------

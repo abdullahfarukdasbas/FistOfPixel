@@ -78,9 +78,9 @@ export function buildDesert() {
   L.addDecor('obelisk', 61, 17);
   L.place('pickup:chicken', 64, GR);
   L.addFriend('osman', 62, GR, [
-    'GENCKEN BU COLU YAYAN GECTIM. HARITA DOGRU SOYLER.',
-    'FIRTINA KOPUNCA YUKSEK SUTUNUN TEPESINE BAK.',
-    'KUMUN HER YERI SAGLAM DEGILDIR. BAZEN BATTIGIN YER BIR KAPIDIR.',
+    'GENÇKEN BU ÇÖLÜ YAYAN GEÇTİM. HARİTA DOĞRU SÖYLER.',
+    'FIRTINA KOPUNCA YÜKSEK SÜTUNUN TEPESİNE BAK.',
+    'KUMUN HER YERİ SAĞLAM DEĞİLDİR. BAZEN BATTIĞIN YER BİR KAPIDIR.',
   ], [{ type: 'chicken', count: 1 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: kum altı depo odası (altın + can); kapak yalnızca Osman'la konuşunca açılır
   L.fill(61, 21, 69, 23, T.EMPTY);
