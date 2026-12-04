@@ -95,6 +95,7 @@ export function buildCastle() {
   L.fill(13, 21, 15, 21, O);
   L.arenas.push({
     id: 'guardRoom',
+    go: 'up-left',   // arena bitince yol sola (anahtar) ve şafttan yukarı
     trigger: { x: 24 * TS, y: 17 * TS, w: 2 * TS, h: 11 * TS },
     bounds: { x: 3 * TS, y: 15 * TS, w: 24 * TS, h: 16 * TS },
     groundY: DN * TS,

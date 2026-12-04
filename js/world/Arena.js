@@ -4,7 +4,7 @@
 // - Dalgalar sırayla gelir; bir dalgadaki girişler kendi gecikmeleriyle doğar
 //   ('left' / 'right' = ekran kenarından, 'drop' = yukarıdan düşer, 'fixed' = verilen x).
 // - Dalga temizlenince kısa ara, sonra sıradaki. Hepsi bitince kilit açılır ve
-//   ekranda yanıp sönen piksel "GO →" oku belirir.
+//   ekranda yanıp sönen piksel "GO" + yön oku belirir (yön: `go` alanı, varsayılan sağ).
 
 import { bus } from '../core/EventBus.js';
 import { aabbOverlap, clamp } from '../core/MathUtil.js';
@@ -15,6 +15,7 @@ import { isNightmare } from '../core/Difficulty.js';
 const WAVE_GAP = 1.0;
 const START_DELAY = 0.7;
 const GO_TIME = 4.0;
+const GO_DIRS = ['right', 'left', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right', 'none'];
 
 export class Arena {
   /**
@@ -25,6 +26,8 @@ export class Arena {
    * @param {number} def.groundY  arena zemini (spawn ayak hizası)
    * @param {Array<Array<{type:string, side?:string, x?:number, delay?:number}>>} def.waves
    * @param {boolean} [def.boss]
+   * @param {string} [def.go]  arena bitince "GO" okunun yönü: 'right' (varsayılan) | 'left' | 'up' | 'down' |
+   *   'up-left' | 'up-right' | 'down-left' | 'down-right' | 'none' (ok gösterme)
    */
   constructor(def) {
     this.id = def.id;
@@ -33,6 +36,7 @@ export class Arena {
     this.groundY = def.groundY;
     this.waves = def.waves;
     this.isBoss = !!def.boss;
+    this.go = GO_DIRS.includes(def.go) ? def.go : 'right';
     // F1 pusu: kilitsiz karşılaşma (kamera kilidi, görünmez duvar ve "GO →" yok)
     this.lock = def.lock !== false;
     this.isAmbush = !!def.ambush;
@@ -157,7 +161,7 @@ export class Arena {
   _clear(ctx) {
     this.state = 'cleared';
     if (this.lock) ctx.camera.unlock();
-    this.goTimer = this.isBoss || !this.lock ? 0 : GO_TIME;
+    this.goTimer = this.isBoss || !this.lock || this.go === 'none' ? 0 : GO_TIME;
     bus.emit('arena:clear', { arena: this });
   }
 
@@ -194,22 +198,68 @@ export class Arena {
     return box.x + box.w < this.bounds.x - 8 || box.x > this.bounds.x + this.bounds.w + 8;
   }
 
-  /** Ekran alanı: yanıp sönen "GO →" oku. */
+  /** Ekran alanı: yanıp sönen "GO" + yön oku (yön `go` alanından). */
   renderHud(r, time) {
-    if (this.goTimer <= 0) return;
+    if (this.goTimer <= 0 || this.go === 'none') return;
     if (Math.floor(time * 4) % 2 === 1) return;
-    const x = r.width - 74;
-    const y = 86;
-    r.text('GO', x, y + 6, PAL.gold, { shadow: PAL.outline, scale: 3 });
-    // Piksel ok
-    const ax = x + 28;
-    const ay = y + 13;
-    r.rect(ax - 1, ay - 4, 22, 10, PAL.outline);
-    r.rect(ax, ay - 3, 14, 8, PAL.gold);
-    for (let i = 0; i < 9; i++) {
-      r.rect(ax + 14 + i, ay - 8 + i, 1, 18 - i * 2, i === 8 ? PAL.outline : PAL.gold);
+    const dir = this.go;
+    const sx = dir.includes('left') ? -1 : dir.includes('right') ? 1 : 0;
+    const sy = dir.includes('up') ? -1 : dir.includes('down') ? 1 : 0;
+    const textOpt = { shadow: PAL.outline, scale: 3 };
+    if (sy === 0) {
+      // Yatay: sağda "GO →", solda "← GO" (sağ varsayılan konum eskisiyle aynı)
+      const y = 86;
+      if (sx > 0) {
+        const x = r.width - 74;
+        r.text('GO', x, y + 6, PAL.gold, textOpt);
+        this._drawArrow(r, x + 37, y + 13, sx, 0);
+      } else {
+        const x = 10;
+        this._drawArrow(r, x + 11, y + 13, sx, 0);
+        r.text('GO', x + 28, y + 6, PAL.gold, textOpt);
+      }
+      return;
     }
-    r.rect(ax, ay - 3, 14, 2, PAL.yellow);
+    // Dikey / çapraz: ok yazının üstünde (yukarı) ya da altında (aşağı); yatay konum yöne göre
+    const cx = sx < 0 ? 28 : sx > 0 ? r.width - 28 : Math.round(r.width / 2);
+    const textY = sy < 0 ? 78 : 62;
+    const arrowY = sy < 0 ? 62 : 90;
+    r.text('GO', cx - 12, textY, PAL.gold, textOpt);
+    this._drawArrow(r, cx, arrowY, sx, sy);
+  }
+
+  /** Piksel ok (merkez cx,cy; yön sx,sy ∈ {-1,0,1}). Yatay/dikey: dikdörtgenlerden, çapraz: basamaklı. */
+  _drawArrow(r, cx, cy, sx, sy) {
+    if (sx !== 0 && sy !== 0) {
+      // Çapraz: ucu (tx,ty), gövde ucun gerisine doğru, uçta iki kollu "L" başı
+      const tx = cx + sx * 9;
+      const ty = cy + sy * 9;
+      for (let k = 0; k <= 16; k++) r.rect(tx - sx * k - 3, ty - sy * k - 3, 6, 6, PAL.outline);
+      for (let k = 0; k <= 10; k++) {
+        r.rect(tx - sx * k - 3, ty - 3, 6, 6, PAL.outline);
+        r.rect(tx - 3, ty - sy * k - 3, 6, 6, PAL.outline);
+      }
+      for (let k = 0; k <= 16; k++) r.rect(tx - sx * k - 2, ty - sy * k - 2, 4, 4, PAL.gold);
+      for (let k = 0; k <= 10; k++) {
+        r.rect(tx - sx * k - 2, ty - 2, 4, 4, PAL.gold);
+        r.rect(tx - 2, ty - sy * k - 2, 4, 4, PAL.gold);
+      }
+      return;
+    }
+    // Sağ yönlü ok dikdörtgenleri (merkeze göre), sonra yöne döndür
+    const parts = [[-10, -4, 22, 10, PAL.outline], [-9, -3, 14, 8, PAL.gold]];
+    for (let i = 0; i < 9; i++) parts.push([5 + i, -8 + i, 1, 18 - i * 2, i === 8 ? PAL.outline : PAL.gold]);
+    parts.push([-9, -3, 14, 2, PAL.yellow]);
+    for (const [x, y, w, h, col] of parts) {
+      let rx = x;
+      let ry = y;
+      let rw = w;
+      let rh = h;
+      if (sx < 0) rx = -x - w;
+      else if (sy < 0) { rx = y; ry = -x - w; rw = h; rh = w; }
+      else if (sy > 0) { rx = -y - h; ry = x; rw = h; rh = w; }
+      r.rect(cx + rx, cy + ry, rw, rh, col);
+    }
   }
 
   /** Ekran alanı: dalga bilgisi. */
