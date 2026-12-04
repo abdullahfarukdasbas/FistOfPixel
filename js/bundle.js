@@ -351,7 +351,6 @@ const CONFIG = Object.freeze({
     CRUSH_DAMAGE: 25,
     ACID_DAMAGE: 12,            // Paket A: asit havuzu
     ACID_BOUNCE: 340,           // asitten geri sıçrama (≈46px, 2 tile derin havuzdan çıkarır)
-    BEAM_DAMAGE: 20,            // Paket A: tünel kirişi
     LASER_DAMAGE: 16,           // Paket B: zamanlı lazer
     QUICKSAND_DAMAGE: 12,       // Paket C: batan kum dibe batma hasarı
     QUICKSAND_BOUNCE: 340,      // batan kumdan yukarı fırlatma
@@ -3761,9 +3760,6 @@ class SFX {
     on('player:acid', () => this.s_acid());
     on('bridge:shake', (e) => this.s_creak(e));
     on('bridge:fall', (e) => this.s_bridgeFall(e));
-    on('beam:warn', () => this.s_trainHorn());
-    on('beam:pass', () => this.s_beamWhoosh());
-    on('player:beam', () => this.s_block());
 
     // Paket B tehlikeleri
     on('laser:warn', (e) => this.s_laserWarn(e));
@@ -4111,10 +4107,6 @@ class SFX {
       this._t({ wave: 'square', freq: f, when: t + d, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.45, release: 0.15, vol: 0.06 });
       this._t({ wave: 'square', freq: f, when: t + 0.75, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.3, release: 0.15, vol: 0.06 });
     }
-  }
-
-  s_beamWhoosh() {
-    this._n({ filter: 'bandpass', cutoff: 400, cutoffEnd: 2400, q: 0.9, attack: 0.15, decay: 0.3, sustain: 0.4, release: 0.3, vol: 0.14 });
   }
 
   // ---------------- Paket B ----------------
@@ -6033,9 +6025,6 @@ const PAL = Object.freeze({
   railDark: '#4a4a52',
   sleeper: '#4e3624',
   pole: '#3a2a22',
-  beam: '#3c3a44',
-  beamLight: '#5e5c68',
-  beamDark: '#24222a',
   hazard: '#f7d354',
 
   // ---------------- Bölüm 6: Demir Fabrika ----------------
@@ -13606,7 +13595,6 @@ function hazardRects(level) {
   for (const i of level.icicles) add(i.x - 6, i.top, 12, i.floor - i.top);
   for (const p of level.pads) add(p.x, p.y - 8, p.w, 8);
   for (const m of level.movingLasers) add(m.x0 - 4, m.y0, m.x1 - m.x0 + 8, m.y1 - m.y0);
-  for (const b of level.beamZones) add(b.x0, b.roofY, b.x1 - b.x0, 6 * TS);
   for (const v of level.risingLavas) add(v.x0, v.baseY - 16, v.x1 - v.x0, v.bottomY - v.baseY + 16);
   return out;
 }
@@ -20478,7 +20466,6 @@ class LevelFeatures {
     // F4 (S5): geri sayım — { left, total, label, running }
     const secs = L.timer ? Math.round(L.timer.seconds * diff('TIMER')) : 0;   // F5 zorluk: geri sayım süresi
     this.timer = L.timer ? { left: secs, total: secs, label: L.timer.label || 'SURE', running: true, stopOn: L.timer.stopOn || 'objectives', tick: Math.ceil(secs) } : null;
-    bus.on('timer:stop', () => this.stopTimer(), scene);
 
     // Kristaller: kayıtta alınmış olanlar soluk "hayalet" olarak görünür, tekrar puan vermez
     const save = scene.game.save;
@@ -22242,8 +22229,6 @@ class Level {
     this.walls = [];
 
     // ---------------- Paket A ----------------
-    /** Tünel kirişi bölgeleri: { x0, x1, roofY, interval } (Hazards → TunnelBeam) */
-    this.beamZones = [];
 
     // ---------------- Paket B ----------------
     /** Yürüyen bantlar: { x0, x1, y, dir, speed } (y = bant yüzeyi, dünya px) */
@@ -22450,15 +22435,6 @@ class Level {
     const p = new CrumblePlatform({ x: tx * TS, y: ty * TS, w: wTiles * TS });
     this.platforms.push(p);
     return p;
-  }
-
-  /**
-   * Tünel kirişi bölgesi (Bölüm 5): oyuncu [tx0, tx1] arasındayken kirişler aralıklarla
-   * sağdan gelir; çatı satırının (roofRow) hemen üstünde, yalnızca eğilerek geçilir.
-   * @param {number} [interval] iki kiriş arası (sn)
-   */
-  addBeamZone(tx0, tx1, roofRow, interval = 4.5) {
-    this.beamZones.push({ x0: tx0 * TS, x1: (tx1 + 1) * TS, roofY: roofRow * TS, interval });
   }
 
   /**
@@ -23136,7 +23112,7 @@ __M["js/world/Hazards.js"] = (function () {
   const { bus } = __M["js/core/EventBus.js"];
   const { PAL } = __M["js/gfx/Palette.js"];
 // Tehlike sistemi: diken tile'ları, dünya dışına düşme (çukur), FAZ 4 ezici tavanlar,
-// Paket A: asit havuzu (ACID tile) ve tünel kirişi (TunnelBeam),
+// Paket A: asit havuzu (ACID tile),
 // Paket B: yürüyen bant, zamanlı lazer, zıplama pedi, rüzgar,
 // Paket C: batan kum (QUICKSAND tile), kaygan buz parıltısı (ICE tile),
 //          düşen buz sarkıtı (Icicle) ve yaylı tente (awning jump pad),
@@ -23245,56 +23221,6 @@ class Crusher {
       r.rect(this.x + 3, this.downY + this.h - 2, this.w - 6, 2, '#140c1c');
       r.setAlpha(1);
     }
-  }
-}
-
-const BEAM = Object.freeze({
-  WARN: 1.3,
-  SPEED: 300,
-  W: 18,
-  GAP: 21,
-  HEIGHT: 150,
-  SPAWN_AHEAD: 260,
-});
-
-class TunnelBeam {
-  constructor(x, roofY) {
-    this.x = x;
-    this.prevX = x;
-    this.roofY = roofY;
-    this.bottom = roofY - BEAM.GAP;
-    this.top = this.bottom - BEAM.HEIGHT;
-    this.w = BEAM.W;
-    this.dead = false;
-  }
-
-  get box() {
-    return { x: this.x, y: this.top, w: this.w, h: this.bottom - this.top };
-  }
-
-  update(dt) {
-    this.prevX = this.x;
-    this.x -= BEAM.SPEED * dt;
-  }
-
-  render(r, alpha) {
-    const x = r.snap(this.prevX + (this.x - this.prevX) * alpha);
-    const b = this.bottom;
-    r.setAlpha(0.35);
-    r.rect(x - 10, this.top, this.w + 20, b - this.top, PAL.beamDark);
-    r.setAlpha(1);
-    r.rect(x, this.top, this.w, b - this.top, PAL.beam);
-    r.rect(x, this.top, 2, b - this.top, PAL.beamLight);
-    r.rect(x + this.w - 3, this.top, 3, b - this.top, PAL.beamDark);
-    for (let y = this.top + 6; y < b - 8; y += 12) {
-      r.rect(x + 4, y, this.w - 8, 1, PAL.beamDark);
-      r.pixel(x + 5, y + 3, PAL.rivet);
-      r.pixel(x + this.w - 6, y + 3, PAL.rivet);
-    }
-    for (let i = 0; i < 4; i++) {
-      r.rect(x, b - 8 + i * 2, this.w, 2, i % 2 ? PAL.outline : PAL.hazard);
-    }
-    r.rect(x - 2, b - 1, this.w + 4, 1, PAL.outline);
   }
 }
 
@@ -23447,12 +23373,7 @@ class Hazards {
 
     this.lava = level.theme === 'factory' || level.theme === 'imperial_citadel' || level.theme === 'volcano' || level.theme === 'omega_reactor';
     this.crushers = (level.crushers || []).map((d) => new Crusher(d));
-    this.zones = (level.beamZones || []).map((z) => ({ ...z, timer: 2.5, warned: false }));
-    this.beams = [];
-    this.warnTimer = 0;
-    this.warnRoofY = 0;
     this.time = 0;
-    this.playerX = 0;
   }
 
   update(dt, player = null) {
@@ -23462,34 +23383,6 @@ class Hazards {
     if (this.tempLowGravity > 0) this.tempLowGravity = Math.max(0, this.tempLowGravity - dt);
     for (const c of this.crushers) c.update(dt);
     for (const ic of this.icicles) ic.update(dt, player);
-    if (this.warnTimer > 0) this.warnTimer -= dt;
-    if (player) this.playerX = player.cx;
-    for (const z of this.zones) {
-      const inside = player && player.alive && player.cx >= z.x0 && player.cx <= z.x1;
-      if (!inside) {
-        z.timer = Math.max(z.timer, BEAM.WARN + 0.6);
-        z.warned = false;
-        continue;
-      }
-      z.timer -= dt;
-      if (!z.warned && z.timer <= BEAM.WARN) {
-        z.warned = true;
-        this.warnTimer = BEAM.WARN + 0.8;
-        this.warnRoofY = z.roofY;
-        bus.emit('beam:warn', { x: player.cx + BEAM.SPAWN_AHEAD, y: z.roofY });
-      }
-      if (z.timer <= 0) {
-        this.beams.push(new TunnelBeam(player.cx + BEAM.SPAWN_AHEAD, z.roofY));
-        bus.emit('beam:pass', { x: player.cx + BEAM.SPAWN_AHEAD, y: z.roofY });
-        z.timer = z.interval;
-        z.warned = false;
-      }
-    }
-    for (const b of this.beams) {
-      b.update(dt);
-      if (b.x + b.w < this.playerX - 320) b.dead = true;
-    }
-    if (this.beams.length) this.beams = this.beams.filter((b) => !b.dead);
     this._updatePaketB(dt, player);
     this._updatePaketD(dt, player);
   }
@@ -23773,12 +23666,6 @@ class Hazards {
         return { type: 'crush', x: b.x + b.w / 2, y: b.y + b.h };
       }
     }
-    for (const bm of this.beams) {
-      const b = bm.box;
-      if (aabbOverlapRaw(box.x, box.y, box.w, box.h, b.x, b.y, b.w, b.h)) {
-        return { type: 'beam', x: b.x + b.w + 12, y: bm.bottom };
-      }
-    }
     for (const l of this.lasers) {
       if (l.state !== 'on') continue;
       const hx = l.x - LASER.HURT_W / 2;
@@ -23866,11 +23753,6 @@ class Hazards {
     this._renderQuicksand(r, camX, camW);
     this._renderFlamePipes(r, camX, camW);
     this._renderAcidDrops(r, alpha, camX, camW);
-    for (const b of this.beams) {
-      if (b.x + b.w < camX - 30 || b.x > camX + camW + 30) continue;
-      b.render(r, alpha);
-    }
-    this._renderBeamWarning(r, camX, camW);
     this._renderLasers(r, alpha, camX, camW);
     this._renderWind(r, camX, camW);
   }
@@ -24188,20 +24070,6 @@ class Hazards {
     }
   }
 
-  _renderBeamWarning(r, camX, camW) {
-    if (this.warnTimer <= 0) return;
-    if (Math.floor(this.warnTimer * 6) % 2 === 0) return;
-    const x = camX + camW - 70;
-    const y = this.warnRoofY - 66;
-    r.rect(x - 2, y - 2, 60, 22, PAL.outline);
-    r.rect(x - 1, y - 1, 58, 20, PAL.hazard);
-    r.rect(x + 1, y + 1, 54, 16, PAL.outline);
-    r.text('EGIL!', x + 22, y + 4, PAL.hazard, { scale: 2, align: 'center' });
-    r.text('S', x + 48, y + 6, PAL.white);
-    r.rect(x - 14, y + 7, 8, 4, PAL.hazard);
-    for (let i = 0; i < 5; i++) r.rect(x - 18 + i, y + 9 - i, 1, 1 + i * 2, PAL.hazard);
-  }
-
   drawDebug(r, camX, camY) {
     const L = this.level;
     const c0 = Math.max(0, Math.floor(camX / TS));
@@ -24214,13 +24082,6 @@ class Hazards {
           r.strokeRect(x * TS + SPIKE_BOX.x, y * TS + SPIKE_BOX.y, SPIKE_BOX.w, SPIKE_BOX.h, '#ff004d');
         }
       }
-    }
-    for (const bm of this.beams) {
-      const b = bm.box;
-      r.strokeRect(b.x, b.y, b.w, b.h, '#ff004d');
-    }
-    for (const z of this.zones) {
-      r.strokeRect(z.x0, z.roofY - 2, z.x1 - z.x0, 2, '#feae34');
     }
     for (const l of this.lasers) {
       r.strokeRect(l.x - LASER.HURT_W / 2, l.y0, LASER.HURT_W, l.y1 - l.y0, l.state === 'on' ? '#ff004d' : '#feae34');
@@ -24256,7 +24117,7 @@ class Hazards {
   }
 }
 
-return { Crusher, TunnelBeam, Icicle, Hazards };
+return { Crusher, Icicle, Hazards };
 })();
 if (__late["js/world/Hazards.js"]) for (const f of __late["js/world/Hazards.js"]) f();
 
@@ -26396,10 +26257,6 @@ class Player extends Entity {
       if (this.takeDamage(P.ACID_DAMAGE, hz.x, { knockY: P.ACID_BOUNCE })) {
         this.vx *= 0.5;
         bus.emit('player:acid', { x: this.cx, y: this.bottom });
-      }
-    } else if (hz.type === 'beam') {
-      if (this.takeDamage(P.BEAM_DAMAGE, hz.x, { knockY: 150 })) {
-        bus.emit('player:beam', { x: this.cx, y: this.cy });
       }
     } else if (hz.type === 'laser') {
       if (this.takeDamage(P.LASER_DAMAGE, hz.x, { knockY: 170 })) {
@@ -37393,8 +37250,6 @@ class LevelScene extends Scene {
         this.particles.sparkle(e.x, e.y - 2, PAL.acidLight);
       }
     }, this);
-    bus.on('player:beam', () => cam.addTrauma(0.45), this);
-    bus.on('beam:pass', () => cam.addTrauma(0.1), this);
     bus.on('bridge:fall', (e) => this.particles.debris(e.x, e.y + 2, 'wood', 6), this);
     bus.on('bridge:respawn', (e) => this.particles.dust(e.x, e.y, 2, 6), this);
     bus.on('crusher:warn', (e) => {
@@ -40388,7 +40243,7 @@ const ROWS = [
   ['DUKKANDAN CIK', 'ESC / K', 'B', 'GERI'],
   ['SISTEM', null, null],
   ['DURAKLAT', 'ESC / P', 'START', 'II'],
-  ['SES AC / KAPA - CRT - DEBUG', 'M  -  F4  -  F3', '-', '-'],
+  ['SES AC / KAPA - CRT', 'M  -  F4', '-', '-'],
 ];
 
 class ControlsScreen extends Scene {

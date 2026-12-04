@@ -140,9 +140,6 @@ export class SFX {
     on('player:acid', () => this.s_acid());
     on('bridge:shake', (e) => this.s_creak(e));
     on('bridge:fall', (e) => this.s_bridgeFall(e));
-    on('beam:warn', () => this.s_trainHorn());
-    on('beam:pass', () => this.s_beamWhoosh());
-    on('player:beam', () => this.s_block());
 
     // Paket B tehlikeleri
     on('laser:warn', (e) => this.s_laserWarn(e));
@@ -490,10 +487,6 @@ export class SFX {
       this._t({ wave: 'square', freq: f, when: t + d, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.45, release: 0.15, vol: 0.06 });
       this._t({ wave: 'square', freq: f, when: t + 0.75, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.3, release: 0.15, vol: 0.06 });
     }
-  }
-
-  s_beamWhoosh() {
-    this._n({ filter: 'bandpass', cutoff: 400, cutoffEnd: 2400, q: 0.9, attack: 0.15, decay: 0.3, sustain: 0.4, release: 0.3, vol: 0.14 });
   }
 
   // ---------------- Paket B ----------------

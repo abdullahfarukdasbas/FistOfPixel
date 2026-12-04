@@ -128,7 +128,6 @@ function hazardRects(level) {
   for (const i of level.icicles) add(i.x - 6, i.top, 12, i.floor - i.top);
   for (const p of level.pads) add(p.x, p.y - 8, p.w, 8);
   for (const m of level.movingLasers) add(m.x0 - 4, m.y0, m.x1 - m.x0 + 8, m.y1 - m.y0);
-  for (const b of level.beamZones) add(b.x0, b.roofY, b.x1 - b.x0, 6 * TS);
   for (const v of level.risingLavas) add(v.x0, v.baseY - 16, v.x1 - v.x0, v.bottomY - v.baseY + 16);
   return out;
 }

@@ -342,7 +342,6 @@ export const CONFIG = Object.freeze({
     CRUSH_DAMAGE: 25,
     ACID_DAMAGE: 12,            // Paket A: asit havuzu
     ACID_BOUNCE: 340,           // asitten geri sıçrama (≈46px, 2 tile derin havuzdan çıkarır)
-    BEAM_DAMAGE: 20,            // Paket A: tünel kirişi
     LASER_DAMAGE: 16,           // Paket B: zamanlı lazer
     QUICKSAND_DAMAGE: 12,       // Paket C: batan kum dibe batma hasarı
     QUICKSAND_BOUNCE: 340,      // batan kumdan yukarı fırlatma

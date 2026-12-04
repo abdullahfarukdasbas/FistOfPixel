@@ -1300,10 +1300,6 @@ export class Player extends Entity {
         this.vx *= 0.5;
         bus.emit('player:acid', { x: this.cx, y: this.bottom });
       }
-    } else if (hz.type === 'beam') {
-      if (this.takeDamage(P.BEAM_DAMAGE, hz.x, { knockY: 150 })) {
-        bus.emit('player:beam', { x: this.cx, y: this.cy });
-      }
     } else if (hz.type === 'laser') {
       if (this.takeDamage(P.LASER_DAMAGE, hz.x, { knockY: 170 })) {
         bus.emit('player:laser', { x: this.cx, y: this.cy });

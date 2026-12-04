@@ -31,7 +31,7 @@ const ROWS = [
   ['DUKKANDAN CIK', 'ESC / K', 'B', 'GERI'],
   ['SISTEM', null, null],
   ['DURAKLAT', 'ESC / P', 'START', 'II'],
-  ['SES AC / KAPA - CRT - DEBUG', 'M  -  F4  -  F3', '-', '-'],
+  ['SES AC / KAPA - CRT', 'M  -  F4', '-', '-'],
 ];
 
 export class ControlsScreen extends Scene {

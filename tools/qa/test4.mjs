@@ -129,7 +129,6 @@ assert(L.levelId === 'train' && game.music.playing === 'train', 'forest -> train
 // ---------- Train (acik yuk vagonu + vagon atlayisi) ----------
 // F3: tren kovalamacali; atlayis testinde patlama cephesi devre disi
 L.features.chase.state = 'done';
-assert(L.level.beamZones.length === 0 && L.hazards.beams.length === 0, 'train: no tunnel-beam zones');
 assert(L.features.crystalTotal === 3 && L.level.crystals.map((c) => c.index).join() === '0,1,2', 'train: exactly 3 crystals, indices 0,1,2');
 {
   const lv = L.level;

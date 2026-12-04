@@ -64,8 +64,6 @@ export class Level {
     this.walls = [];
 
     // ---------------- Paket A ----------------
-    /** Tünel kirişi bölgeleri: { x0, x1, roofY, interval } (Hazards → TunnelBeam) */
-    this.beamZones = [];
 
     // ---------------- Paket B ----------------
     /** Yürüyen bantlar: { x0, x1, y, dir, speed } (y = bant yüzeyi, dünya px) */
@@ -272,15 +270,6 @@ export class Level {
     const p = new CrumblePlatform({ x: tx * TS, y: ty * TS, w: wTiles * TS });
     this.platforms.push(p);
     return p;
-  }
-
-  /**
-   * Tünel kirişi bölgesi (Bölüm 5): oyuncu [tx0, tx1] arasındayken kirişler aralıklarla
-   * sağdan gelir; çatı satırının (roofRow) hemen üstünde, yalnızca eğilerek geçilir.
-   * @param {number} [interval] iki kiriş arası (sn)
-   */
-  addBeamZone(tx0, tx1, roofRow, interval = 4.5) {
-    this.beamZones.push({ x0: tx0 * TS, x1: (tx1 + 1) * TS, roofY: roofRow * TS, interval });
   }
 
   /**

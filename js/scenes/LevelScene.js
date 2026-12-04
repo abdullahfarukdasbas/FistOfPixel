@@ -610,8 +610,6 @@ export class LevelScene extends Scene {
         this.particles.sparkle(e.x, e.y - 2, PAL.acidLight);
       }
     }, this);
-    bus.on('player:beam', () => cam.addTrauma(0.45), this);
-    bus.on('beam:pass', () => cam.addTrauma(0.1), this);
     bus.on('bridge:fall', (e) => this.particles.debris(e.x, e.y + 2, 'wood', 6), this);
     bus.on('bridge:respawn', (e) => this.particles.dust(e.x, e.y, 2, 6), this);
     bus.on('crusher:warn', (e) => {

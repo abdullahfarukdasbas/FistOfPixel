@@ -248,9 +248,6 @@ export const PAL = Object.freeze({
   railDark: '#4a4a52',
   sleeper: '#4e3624',
   pole: '#3a2a22',
-  beam: '#3c3a44',
-  beamLight: '#5e5c68',
-  beamDark: '#24222a',
   hazard: '#f7d354',
 
   // ---------------- Bölüm 6: Demir Fabrika ----------------

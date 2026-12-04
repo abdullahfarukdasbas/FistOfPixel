@@ -739,7 +739,6 @@ export class LevelFeatures {
     // F4 (S5): geri sayım — { left, total, label, running }
     const secs = L.timer ? Math.round(L.timer.seconds * diff('TIMER')) : 0;   // F5 zorluk: geri sayım süresi
     this.timer = L.timer ? { left: secs, total: secs, label: L.timer.label || 'SURE', running: true, stopOn: L.timer.stopOn || 'objectives', tick: Math.ceil(secs) } : null;
-    bus.on('timer:stop', () => this.stopTimer(), scene);
 
     // Kristaller: kayıtta alınmış olanlar soluk "hayalet" olarak görünür, tekrar puan vermez
     const save = scene.game.save;
