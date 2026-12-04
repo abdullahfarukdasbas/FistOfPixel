@@ -133,8 +133,13 @@ export class Renderer {
     const physScale = Math.max(1, Math.floor(Math.min((availW * dpr) / this.width, (availH * dpr) / this.height)));
     // Tam ekranda (F11) tam sayı ölçek ekranı doldurmaz (üst/alt siyah boşluk): kesirli ölçekle pencereye
     // en çok sığacak büyüklüğe çık. Tampon yine tam sayı k'da kalır; CSS büyütmesi 'pixelated' ile keskin.
-    // Dokunmatik cihazda (ui/TouchControls `fill`) de ekranı doldur: telefonda tam sayı ölçek çok küçük kalır
-    const fs = !!this.fill || !!document.fullscreenElement || (window.screen && availW >= window.screen.width - 2 && availH >= window.screen.height - 2);
+    // Dokunmatik cihazda / kurulu PWA'da da ilk kareden itibaren ekranı doldur
+    const isMobilePwa = !!(
+      window.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)')?.matches
+      || window.matchMedia?.('(pointer: coarse)')?.matches
+      || navigator.standalone
+    );
+    const fs = !!this.fill || isMobilePwa || !!document.fullscreenElement || (window.screen && availW >= window.screen.width - 2 && availH >= window.screen.height - 2);
     const fitScale = Math.min((availW * dpr) / this.width, (availH * dpr) / this.height);
     this.scale = (fs ? Math.max(physScale, fitScale) : physScale) / dpr;
     // Backing buffer cihaz çözünürlüğünde: oyun 384×216 birimle çizilir, ctx k kat ölçekler.
@@ -147,12 +152,13 @@ export class Renderer {
     }
     let cssW = this.width * this.scale;
     let cssH = this.height * this.scale;
-    // 16:10 gibi 16:9'dan farklı ekranlarda uniform ölçek üst/alt (veya yan) siyah boşluk bırakır.
-    // Tam ekranda sapma %20'yi geçmiyorsa görüntü pencereyi iki eksende de doldurur (hafif esner).
-    if (fs) {
+    // 16:10 veya 20:9/21:9 gibi geniş ekranlarda uniform ölçek yanlarda siyah boşluk bırakır.
+    // Yatay tam ekranda (mobilde 21:9'a kadar %45, masaüstünde %20) görüntü pencereyi tam doldurur.
+    if (fs && availW >= availH) {
       const ax = availW / cssW;
       const ay = availH / cssH;
-      if (Math.max(ax, ay) / Math.min(ax, ay) <= 1.2) { cssW = availW; cssH = availH; }
+      const maxStretch = (this.fill || isMobilePwa) ? 1.45 : 1.2;
+      if (Math.max(ax, ay) / Math.min(ax, ay) <= maxStretch) { cssW = availW; cssH = availH; }
     }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;

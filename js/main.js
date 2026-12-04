@@ -78,6 +78,7 @@ function boot() {
   else game.start('menu');
 
   window.__game = game;
+  document.body?.classList?.add('ready');
 }
 
 if (document.readyState === 'loading') {

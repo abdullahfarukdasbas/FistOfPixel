@@ -15,22 +15,27 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="boot" aria-hidden="true">
+    <img src="icons/icon.svg" alt="" width="72" height="72">
+    <div class="boot-title">FIST OF PIXEL</div>
+    <div class="boot-bar"></div>
+  </div>
   <div id="stage">
     <canvas id="game" width="384" height="216" tabindex="0" aria-label="FIST OF PIXEL oyun alanı"></canvas>
     <div id="crt" aria-hidden="true"></div>
   </div>
   <noscript>FIST OF PIXEL için JavaScript gereklidir.</noscript>
   <script>
-    // Çift tıklayıp file:// ile açılınca tarayıcılar ES modüllerini engeller:
-    // o durumda tek dosyalık derlenmiş sürüm (js/bundle.js) yüklenir.
-    // Sunucu (http://) üzerinden açılınca kaynak modüller doğrudan kullanılır.
+    // Yerel geliştirmede (localhost) kaynak ES modülleri doğrudan yüklenir;
+    // canlı yayında (HTTPS) ve file:// açılışında tek dosyalık js/bundle.js kullanılır (129 istek yerine 1 istek).
     (function () {
       var s = document.createElement('script');
-      if (location.protocol === 'file:') {
-        s.src = 'js/bundle.js';
-      } else {
+      var isDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (isDev) {
         s.type = 'module';
         s.src = 'js/main.js';
+      } else {
+        s.src = 'js/bundle.js';
       }
       document.body.appendChild(s);
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {

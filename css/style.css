@@ -33,12 +33,69 @@ body {
 
 #game {
   display: block;
-  /* Renderer.js genişlik/yüksekliği tam sayı katıyla ayarlar */
+  /* Renderer.js genişlik/yüksekliği ayarlar; ilk kare çizilene kadar gizli kalır */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   outline: none;
   box-shadow: 0 0 0 2px #000, 0 0 40px rgba(0, 0, 0, 0.8);
   background: #000;
+  opacity: 0;
+  transition: opacity 0.16s ease-out;
+}
+
+body.ready #game {
+  opacity: 1;
+}
+
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(ellipse at center, #16131f 0%, #0b0a12 70%);
+  transition: opacity 0.18s ease-out, visibility 0.18s ease-out;
+}
+
+#boot img {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+#boot .boot-title {
+  color: #feae34;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+}
+
+#boot .boot-bar {
+  width: 140px;
+  height: 4px;
+  background: #231f33;
+  overflow: hidden;
+}
+
+#boot .boot-bar::after {
+  content: '';
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: #e43b44;
+  animation: bootSlide 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes bootSlide {
+  from { transform: translateX(0); }
+  to { transform: translateX(125%); }
+}
+
+body.ready #boot {
+  display: none;
 }
 
 /* Hafif CRT scanline katmanı — canvas'ın tam üzerine oturur */

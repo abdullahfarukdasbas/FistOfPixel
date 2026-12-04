@@ -21,8 +21,9 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js icons css js _site/
-          rm -f _site/js/bundle.js
+          cp -r index.html manifest.webmanifest sw.js icons css _site/
+          mkdir -p _site/js
+          cp js/bundle.js _site/js/bundle.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
