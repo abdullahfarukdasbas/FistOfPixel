@@ -43,7 +43,7 @@ export const CONFIG = Object.freeze({
     debug:   ['F3'],
     mute:    ['KeyM'],
     crt:     ['F4'],
-    nightmare: ['KeyN'],   // Bölüm Seç: KAMPANYA <-> KABUS
+    nightmare: ['KeyN'],   // Bölüm Seç: HIKAYE <-> KABUS
   }),
 
   // Standart gamepad eşlemesi (buton indeksleri)
@@ -57,7 +57,7 @@ export const CONFIG = Object.freeze({
     pause:   [9],          // Start
     confirm: [0, 9],
     back:    [1, 8],
-    nightmare: [4],        // Bölüm Seç: LB = KAMPANYA / KABUS
+    nightmare: [4],        // Bölüm Seç: LB = HIKAYE / KABUS
     left:    [14],
     right:   [15],
     up:      [12],

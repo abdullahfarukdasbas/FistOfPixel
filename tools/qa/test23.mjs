@@ -243,7 +243,7 @@ await tap('KeyN'); await run(5);
 assert(ls.nightmareView === true, 'N after the campaign is done: nightmare view');
 cap = fakeR();
 ls.render(cap.r);
-assert(cap.texts.includes('KABUS KAMPANYASI') || cap.texts.some((s) => s.includes('KABUS ILERLEMESI: 0/16')), 'nightmare view draws its own header / strip');
+assert(cap.texts.includes('KABUS HIKAYESI') || cap.texts.some((s) => s.includes('KABUS ILERLEMESI: 0/16')), 'nightmare view draws its own header / strip');
 assert(cap.overlays.includes(PAL.nightmareCardDark), 'nightmare level select uses the nightmare backdrop color');
 ls._card(cap.r, LL.LEVELS[1], 1, 10, 10);
 assert(cap.texts.includes('KILITLI'), 'in nightmare, level 2 is locked until level 1 is conquered');
@@ -388,7 +388,7 @@ L = await load('omega');
 L._showComplete(true);
 await run(10);
 sc = game.scenes.top;
-assert(sc.victory && sc.notice === 'KABUS KAMPANYASI ACILDI!' && save.campaignDone && save.nightmareOpen(), 'finishing the main campaign announces the nightmare campaign');
+assert(sc.victory && sc.notice === 'KABUS HIKAYESI ACILDI!' && save.campaignDone && save.nightmareOpen(), 'finishing the main campaign announces the nightmare campaign');
 assert(save.isCostumeUnlocked('ice') && save.nightmareDoneCount() === 0, 'campaign costume still unlocks; nightmare starts empty');
 void goldK; void waveN;
 

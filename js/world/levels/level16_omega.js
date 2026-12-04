@@ -23,7 +23,7 @@ export function buildOmega() {
   L.title = 'BOLUM 16: OMEGA REAKTOR';
   L.theme = 'omega_reactor';
   L.next = null; // 16 Bölümlük Kampanya Gerçek Finali
-  L.victoryTitle = 'KAMPANYA TAMAMLANDI!';
+  L.victoryTitle = 'HIKAYE TAMAMLANDI!';
   L.victoryText = 'OMEGA CEKIRDEK YOK EDILDI - 16 BOLUM ZAFERLE BITTI!';
   L.timer = { seconds: CONFIG.LEVEL_TUNING.TIMER.omega, label: 'REAKTOR ERIYOR' };
   L.parTime = 200;

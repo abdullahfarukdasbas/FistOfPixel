@@ -52,7 +52,7 @@ const CONFIG = Object.freeze({
     debug:   ['F3'],
     mute:    ['KeyM'],
     crt:     ['F4'],
-    nightmare: ['KeyN'],   // Bölüm Seç: KAMPANYA <-> KABUS
+    nightmare: ['KeyN'],   // Bölüm Seç: HIKAYE <-> KABUS
   }),
 
   // Standart gamepad eşlemesi (buton indeksleri)
@@ -66,7 +66,7 @@ const CONFIG = Object.freeze({
     pause:   [9],          // Start
     confirm: [0, 9],
     back:    [1, 8],
-    nightmare: [4],        // Bölüm Seç: LB = KAMPANYA / KABUS
+    nightmare: [4],        // Bölüm Seç: LB = HIKAYE / KABUS
     left:    [14],
     right:   [15],
     up:      [12],
@@ -2992,7 +2992,7 @@ class SaveSystem {
     switch (rule.type) {
       case 'stars': return `${rule.n} YILDIZ GEREKLI`;
       case 'crystals': return `${rule.n} KRISTAL GEREKLI`;
-      case 'campaign': return 'KAMPANYAYI BITIR';
+      case 'campaign': return 'HIKAYEYI BITIR';
       case 'challenge': {
         const info = LEVELS.includes(rule.level) ? challengesFor(rule.level).find((d) => d.reward && d.reward.costume === id) : null;
         return info ? `GOREV: ${info.text}` : 'MEYDAN OKUMA GEREKLI';
@@ -5579,7 +5579,7 @@ const STORY = Object.freeze({
   nightmare_end: {
     theme: 'omega_reactor', music: 'omega', title: 'KABUS', cast: 'omega',
     lines: [
-      { who: 'n', text: 'KABUS KAMPANYASI BITTI. OMEGA CEKIRDEGIN SON YANKISI DE SUSTU.' },
+      { who: 'n', text: 'KABUS HIKAYESI BITTI. OMEGA CEKIRDEGIN SON YANKISI DE SUSTU.' },
       { who: 'omega', text: 'SENI... DAHA SERT BIR KABUSTA DENEDIM. YINE DE AYAKTA KALDIN.' },
       { who: 'hero', text: 'HER KABUSUN BIR SABAHI VAR. BU SABAH BENIM.' },
       { who: 'n', text: 'PIKSEL VADISI ARTIK GERCEKTEN GUVENDE. KABUS FETHEDILDI!' },
@@ -9241,7 +9241,7 @@ const GEO = {
   ninja: { W: 24, H: 30, cx: 12, torsoW: 7, torsoH: 7, torsoTop: 11, headS: 7, legT: 3, armT: 2, k: 1 },
   brute: { W: 32, H: 36, cx: 15, torsoW: 13, torsoH: 10, torsoTop: 12, headS: 9, legT: 4, armT: 3, k: 1.2 },
   // Paket A ara boss: Büyük Kalkanlı Şampiyon (iri yarı pozları, %50 daha uzun uzuvlar)
-  champion: { W: 42, H: 46, cx: 20, torsoW: 16, torsoH: 13, torsoTop: 16, headS: 10, legT: 5, armT: 4, k: 1.5 },
+  champion: { W: 52, H: 46, cx: 20, torsoW: 16, torsoH: 13, torsoTop: 16, headS: 10, legT: 5, armT: 4, k: 1.5 },
 };
 
 /** Uzuv vektörlerini ölçekler (iri yarı için daha uzun bacak/kol). */
@@ -9781,6 +9781,17 @@ const BRUTE_POSES = {
   air: { ...BASE_POSES.air, shield: 'down' },
 };
 
+// Şampiyon: kalkan ön koldadır; yumruk kalkanın arkasında kaybolmasın diye vuruş "kalkan darbesi" olarak çizilir
+// (kol öne uzanır, kalkan öne çıkar). Hazırlıkta gövde geri yatar, kalkanlı kol geri çekilir.
+const CHAMPION_POSES = {
+  ...BRUTE_POSES,
+  windup: { by: 1, lean: -2, aF: [[2, 3], [4, 3]], aB: [[-2, 2], [-5, 0]], lF: [[3, 4], [5, 9]], lB: [[-3, 4], [-5, 9]], shield: 'up' },
+  // Vurulma / havada: kalkanli kol asagida kalir (eskiden geriye savrulup kalkan yuzu kapatiyordu), bos kol savrulur
+  hurt: { by: 1, lean: -1, hx: -1, aF: [[2, 4], [3, 6]], aB: [[-3, 1], [-5, -2]], lF: [[2, 5], [3, 9]], lB: [[-1, 5], [-1, 9]], shield: 'down' },
+  air: { by: 2, lean: -2, hx: -1, hy: 1, aF: [[2, 4], [3, 6]], aB: [[-3, -1], [-6, -3]], lF: [[3, -1], [7, 0]], lB: [[2, 2], [5, 4]], shield: 'down' },
+  attack: { by: 1, lean: 3, aF: [[4, 1], [8, 0]], aB: [[0, 4], [2, 5]], lF: [[3, 4], [7, 9]], lB: [[-3, 4], [-6, 9]], shield: 'up' },
+};
+
 /** Yere serilmiş (ölü/yerde) kare: hasar pozunu 90° yatırır. */
 function makeDown(sprite, W, H) {
   const pad = makeCanvas(Math.max(W, H), Math.max(W, H));
@@ -10006,7 +10017,7 @@ function buildEnemySprites() {
     ...buildSet('gunner', GUNNER_POSES, LOOKS.gunner, GEO.standard),
     ...buildSet('ninja', NINJA_POSES, LOOKS.ninja, GEO.ninja),
     ...buildSet('brute', BRUTE_POSES, LOOKS.brute, GEO.brute),
-    ...buildSet('champion', BRUTE_POSES, LOOKS.champion, GEO.champion),
+    ...buildSet('champion', CHAMPION_POSES, LOOKS.champion, GEO.champion),
     ...buildSet('bomber', BOMBER_POSES, LOOKS.bomber, GEO.standard),
     ...buildDroneSet(),
     proj_ebullet: buildSprite(9, 7, (p) => { p.ctx.translate(1, 1); drawEBullet(p); }, { outline: PAL.outline }),
@@ -20785,7 +20796,7 @@ function buildOmega() {
   L.title = 'BOLUM 16: OMEGA REAKTOR';
   L.theme = 'omega_reactor';
   L.next = null; // 16 Bölümlük Kampanya Gerçek Finali
-  L.victoryTitle = 'KAMPANYA TAMAMLANDI!';
+  L.victoryTitle = 'HIKAYE TAMAMLANDI!';
   L.victoryText = 'OMEGA CEKIRDEK YOK EDILDI - 16 BOLUM ZAFERLE BITTI!';
   L.timer = { seconds: CONFIG.LEVEL_TUNING.TIMER.omega, label: 'REAKTOR ERIYOR' };
   L.parTime = 200;
@@ -36586,6 +36597,8 @@ class LevelScene extends Scene {
     const input = this.game.input;
     for (const a of DIALOGUE_KEYS) input.consume(a);     // kapatan basış oyuna sızmasın (saldırı / zıplama tamponu)
     this.game.audio.duckMusic(false);
+    // Son boss konusmasi kapandiysa zafer / sonraki sahne beklemeden gelsin (eskiden 3 sn bos oyun ekrani kaliyordu)
+    if (this.victoryTimer > 0) this.victoryTimer = Math.min(this.victoryTimer, 0.1);
     bus.emit('dialogue:close', { type: this.dialogueType, byKey: d.completedByKey });
   }
 
@@ -36840,7 +36853,7 @@ class LevelScene extends Scene {
     let notice = '';
     if (this.bonusAnnounced.length > 0) notice = 'BONUS BOLUM ACILDI!';
     else if (this.nightmare && victory) notice = 'KABUS FETHEDILDI!';
-    else if (victory && chal.campaignNew) notice = 'KABUS KAMPANYASI ACILDI!';
+    else if (victory && chal.campaignNew) notice = 'KABUS HIKAYESI ACILDI!';
     const next = this.level.next;
     g.music.stop(0.4);
     const nightTitle = this.nightmare && victory;
@@ -39238,7 +39251,7 @@ class LevelSelect extends Scene {
     const save = this.game.save;
     if (!save.nightmareOpen()) {
       this.denyT = 0.8;
-      this.msg = 'KABUS ICIN ANA KAMPANYAYI BITIR';
+      this.msg = 'KABUS ICIN ANA HIKAYEYI BITIR';
       bus.emit('shop:deny', { id: 'nightmare' });
       return;
     }
@@ -39302,7 +39315,7 @@ class LevelSelect extends Scene {
     const nm = this.nightmareView;
     r.fadeOverlay(0.84, nm ? PAL.nightmareCardDark : PAL.black);
     const W = r.width;
-    PixelFont.draw(r, nm ? 'KABUS KAMPANYASI' : 'BOLUM SEC', W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    PixelFont.draw(r, nm ? 'KABUS HIKAYESI' : 'BOLUM SEC', W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
 
     // Kısım 1 / Kısım 2 sekmeleri
     const act = Math.floor(this.index / PER_ACT);
@@ -39353,7 +39366,7 @@ class LevelSelect extends Scene {
       r.text(msg, W / 2, by, this.denyT > 0 ? '#ff4d4d' : PAL.stone, { align: 'center', shadow: PAL.outline });
     }
     if (this.denyT > 0 && this.msg && open) r.text(this.msg, W / 2, by + 8, '#ff4d4d', { align: 'center', shadow: PAL.outline });
-    const nmHint = nm ? 'N: KAMPANYA' : this.game.save.nightmareOpen() ? 'N: KABUS' : 'N: KABUS (KILITLI)';
+    const nmHint = nm ? 'N: NORMAL MOD' : this.game.save.nightmareOpen() ? 'N: KABUS' : 'N: KABUS (KILITLI)';
     r.text(`YON: SEC  L: KISIM  ${nmHint}  ENTER: BASLA  ESC: GERI`, W / 2, r.height - 9, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
   }
 

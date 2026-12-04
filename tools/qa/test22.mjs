@@ -235,7 +235,7 @@ assert(save.checkCostumes().length === 0, 'fresh save: no costume unlocked');
 assert(CONFIG.COSTUMES.ORDER.length >= 3 && CONFIG.COSTUMES.ORDER.length <= 4, 'config defines 3-4 costumes');
 assert(CONFIG.COSTUMES.ORDER.every((id) => COSTUME_PAL[id] && CONFIG.COSTUMES.NAMES[id] && CONFIG.COSTUMES.UNLOCK[id]), 'every costume has palette, name and unlock rule');
 assert(save.costumeLockText('night') === '10 YILDIZ GEREKLI' && save.costumeLockText('gold') === '24 KRISTAL GEREKLI', 'lock texts: ' + save.costumeLockText('night') + ' / ' + save.costumeLockText('gold'));
-assert(save.costumeLockText('ice') === 'KAMPANYAYI BITIR' && /^GOREV: /.test(save.costumeLockText('neon')), 'lock texts: campaign + challenge');
+assert(save.costumeLockText('ice') === 'HIKAYEYI BITIR' && /^GOREV: /.test(save.costumeLockText('neon')), 'lock texts: campaign + challenge');
 save.data.stars = { village: 7, castle: 7, sewer: 7 };
 assert(save.totalStars() === 9 && save.checkCostumes().length === 0, '9 stars: night still locked');
 save.data.stars.forest = 1;

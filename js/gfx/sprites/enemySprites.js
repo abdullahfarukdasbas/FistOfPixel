@@ -19,7 +19,7 @@ const GEO = {
   ninja: { W: 24, H: 30, cx: 12, torsoW: 7, torsoH: 7, torsoTop: 11, headS: 7, legT: 3, armT: 2, k: 1 },
   brute: { W: 32, H: 36, cx: 15, torsoW: 13, torsoH: 10, torsoTop: 12, headS: 9, legT: 4, armT: 3, k: 1.2 },
   // Paket A ara boss: Büyük Kalkanlı Şampiyon (iri yarı pozları, %50 daha uzun uzuvlar)
-  champion: { W: 42, H: 46, cx: 20, torsoW: 16, torsoH: 13, torsoTop: 16, headS: 10, legT: 5, armT: 4, k: 1.5 },
+  champion: { W: 52, H: 46, cx: 20, torsoW: 16, torsoH: 13, torsoTop: 16, headS: 10, legT: 5, armT: 4, k: 1.5 },
 };
 
 /** Uzuv vektörlerini ölçekler (iri yarı için daha uzun bacak/kol). */
@@ -559,6 +559,17 @@ const BRUTE_POSES = {
   air: { ...BASE_POSES.air, shield: 'down' },
 };
 
+// Şampiyon: kalkan ön koldadır; yumruk kalkanın arkasında kaybolmasın diye vuruş "kalkan darbesi" olarak çizilir
+// (kol öne uzanır, kalkan öne çıkar). Hazırlıkta gövde geri yatar, kalkanlı kol geri çekilir.
+const CHAMPION_POSES = {
+  ...BRUTE_POSES,
+  windup: { by: 1, lean: -2, aF: [[2, 3], [4, 3]], aB: [[-2, 2], [-5, 0]], lF: [[3, 4], [5, 9]], lB: [[-3, 4], [-5, 9]], shield: 'up' },
+  // Vurulma / havada: kalkanli kol asagida kalir (eskiden geriye savrulup kalkan yuzu kapatiyordu), bos kol savrulur
+  hurt: { by: 1, lean: -1, hx: -1, aF: [[2, 4], [3, 6]], aB: [[-3, 1], [-5, -2]], lF: [[2, 5], [3, 9]], lB: [[-1, 5], [-1, 9]], shield: 'down' },
+  air: { by: 2, lean: -2, hx: -1, hy: 1, aF: [[2, 4], [3, 6]], aB: [[-3, -1], [-6, -3]], lF: [[3, -1], [7, 0]], lB: [[2, 2], [5, 4]], shield: 'down' },
+  attack: { by: 1, lean: 3, aF: [[4, 1], [8, 0]], aB: [[0, 4], [2, 5]], lF: [[3, 4], [7, 9]], lB: [[-3, 4], [-6, 9]], shield: 'up' },
+};
+
 /** Yere serilmiş (ölü/yerde) kare: hasar pozunu 90° yatırır. */
 function makeDown(sprite, W, H) {
   const pad = makeCanvas(Math.max(W, H), Math.max(W, H));
@@ -784,7 +795,7 @@ export function buildEnemySprites() {
     ...buildSet('gunner', GUNNER_POSES, LOOKS.gunner, GEO.standard),
     ...buildSet('ninja', NINJA_POSES, LOOKS.ninja, GEO.ninja),
     ...buildSet('brute', BRUTE_POSES, LOOKS.brute, GEO.brute),
-    ...buildSet('champion', BRUTE_POSES, LOOKS.champion, GEO.champion),
+    ...buildSet('champion', CHAMPION_POSES, LOOKS.champion, GEO.champion),
     ...buildSet('bomber', BOMBER_POSES, LOOKS.bomber, GEO.standard),
     ...buildDroneSet(),
     proj_ebullet: buildSprite(9, 7, (p) => { p.ctx.translate(1, 1); drawEBullet(p); }, { outline: PAL.outline }),

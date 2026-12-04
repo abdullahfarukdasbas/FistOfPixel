@@ -371,8 +371,8 @@ await run(60 * 8);
 ofb(); obm(); opd(); ovc();
 assert(booms >= 12 && powerDown === 1 && victoryEvt === 1,
   'chain explosions (' + booms + ') + reactor power-down -> Grand Finale Victory!');
-assert(top() === 'complete' && game.scenes.top.victory === true && game.scenes.top.title === 'KAMPANYA TAMAMLANDI!',
-  'Grand Finale Victory screen displayed with KAMPANYA TAMAMLANDI!');
+assert(top() === 'complete' && game.scenes.top.victory === true && game.scenes.top.title === 'HIKAYE TAMAMLANDI!',
+  'Grand Finale Victory screen displayed with HIKAYE TAMAMLANDI!');
 assert(game.scenes.top.rows.some((r) => r.label === 'TAMAMLANAN BOLUM' && r.suffix === '/16'),
   'Victory screen shows N/16 completed levels summary');
 assert(game.save.data.progress === null, 'active campaign progress cleared upon beating level 16');

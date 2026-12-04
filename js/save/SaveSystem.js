@@ -736,7 +736,7 @@ export class SaveSystem {
     switch (rule.type) {
       case 'stars': return `${rule.n} YILDIZ GEREKLI`;
       case 'crystals': return `${rule.n} KRISTAL GEREKLI`;
-      case 'campaign': return 'KAMPANYAYI BITIR';
+      case 'campaign': return 'HIKAYEYI BITIR';
       case 'challenge': {
         const info = LEVELS.includes(rule.level) ? challengesFor(rule.level).find((d) => d.reward && d.reward.costume === id) : null;
         return info ? `GOREV: ${info.text}` : 'MEYDAN OKUMA GEREKLI';

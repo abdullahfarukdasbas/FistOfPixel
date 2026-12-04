@@ -284,7 +284,7 @@ export const STORY = Object.freeze({
   nightmare_end: {
     theme: 'omega_reactor', music: 'omega', title: 'KABUS', cast: 'omega',
     lines: [
-      { who: 'n', text: 'KABUS KAMPANYASI BITTI. OMEGA CEKIRDEGIN SON YANKISI DE SUSTU.' },
+      { who: 'n', text: 'KABUS HIKAYESI BITTI. OMEGA CEKIRDEGIN SON YANKISI DE SUSTU.' },
       { who: 'omega', text: 'SENI... DAHA SERT BIR KABUSTA DENEDIM. YINE DE AYAKTA KALDIN.' },
       { who: 'hero', text: 'HER KABUSUN BIR SABAHI VAR. BU SABAH BENIM.' },
       { who: 'n', text: 'PIKSEL VADISI ARTIK GERCEKTEN GUVENDE. KABUS FETHEDILDI!' },

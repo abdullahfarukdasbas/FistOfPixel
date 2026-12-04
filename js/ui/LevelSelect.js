@@ -130,7 +130,7 @@ export class LevelSelect extends Scene {
     const save = this.game.save;
     if (!save.nightmareOpen()) {
       this.denyT = 0.8;
-      this.msg = 'KABUS ICIN ANA KAMPANYAYI BITIR';
+      this.msg = 'KABUS ICIN ANA HIKAYEYI BITIR';
       bus.emit('shop:deny', { id: 'nightmare' });
       return;
     }
@@ -194,7 +194,7 @@ export class LevelSelect extends Scene {
     const nm = this.nightmareView;
     r.fadeOverlay(0.84, nm ? PAL.nightmareCardDark : PAL.black);
     const W = r.width;
-    PixelFont.draw(r, nm ? 'KABUS KAMPANYASI' : 'BOLUM SEC', W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
+    PixelFont.draw(r, nm ? 'KABUS HIKAYESI' : 'BOLUM SEC', W / 2, 5, nm ? PAL.nightmareRed : PAL.gold, { align: 'center', outline: PAL.outline, scale: 2 });
 
     // Kısım 1 / Kısım 2 sekmeleri
     const act = Math.floor(this.index / PER_ACT);
@@ -245,7 +245,7 @@ export class LevelSelect extends Scene {
       r.text(msg, W / 2, by, this.denyT > 0 ? '#ff4d4d' : PAL.stone, { align: 'center', shadow: PAL.outline });
     }
     if (this.denyT > 0 && this.msg && open) r.text(this.msg, W / 2, by + 8, '#ff4d4d', { align: 'center', shadow: PAL.outline });
-    const nmHint = nm ? 'N: KAMPANYA' : this.game.save.nightmareOpen() ? 'N: KABUS' : 'N: KABUS (KILITLI)';
+    const nmHint = nm ? 'N: NORMAL MOD' : this.game.save.nightmareOpen() ? 'N: KABUS' : 'N: KABUS (KILITLI)';
     r.text(`YON: SEC  L: KISIM  ${nmHint}  ENTER: BASLA  ESC: GERI`, W / 2, r.height - 9, PAL.stoneLight, { align: 'center', shadow: PAL.outline });
   }
 

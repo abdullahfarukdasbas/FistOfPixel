@@ -1055,6 +1055,8 @@ export class LevelScene extends Scene {
     const input = this.game.input;
     for (const a of DIALOGUE_KEYS) input.consume(a);     // kapatan basış oyuna sızmasın (saldırı / zıplama tamponu)
     this.game.audio.duckMusic(false);
+    // Son boss konusmasi kapandiysa zafer / sonraki sahne beklemeden gelsin (eskiden 3 sn bos oyun ekrani kaliyordu)
+    if (this.victoryTimer > 0) this.victoryTimer = Math.min(this.victoryTimer, 0.1);
     bus.emit('dialogue:close', { type: this.dialogueType, byKey: d.completedByKey });
   }
 
@@ -1309,7 +1311,7 @@ export class LevelScene extends Scene {
     let notice = '';
     if (this.bonusAnnounced.length > 0) notice = 'BONUS BOLUM ACILDI!';
     else if (this.nightmare && victory) notice = 'KABUS FETHEDILDI!';
-    else if (victory && chal.campaignNew) notice = 'KABUS KAMPANYASI ACILDI!';
+    else if (victory && chal.campaignNew) notice = 'KABUS HIKAYESI ACILDI!';
     const next = this.level.next;
     g.music.stop(0.4);
     const nightTitle = this.nightmare && victory;
