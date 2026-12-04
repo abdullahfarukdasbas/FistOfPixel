@@ -6,32 +6,32 @@ import { bus } from '../core/EventBus.js';
 import { PAL } from '../gfx/Palette.js';
 import { PixelFont } from './PixelFont.js';
 
-// [eylem, klavye, gamepad] — null satır = bölüm başlığı
+// [eylem, klavye, gamepad, dokunmatik] — null satır = bölüm başlığı. Dokunmatik cihazda gamepad sütunu yerine dokunmatik tuş adları.
 const ROWS = [
   ['HAREKET', null, null],
-  ['SAGA / SOLA KOS', 'A / D  VEYA  <- ->', 'SOL CUBUK / D-PAD'],
-  ['ZIPLA (HAVADA: CIFT ZIPLA)', 'SPACE  (ALT: Z)', 'A'],
-  ['PLATFORMDAN IN', 'S + SPACE', 'ASAGI + A'],
-  ['YUKARI BAK', 'W / YUKARI OK', 'YUKARI'],
-  ['EGIL (TUNEL KIRISI)', 'S / ASAGI OK', 'ASAGI'],
+  ['SAGA / SOLA KOS', 'A / D  VEYA  <- ->', 'SOL CUBUK / D-PAD', 'CUBUK SAG / SOL'],
+  ['ZIPLA (HAVADA: CIFT ZIPLA)', 'SPACE  (ALT: Z)', 'A', 'ZIPLA'],
+  ['PLATFORMDAN IN', 'S + SPACE', 'ASAGI + A', 'CUBUK ASAGI + ZIPLA'],
+  ['YUKARI BAK', 'W / YUKARI OK', 'YUKARI', 'CUBUK YUKARI'],
+  ['EGIL (TUNEL KIRISI)', 'S / ASAGI OK', 'ASAGI', 'CUBUK ASAGI'],
   ['DOVUS', null, null],
-  ['YUMRUK KOMBOSU (J-J-J)', 'J  (ALT: X)', 'X'],
-  ['APARKAT', 'W + J', 'YUKARI + X'],
-  ['UCAN TEKME (HAVADA)', 'J', 'X'],
-  ['YERE CAKILMA (HAVADA)', 'S + J', 'ASAGI + X'],
-  ['HAVA ATILMASI (KIRA)', 'SHIFT / CIFT YON / 3. SPACE', 'LB / A (3.)'],
-  ['HUCUM YUMRUGU (YETENEK)', 'YERDE SHIFT', 'LB'],
-  ['SUPURME / KOMBO FINALI', 'S + J  -  J-J-J-J', 'ASAGI + X  -  X x4'],
-  ['ULTI (OFKE BARI DOLU)', 'E / I', 'RB'],
-  ['SILAH AT', 'K  (ALT: C)', 'B'],
-  ['SILAH DEGISTIR', 'L  (ALT: V)', 'Y'],
+  ['YUMRUK KOMBOSU (J-J-J)', 'J  (ALT: X)', 'X', 'VUR'],
+  ['APARKAT', 'W + J', 'YUKARI + X', 'CUBUK YUKARI + VUR'],
+  ['UCAN TEKME (HAVADA)', 'J', 'X', 'VUR'],
+  ['YERE CAKILMA (HAVADA)', 'S + J', 'ASAGI + X', 'CUBUK ASAGI + VUR'],
+  ['HAVA ATILMASI (KIRA)', 'SHIFT / CIFT YON / 3. SPACE', 'LB / A (3.)', 'ATIL / ZIPLA (3.)'],
+  ['HUCUM YUMRUGU (YETENEK)', 'YERDE SHIFT', 'LB', 'ATIL'],
+  ['SUPURME / KOMBO FINALI', 'S + J  -  J-J-J-J', 'ASAGI + X  -  X x4', 'ASAGI + VUR  -  VUR x4'],
+  ['ULTI (OFKE BARI DOLU)', 'E / I', 'RB', 'ULTI'],
+  ['SILAH AT', 'K  (ALT: C)', 'B', 'ATES'],
+  ['SILAH DEGISTIR', 'L  (ALT: V)', 'Y', 'DEGIS'],
   ['DUNYA / DUKKAN', null, null],
-  ['DUKKAN / KAPI', 'W / YUKARI OK', 'YUKARI'],
-  ['DUKKANDA SEC / SATIN AL', 'W/S  -  J/SPACE/ENTER', 'D-PAD  -  A'],
-  ['DUKKANDAN CIK', 'ESC / K', 'B'],
+  ['DUKKAN / KAPI', 'W / YUKARI OK', 'YUKARI', 'CUBUK YUKARI'],
+  ['DUKKANDA SEC / SATIN AL', 'W/S  -  J/SPACE/ENTER', 'D-PAD  -  A', 'CUBUK  -  TAMAM'],
+  ['DUKKANDAN CIK', 'ESC / K', 'B', 'GERI'],
   ['SISTEM', null, null],
-  ['DURAKLAT', 'ESC / P', 'START'],
-  ['SES AC / KAPA - CRT - DEBUG', 'M  -  F4  -  F3', '-'],
+  ['DURAKLAT', 'ESC / P', 'START', 'II'],
+  ['SES AC / KAPA - CRT - DEBUG', 'M  -  F4  -  F3', '-', '-'],
 ];
 
 export class ControlsScreen extends Scene {
@@ -72,10 +72,11 @@ export class ControlsScreen extends Scene {
     let y = 22;
     r.text('EYLEM', cA, y, PAL.stone);
     r.text('KLAVYE', cK, y, PAL.stone);
-    r.text('GAMEPAD', cG, y, PAL.stone);
+    const touch = this.game.input.lastDevice === 'touch';
+    r.text(touch ? 'DOKUNMATIK' : 'GAMEPAD', cG, y, PAL.stone);
     r.rect(x + 4, y + 6, w - 8, 1, PAL.woodDark);
     y += 9;
-    for (const [label, key, pad] of ROWS) {
+    for (const [label, key, pad, tch] of ROWS) {
       if (key === null) {
         r.text(label, cA, y + 1, PAL.gold, { shadow: PAL.outline });
         y += 8;
@@ -83,12 +84,12 @@ export class ControlsScreen extends Scene {
       }
       r.text(label, cA + 4, y, PAL.white);
       r.text(key, cK, y, PAL.yellow);
-      r.text(pad, cG, y, '#2ce8f5');
+      r.text(touch ? tch : pad, cG, y, '#2ce8f5');
       y += 6;
     }
     r.text('W / YUKARI OK ASLA ZIPLATMAZ: ZIPLAMA YALNIZCA SPACE (Z / GAMEPAD A)', W / 2, r.height - 22, PAL.stoneLight, { align: 'center' });
     if (Math.floor(this.t * 2.5) % 2 === 0) {
-      r.text('ESC / ENTER: GERI', W / 2, r.height - 14, PAL.white, { align: 'center', shadow: PAL.outline });
+      r.text(touch ? 'GERI / TAMAM: KAPAT' : 'ESC / ENTER: GERI', W / 2, r.height - 14, PAL.white, { align: 'center', shadow: PAL.outline });
     }
   }
 }

@@ -14,6 +14,7 @@ import { PLAYABLE_IDS, isBonus, levelInfo } from '../world/LevelList.js';
 import { hasStory } from '../story/Story.js';
 import { setDifficulty } from './Difficulty.js';
 import { AchievementTracker } from '../save/Achievements.js';
+import { TouchControls } from '../ui/TouchControls.js';
 
 export class Game {
   /**
@@ -44,6 +45,8 @@ export class Game {
     this.music = new Music(this.audio);
     // Başarımlar: tüm oyun boyunca olayları dinler, açılınca ekranın üstünde kart gösterir
     this.achievements = new AchievementTracker(this);
+    // Telefon / tablet: ekrandaki dokunmatik tuşlar (ilk dokunuşta açılır)
+    this.touch = new TouchControls(this);
 
     // Bölümler arası ilerleme (FAZ 4): altın, yükseltmeler, cephane, can.
     // Bir bölüme girerken buradaki anlık görüntü yüklenir; ölünce bölüm aynı
@@ -273,6 +276,7 @@ export class Game {
     this._globalHotkeys();
     this.scenes.update(dt);
     this.achievements.update(dt);
+    this.touch.update();
   }
 
   _frozenUpdate(dt) {

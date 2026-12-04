@@ -48,6 +48,7 @@ export class Input {
 
     this.gamepadIndex = -1;
     this._padDown = {};       // eylem -> bool (önceki gamepad durumu)
+    this._touchDown = {};     // eylem -> bool (ekrandaki dokunmatik tuşlar, ui/TouchControls.js)
     this.lastDevice = 'keyboard';
     this.enabled = true;
 
@@ -136,6 +137,30 @@ export class Input {
       s.sincePressed = Infinity;
     }
     this._padDown = {};
+    this._touchDown = {};
+  }
+
+  /**
+   * Dokunmatik tuş durumu (ekrandaki sanal tuşlar). Klavye/gamepad ile aynı kenar mantığı:
+   * eyleme bağlı başka bir kaynak hâlâ basılıysa bırakma sayılmaz.
+   */
+  setTouch(action, isDown) {
+    const s = this.actions[action];
+    if (!s) return;
+    const was = !!this._touchDown[action];
+    if (was === isDown) return;
+    this._touchDown[action] = isDown;
+    this.lastDevice = 'touch';
+    if (isDown) {
+      if (!s._rawDown) s._hits++;
+      s._rawDown = true;
+    } else {
+      const otherHeld = CONFIG.KEYS[action].some((c) => this._keysDown.has(c)) || this._padDown[action];
+      if (!otherHeld) {
+        if (s._rawDown) s._releases++;
+        s._rawDown = false;
+      }
+    }
   }
 
   // ---------------- Adım güncellemesi ----------------
@@ -189,7 +214,7 @@ export class Input {
     this._keysDown.delete(e.code);
     for (const a of actions) {
       // Eyleme bağlı başka bir tuş hâlâ basılıysa bırakma sayılmaz
-      const stillHeld = CONFIG.KEYS[a].some((c) => this._keysDown.has(c)) || this._padDown[a];
+      const stillHeld = CONFIG.KEYS[a].some((c) => this._keysDown.has(c)) || this._padDown[a] || this._touchDown[a];
       if (!stillHeld) {
         const s = this.actions[a];
         if (s._rawDown) s._releases++;
@@ -207,6 +232,7 @@ export class Input {
       s._rawDown = false;
     }
     this._padDown = {};
+    this._touchDown = {};
   }
 
   _pollGamepad() {
@@ -253,7 +279,7 @@ export class Input {
       this.lastDevice = 'gamepad';
 
       const s = this.actions[a];
-      const keyHeld = CONFIG.KEYS[a].some((c) => this._keysDown.has(c));
+      const keyHeld = CONFIG.KEYS[a].some((c) => this._keysDown.has(c)) || this._touchDown[a];
       if (isDown) {
         if (!s._rawDown) s._hits++;
         s._rawDown = true;

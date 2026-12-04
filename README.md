@@ -83,6 +83,7 @@ npm run qa:fuzz  # seeded random-input stress test (~4 min)
 - **KAPISMA (2 kişi):** aynı bilgisayarda biri klavye, biri kolla birbirine karşı dövüşür; ilk 2 raundu alan kazanır.
 - **Güçlendirmeler:** sandık ve düşmanlardan düşen geçici güçler (Öfke, Demir Deri, Rüzgar, Mıknatıs).
 - **Şifacı düşman:** yaralı arkadaşlarını iyileştiren yeni düşman; önce onu düşürmek gerekir.
+- **Telefonda oynanır:** dokunmatik ekranda sanal çubuk ve tuşlar kendiliğinden çıkar (yan çevir, TAM ile tam ekran).
 - **25 başarım:** oyun içinde açılınca bildirim, ana menüde ayrı liste ekranı.
 
 Yerelde çalıştırma: `npm start` (Node.js gerekir) ya da `index.html`'e çift tıkla. Kodda `js/` altını değiştirince `npm run build` ile `bundle.js`'i yenile. Ayrıntılı geliştirme günlüğü: [PROGRESS.md](PROGRESS.md).

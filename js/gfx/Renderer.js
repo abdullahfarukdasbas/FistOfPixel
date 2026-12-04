@@ -132,7 +132,8 @@ export class Renderer {
     const physScale = Math.max(1, Math.floor(Math.min((availW * dpr) / this.width, (availH * dpr) / this.height)));
     // Tam ekranda (F11) tam sayı ölçek ekranı doldurmaz (üst/alt siyah boşluk): kesirli ölçekle pencereye
     // en çok sığacak büyüklüğe çık. Tampon yine tam sayı k'da kalır; CSS büyütmesi 'pixelated' ile keskin.
-    const fs = !!document.fullscreenElement || (window.screen && availW >= window.screen.width - 2 && availH >= window.screen.height - 2);
+    // Dokunmatik cihazda (ui/TouchControls `fill`) de ekranı doldur: telefonda tam sayı ölçek çok küçük kalır
+    const fs = !!this.fill || !!document.fullscreenElement || (window.screen && availW >= window.screen.width - 2 && availH >= window.screen.height - 2);
     const fitScale = Math.min((availW * dpr) / this.width, (availH * dpr) / this.height);
     this.scale = (fs ? Math.max(physScale, fitScale) : physScale) / dpr;
     // Backing buffer cihaz çözünürlüğünde: oyun 384×216 birimle çizilir, ctx k kat ölçekler.
