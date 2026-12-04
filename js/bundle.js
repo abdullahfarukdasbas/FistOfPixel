@@ -5310,15 +5310,6 @@ class SFX {
     this._t({ wave: 'triangle', freq: 300, freqEnd: 90, sweep: 0.4, attack: 0.001, decay: 0.2, sustain: 0.3, release: 0.1, vol: 0.12 * a });
   }
 
-  /** Tünel uyarısı: iki tonlu tren düdüğü. */
-  s_trainHorn() {
-    const t = this.engine.now;
-    for (const [f, d] of [[311, 0], [370, 0]]) {
-      this._t({ wave: 'square', freq: f, when: t + d, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.45, release: 0.15, vol: 0.06 });
-      this._t({ wave: 'square', freq: f, when: t + 0.75, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.3, release: 0.15, vol: 0.06 });
-    }
-  }
-
   // ---------------- Paket B ----------------
 
   /** Lazer şarjı: yükselen ince vızıltı (uzaklığa göre kısılır). */
@@ -8748,9 +8739,14 @@ class Game {
 
   // ---------------- Döngü kancaları ----------------
 
+  /** F3 hata ayiklama: yalniz adreste ?debug parametresi varsa acilir. */
+  _debugAllowed() {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
+  }
+
   _globalHotkeys() {
     const input = this.input;
-    if (input.pressed('debug')) {
+    if (input.pressed('debug') && this._debugAllowed()) {
       this.debug = !this.debug;
       bus.emit('debug:toggle', this.debug);
     }
@@ -20559,7 +20555,7 @@ function buildNeonCity() {
   L.addDecor('neonSign', 38, HI + 2, { alt: true });
   L.addAmbush('highRoof', 34, { x: 30 * TS, y: 0, w: 16 * TS, h: 16 * TS }, [
     [
-      { type: 'ninja', side: 'right' },
+      { type: 'ninja', side: 'fixed', x: 42 * TS, y: HI * TS },
       { type: 'drone', side: 'left', delay: 0.5 },
       { type: 'drone', side: 'right', delay: 1.0 },
       { type: 'shieldbearer', side: 'fixed', x: 36 * TS, y: HI * TS, delay: 1.3 },

@@ -7,3 +7,9 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Yerel gelistirme notlari (yayinlanmaz)
+CLAUDE.md
+PROGRESS.md
+BOLUM_TASARIM_PLANI.md
+sampiyon-pozlar.jpg

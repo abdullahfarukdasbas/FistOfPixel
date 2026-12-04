@@ -480,15 +480,6 @@ export class SFX {
     this._t({ wave: 'triangle', freq: 300, freqEnd: 90, sweep: 0.4, attack: 0.001, decay: 0.2, sustain: 0.3, release: 0.1, vol: 0.12 * a });
   }
 
-  /** Tünel uyarısı: iki tonlu tren düdüğü. */
-  s_trainHorn() {
-    const t = this.engine.now;
-    for (const [f, d] of [[311, 0], [370, 0]]) {
-      this._t({ wave: 'square', freq: f, when: t + d, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.45, release: 0.15, vol: 0.06 });
-      this._t({ wave: 'square', freq: f, when: t + 0.75, attack: 0.03, decay: 0.1, sustain: 0.8, hold: 0.3, release: 0.15, vol: 0.06 });
-    }
-  }
-
   // ---------------- Paket B ----------------
 
   /** Lazer şarjı: yükselen ince vızıltı (uzaklığa göre kısılır). */

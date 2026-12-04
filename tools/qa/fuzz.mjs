@@ -4,7 +4,9 @@
 // Bulguları 'BUG' satırlarıyla yazar; bulgu yoksa çıkış 0.
 const H = await import('./harness.mjs');
 const { boot, run, key, errors } = H;
-const ROOT = process.argv[2];
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+const ROOT = resolve(process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '..', '..'));
 const FRAMES = parseInt(process.argv[3] || '1500', 10);
 let seed = parseInt(process.argv[4] || '1', 10);
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };

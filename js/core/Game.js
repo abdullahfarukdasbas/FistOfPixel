@@ -269,9 +269,14 @@ export class Game {
 
   // ---------------- Döngü kancaları ----------------
 
+  /** F3 hata ayiklama: yalniz adreste ?debug parametresi varsa acilir. */
+  _debugAllowed() {
+    return typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug');
+  }
+
   _globalHotkeys() {
     const input = this.input;
-    if (input.pressed('debug')) {
+    if (input.pressed('debug') && this._debugAllowed()) {
       this.debug = !this.debug;
       bus.emit('debug:toggle', this.debug);
     }

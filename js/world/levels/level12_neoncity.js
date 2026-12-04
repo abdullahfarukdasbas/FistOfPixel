@@ -61,7 +61,7 @@ export function buildNeonCity() {
   L.addDecor('neonSign', 38, HI + 2, { alt: true });
   L.addAmbush('highRoof', 34, { x: 30 * TS, y: 0, w: 16 * TS, h: 16 * TS }, [
     [
-      { type: 'ninja', side: 'right' },
+      { type: 'ninja', side: 'fixed', x: 42 * TS, y: HI * TS },
       { type: 'drone', side: 'left', delay: 0.5 },
       { type: 'drone', side: 'right', delay: 1.0 },
       { type: 'shieldbearer', side: 'fixed', x: 36 * TS, y: HI * TS, delay: 1.3 },
