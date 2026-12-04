@@ -14,12 +14,19 @@ import { Parallax } from '../gfx/Parallax.js';
 import { skinFor } from '../gfx/Costumes.js';
 import { levelInfo } from '../world/LevelList.js';
 import { STORY, ACTORS } from '../story/Story.js';
-import { PixelFont, ADVANCE, LINE_H } from '../ui/PixelFont.js';
+import { PixelFont, ADVANCE, TEXT_PITCH_SHADOW } from '../ui/PixelFont.js';
 
 const GROUND_Y = 138;
 const BAR_H = 14;
 const BOX_Y = 156;
-const BOX_H = 46;
+const BOX_H = 46;          // en az; satir sayisi artarsa boxH() yukari buyutur (alt kenar sabit)
+const TEXT_TOP = 9;
+
+/** Kutu yuksekligi: ust bosluk + satirlar + son satirin alt isareti/golgesi + alt bosluk. */
+export function cutsceneBoxH(rowCount) {
+  return Math.max(BOX_H, TEXT_TOP + (Math.max(1, rowCount) - 1) * TEXT_PITCH_SHADOW + 7 + 2 + 5);
+}
+export const CUTSCENE_BOX_BOTTOM = BOX_Y + BOX_H;
 const TEXT_X = 16;
 const TEXT_W = CONFIG.VIEW_W - 32;
 const CHARS_PER_SEC = 48;
@@ -39,7 +46,7 @@ const GROUND_COLORS = {
 };
 
 /** Metni piksel genişliğine göre satırlara böler. */
-function wrap(text, maxW) {
+export function wrap(text, maxW) {
   const maxChars = Math.max(8, Math.floor(maxW / ADVANCE));
   const out = [];
   let line = '';
@@ -265,31 +272,33 @@ export class CutsceneScene extends Scene {
     const color = narr ? PAL.stoneLight : line.who === 'hero' ? PAL.white : a ? a.color : PAL.white;
     const name = narr ? '' : line.who === 'hero' ? this.heroName : a ? a.name : '';
 
-    r.rect(8, BOX_Y, W - 16, BOX_H, PAL.outline);
-    r.rect(9, BOX_Y + 1, W - 18, BOX_H - 2, narr ? '#140e1e' : '#1e1630');
-    r.rect(9, BOX_Y + 1, W - 18, 1, narr ? '#3a3450' : color);
+    const boxH = cutsceneBoxH(this.lineRows.length);
+    const boxY = CUTSCENE_BOX_BOTTOM - boxH;
+    r.rect(8, boxY, W - 16, boxH, PAL.outline);
+    r.rect(9, boxY + 1, W - 18, boxH - 2, narr ? '#140e1e' : '#1e1630');
+    r.rect(9, boxY + 1, W - 18, 1, narr ? '#3a3450' : color);
 
     if (name) {
       const nw = PixelFont.measure(name).w + 10;
       const nx = line.who === 'hero' ? 14 : W - 14 - nw;
-      r.rect(nx - 1, BOX_Y - 7, nw + 2, 11, PAL.outline);
-      r.rect(nx, BOX_Y - 6, nw, 9, '#2e2446');
-      r.rect(nx, BOX_Y - 6, nw, 1, color);
-      PixelFont.draw(r, name, nx + 5, BOX_Y - 5, color, { shadow: PAL.outline });
+      r.rect(nx - 1, boxY - 7, nw + 2, 11, PAL.outline);
+      r.rect(nx, boxY - 6, nw, 9, '#2e2446');
+      r.rect(nx, boxY - 6, nw, 1, color);
+      PixelFont.draw(r, name, nx + 5, boxY - 5, color, { shadow: PAL.outline });
     }
 
     // Daktilo: gösterilen karakter sayısına göre satırları kes
     let left = Math.floor(this.shown);
-    const y0 = BOX_Y + 9;
+    const y0 = boxY + TEXT_TOP;
     this.lineRows.forEach((row, i) => {
       if (left <= 0) return;
       const part = row.slice(0, left);
       left -= row.length + 1;
-      PixelFont.draw(r, part, TEXT_X, y0 + i * LINE_H, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
+      PixelFont.draw(r, part, TEXT_X, y0 + i * TEXT_PITCH_SHADOW, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
     });
 
     if (this.shown >= this.lineText.length && Math.floor(this.t * 3) % 2 === 0) {
-      PixelFont.draw(r, '>', W - 18, BOX_Y + BOX_H - 11, PAL.gold, { shadow: PAL.outline });
+      PixelFont.draw(r, '>', W - 18, CUTSCENE_BOX_BOTTOM - 11, PAL.gold, { shadow: PAL.outline });
     }
   }
 }

@@ -90,6 +90,11 @@ export const GLYPH_W = 5;
 export const GLYPH_H = 7;
 export const ADVANCE = 6;
 export const LINE_H = 9;
+// Cok satirli hikaye/konusma metni: Turkce isaretler govdenin 1 satir ustunde/altinda (satir -1 ve 7).
+// Alt isaret govde+7, sonraki satirin ust isareti govde+pitch-1: arada en az 1 bos satir icin pitch >= 10;
+// golge (sag-alt, +1) varsa alt isaretin golgesi de bosluga girer: pitch >= 11.
+export const TEXT_PITCH = 10;
+export const TEXT_PITCH_SHADOW = 11;
 
 const CHARS = Object.keys(G);
 const INDEX = new Map(CHARS.map((c, i) => [c, i]));
@@ -128,14 +133,14 @@ function lineWidth(line, scale) {
 }
 
 export const PixelFont = {
-  measure(text, scale = 1) {
+  measure(text, scale = 1, lineH = LINE_H) {
     const lines = String(text).split('\n');
     let w = 0;
     for (const l of lines) w = Math.max(w, lineWidth(l, scale));
-    return { w, h: (lines.length * LINE_H - (LINE_H - GLYPH_H)) * scale };
+    return { w, h: (lines.length * lineH - (lineH - GLYPH_H)) * scale };
   },
 
-  _raw(r, text, x, y, color, align, scale) {
+  _raw(r, text, x, y, color, align, scale, lineH = LINE_H) {
     const img = atlas(color);
     const ctx = r.ctx;
     const lines = String(text).split('\n');
@@ -152,7 +157,7 @@ export const PixelFont = {
         }
         cx += ADVANCE * scale;
       }
-      cy += LINE_H * scale;
+      cy += lineH * scale;
     }
   },
 
@@ -163,16 +168,17 @@ export const PixelFont = {
    * @param {string} [opt.shadow]   sağ-alt gölge rengi
    * @param {string} [opt.outline]  4 yönlü dış hat rengi
    * @param {number} [opt.scale]
+   * @param {number} [opt.lineH]   satir araligi (varsayilan LINE_H)
    */
   draw(r, text, x, y, color, opt = {}) {
-    const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
+    const { align = 'left', shadow = null, outline = null, scale = 1, lineH = LINE_H } = opt;
     if (outline) {
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale);
+        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale, lineH);
       }
     }
-    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale);
-    this._raw(r, text, x, y, color, align, scale);
+    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale, lineH);
+    this._raw(r, text, x, y, color, align, scale, lineH);
   },
 };
 

@@ -6661,6 +6661,11 @@ const GLYPH_W = 5;
 const GLYPH_H = 7;
 const ADVANCE = 6;
 const LINE_H = 9;
+// Cok satirli hikaye/konusma metni: Turkce isaretler govdenin 1 satir ustunde/altinda (satir -1 ve 7).
+// Alt isaret govde+7, sonraki satirin ust isareti govde+pitch-1: arada en az 1 bos satir icin pitch >= 10;
+// golge (sag-alt, +1) varsa alt isaretin golgesi de bosluga girer: pitch >= 11.
+const TEXT_PITCH = 10;
+const TEXT_PITCH_SHADOW = 11;
 
 const CHARS = Object.keys(G);
 const INDEX = new Map(CHARS.map((c, i) => [c, i]));
@@ -6699,14 +6704,14 @@ function lineWidth(line, scale) {
 }
 
 const PixelFont = {
-  measure(text, scale = 1) {
+  measure(text, scale = 1, lineH = LINE_H) {
     const lines = String(text).split('\n');
     let w = 0;
     for (const l of lines) w = Math.max(w, lineWidth(l, scale));
-    return { w, h: (lines.length * LINE_H - (LINE_H - GLYPH_H)) * scale };
+    return { w, h: (lines.length * lineH - (lineH - GLYPH_H)) * scale };
   },
 
-  _raw(r, text, x, y, color, align, scale) {
+  _raw(r, text, x, y, color, align, scale, lineH = LINE_H) {
     const img = atlas(color);
     const ctx = r.ctx;
     const lines = String(text).split('\n');
@@ -6723,7 +6728,7 @@ const PixelFont = {
         }
         cx += ADVANCE * scale;
       }
-      cy += LINE_H * scale;
+      cy += lineH * scale;
     }
   },
 
@@ -6734,16 +6739,17 @@ const PixelFont = {
    * @param {string} [opt.shadow]   sağ-alt gölge rengi
    * @param {string} [opt.outline]  4 yönlü dış hat rengi
    * @param {number} [opt.scale]
+   * @param {number} [opt.lineH]   satir araligi (varsayilan LINE_H)
    */
   draw(r, text, x, y, color, opt = {}) {
-    const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
+    const { align = 'left', shadow = null, outline = null, scale = 1, lineH = LINE_H } = opt;
     if (outline) {
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale);
+        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale, lineH);
       }
     }
-    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale);
-    this._raw(r, text, x, y, color, align, scale);
+    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale, lineH);
+    this._raw(r, text, x, y, color, align, scale, lineH);
   },
 };
 
@@ -6752,7 +6758,7 @@ function hasGlyph(ch) {
   return INDEX.has(ch);
 }
 
-return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, PixelFont, hasGlyph };
+return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, TEXT_PITCH, TEXT_PITCH_SHADOW, PixelFont, hasGlyph };
 })();
 if (__late["js/ui/PixelFont.js"]) for (const f of __late["js/ui/PixelFont.js"]) f();
 
@@ -19785,7 +19791,7 @@ __M["js/world/LevelFeatures.js"] = (function () {
   const { bus } = __M["js/core/EventBus.js"];
   const { aabbOverlap } = __M["js/core/MathUtil.js"];
   const { PAL } = __M["js/gfx/Palette.js"];
-  const { PixelFont } = __M["js/ui/PixelFont.js"];
+  const { PixelFont, TEXT_PITCH } = __M["js/ui/PixelFont.js"];
   const { drawVillager } = __M["js/gfx/sprites/villagerSprites.js"];
   const { FRIENDS } = __M["js/story/Story.js"];
   const { diff } = __M["js/core/Difficulty.js"];
@@ -19841,11 +19847,11 @@ const OBJECTIVE_KINDS = Object.freeze({
   map: { w: 14, h: 14, touch: true },
 });
 
-/**
- * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
- * ("KÖYLÜ:" / "ESİR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
- */
-function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
+/** Balon metin genişliği (px); kutu = bu + 8 kenar boşluğu ≈ 184 px. */
+const BUBBLE_TEXT_W = 176;
+
+/** Balon yerleşimi (çizimsiz; test de kullanır): { rows, name, w, h }. */
+function layoutSpeechBubble(text) {
   let name = '';
   let body = text;
   const m = /^([A-ZÇŞĞÖÜİ ]{2,16}):\s*(.*)$/.exec(text);
@@ -19856,12 +19862,21 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   const lines = [];
   for (const word of body.split(' ')) {
     const last = lines[lines.length - 1];
-    if (last && PixelFont.measure(`${last} ${word}`).w <= 118) lines[lines.length - 1] = `${last} ${word}`;
+    if (last && PixelFont.measure(`${last} ${word}`).w <= BUBBLE_TEXT_W) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   const rows = name ? [name, ...lines] : lines;
   const w = Math.max(...rows.map((l) => PixelFont.measure(l).w)) + 8;
-  const h = rows.length * 9 + 5;
+  const h = rows.length * TEXT_PITCH + 5;
+  return { rows, name, w, h };
+}
+
+/**
+ * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
+ * ("KÖYLÜ:" / "ESİR:" önekleri atılır). Sözcüklere göre en fazla BUBBLE_TEXT_W px genişlikte satır kırar.
+ */
+function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
+  const { rows, name, w, h } = layoutSpeechBubble(text);
   // Ekran icinde kal (kamera dunyasindan ekrana cevrilmis koordinatla cagrilir)
   const x0 = Math.max(2, Math.min(r.width - w - 2, cx - Math.round(w / 2)));
   const y0 = Math.max(2, tipY - 2 - h);
@@ -19874,7 +19889,7 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   r.rect(cx, y0 + h + 2, 1, 2, PAL.speechEdge);
   rows.forEach((l, i) => {
     const isName = name && i === 0;
-    PixelFont.draw(r, l, cx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
+    PixelFont.draw(r, l, cx, y0 + 3 + i * TEXT_PITCH, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
   });
   r.setAlpha(1);
   return { x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 };
@@ -21163,7 +21178,7 @@ function drawDarkness(r, sx, sy, radius, alpha = 0.94) {
   r.setAlpha(1);
 }
 
-return { OBJECTIVE_KINDS, LevelFeatures, drawDarkness };
+return { OBJECTIVE_KINDS, BUBBLE_TEXT_W, layoutSpeechBubble, LevelFeatures, drawDarkness };
 })();
 if (__late["js/world/LevelFeatures.js"]) for (const f of __late["js/world/LevelFeatures.js"]) f();
 
@@ -41703,7 +41718,7 @@ __M["js/scenes/CutsceneScene.js"] = (function () {
   const { skinFor } = __M["js/gfx/Costumes.js"];
   const { levelInfo } = __M["js/world/LevelList.js"];
   const { STORY, ACTORS } = __M["js/story/Story.js"];
-  const { PixelFont, ADVANCE, LINE_H } = __M["js/ui/PixelFont.js"];
+  const { PixelFont, ADVANCE, TEXT_PITCH_SHADOW } = __M["js/ui/PixelFont.js"];
 // Bölümler arası ara sahne (hikaye): sinematik siyah bantlar, girilecek bölümün temasında paralaks,
 // solda seçili kahraman, sağda konuşan yan karakter (Tüccar Milo, düşmanlar, boss'lar),
 // alt kısımda isim etiketli, daktilo efektli diyalog kutusu.
@@ -41724,7 +41739,14 @@ __M["js/scenes/CutsceneScene.js"] = (function () {
 const GROUND_Y = 138;
 const BAR_H = 14;
 const BOX_Y = 156;
-const BOX_H = 46;
+const BOX_H = 46;          // en az; satir sayisi artarsa boxH() yukari buyutur (alt kenar sabit)
+const TEXT_TOP = 9;
+
+/** Kutu yuksekligi: ust bosluk + satirlar + son satirin alt isareti/golgesi + alt bosluk. */
+function cutsceneBoxH(rowCount) {
+  return Math.max(BOX_H, TEXT_TOP + (Math.max(1, rowCount) - 1) * TEXT_PITCH_SHADOW + 7 + 2 + 5);
+}
+const CUTSCENE_BOX_BOTTOM = BOX_Y + BOX_H;
 const TEXT_X = 16;
 const TEXT_W = CONFIG.VIEW_W - 32;
 const CHARS_PER_SEC = 48;
@@ -41970,36 +41992,38 @@ class CutsceneScene extends Scene {
     const color = narr ? PAL.stoneLight : line.who === 'hero' ? PAL.white : a ? a.color : PAL.white;
     const name = narr ? '' : line.who === 'hero' ? this.heroName : a ? a.name : '';
 
-    r.rect(8, BOX_Y, W - 16, BOX_H, PAL.outline);
-    r.rect(9, BOX_Y + 1, W - 18, BOX_H - 2, narr ? '#140e1e' : '#1e1630');
-    r.rect(9, BOX_Y + 1, W - 18, 1, narr ? '#3a3450' : color);
+    const boxH = cutsceneBoxH(this.lineRows.length);
+    const boxY = CUTSCENE_BOX_BOTTOM - boxH;
+    r.rect(8, boxY, W - 16, boxH, PAL.outline);
+    r.rect(9, boxY + 1, W - 18, boxH - 2, narr ? '#140e1e' : '#1e1630');
+    r.rect(9, boxY + 1, W - 18, 1, narr ? '#3a3450' : color);
 
     if (name) {
       const nw = PixelFont.measure(name).w + 10;
       const nx = line.who === 'hero' ? 14 : W - 14 - nw;
-      r.rect(nx - 1, BOX_Y - 7, nw + 2, 11, PAL.outline);
-      r.rect(nx, BOX_Y - 6, nw, 9, '#2e2446');
-      r.rect(nx, BOX_Y - 6, nw, 1, color);
-      PixelFont.draw(r, name, nx + 5, BOX_Y - 5, color, { shadow: PAL.outline });
+      r.rect(nx - 1, boxY - 7, nw + 2, 11, PAL.outline);
+      r.rect(nx, boxY - 6, nw, 9, '#2e2446');
+      r.rect(nx, boxY - 6, nw, 1, color);
+      PixelFont.draw(r, name, nx + 5, boxY - 5, color, { shadow: PAL.outline });
     }
 
     // Daktilo: gösterilen karakter sayısına göre satırları kes
     let left = Math.floor(this.shown);
-    const y0 = BOX_Y + 9;
+    const y0 = boxY + TEXT_TOP;
     this.lineRows.forEach((row, i) => {
       if (left <= 0) return;
       const part = row.slice(0, left);
       left -= row.length + 1;
-      PixelFont.draw(r, part, TEXT_X, y0 + i * LINE_H, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
+      PixelFont.draw(r, part, TEXT_X, y0 + i * TEXT_PITCH_SHADOW, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
     });
 
     if (this.shown >= this.lineText.length && Math.floor(this.t * 3) % 2 === 0) {
-      PixelFont.draw(r, '>', W - 18, BOX_Y + BOX_H - 11, PAL.gold, { shadow: PAL.outline });
+      PixelFont.draw(r, '>', W - 18, CUTSCENE_BOX_BOTTOM - 11, PAL.gold, { shadow: PAL.outline });
     }
   }
 }
 
-return { CutsceneScene };
+return { cutsceneBoxH, CUTSCENE_BOX_BOTTOM, wrap, CutsceneScene };
 })();
 if (__late["js/scenes/CutsceneScene.js"]) for (const f of __late["js/scenes/CutsceneScene.js"]) f();
 
