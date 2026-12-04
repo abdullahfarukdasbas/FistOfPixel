@@ -43,7 +43,7 @@ export function buildDesert() {
   L.fill(2, 14, 12, 14, S);
   L.fill(12, 15, 12, 17, S);
   L.fillBack(2, 15, 11, GR - 1, B.STONE);
-  L.addObjective('map', 5, GR, { say: 'HARİTA PARÇASI! TAPINAK DOĞUDA...' });
+  L.addObjective('map', 5, GR, { say: 'HARITA PARCASI! TAPINAK DOGUDA...' });
   L.place('pot', 9, GR);
   L.addDecor('torch', 7, 16);
   // Devrik sütunlar
@@ -78,9 +78,9 @@ export function buildDesert() {
   L.addDecor('obelisk', 61, 17);
   L.place('pickup:chicken', 64, GR);
   L.addFriend('osman', 62, GR, [
-    'GENÇKEN BU ÇÖLÜ YAYAN GEÇTİM. HARİTA DOĞRU SÖYLER.',
-    'FIRTINA KOPUNCA YÜKSEK SÜTUNUN TEPESİNE BAK.',
-    'KUMUN HER YERİ SAĞLAM DEĞİLDİR. BAZEN BATTIĞIN YER BİR KAPIDIR.',
+    'GENCKEN BU COLU YAYAN GECTIM. HARITA DOGRU SOYLER.',
+    'FIRTINA KOPUNCA YUKSEK SUTUNUN TEPESINE BAK.',
+    'KUMUN HER YERI SAGLAM DEGILDIR. BAZEN BATTIGIN YER BIR KAPIDIR.',
   ], [{ type: 'chicken', count: 1 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: kum altı depo odası (altın + can); kapak yalnızca Osman'la konuşunca açılır
   L.fill(61, 21, 69, 23, T.EMPTY);
@@ -100,7 +100,7 @@ export function buildDesert() {
 
   // ================= PİRAMİT (82-100) =================
   for (const [x0, x1, r0] of [[82, 100, 18], [84, 98, 16], [86, 96, 14], [88, 94, 12], [90, 92, 10]]) L.fill(x0, r0, x1, r0 + 1, G);
-  L.addObjective('map', 91, 10, { say: 'İKİNCİ PARÇA! SON PARÇA DOĞU KUMULLARINDA' });
+  L.addObjective('map', 91, 10, { say: 'IKINCI PARCA! SON PARCA DOGU KUMULLARINDA' });
   L.addAmbush('pyramid', 86, { x: 80 * TS, y: 2 * TS, w: 24 * TS, h: 20 * TS }, [
     [
       { type: 'bomber', side: 'fixed', x: 93.5 * TS, y: 12 * TS },
@@ -134,7 +134,7 @@ export function buildDesert() {
   L.fill(140, 12, 146, GR - 1, S);
   L.fill(135, 17, 137, 17, O);
   L.fill(137, 14, 139, 14, O);
-  L.addObjective('map', 144, 12, { say: 'SON PARÇA! TAPINAK KAPISI AÇILIYOR!' });
+  L.addObjective('map', 144, 12, { say: 'SON PARCA! TAPINAK KAPISI ACILIYOR!' });
   // Kristal 3: tapınak çatısı (kuleden atla)
   L.fill(147, 10, 148, 10, O);
   L.addCrystal(165, 8);

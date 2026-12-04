@@ -117,7 +117,7 @@ export function buildSewer() {
     ],
   ], { groundY: F2 * TS });
   // 1. hücre kırılınca sifon kapısı açılır (geri dönüşü olmayan aşağı yol ancak o zaman açılır)
-  L.addObjective('cell', 104, F2, { say: 'ESİR: SAĞ OL! DİĞERİ EN ALTTA, SİFONUN DİBİNDE!', opens: 'siphon' });
+  L.addObjective('cell', 104, F2, { say: 'ESIR: SAG OL! DIGERI EN ALTTA, SIFONUN DIBINDE!', opens: 'siphon' });
   L.addGate('siphon', 55, 17, 55, F2 - 1);
   L.placeCoins(96, 99, F2, 1);
   L.place('crate', 109, F2);
@@ -153,7 +153,7 @@ export function buildSewer() {
   // Küçük asit kanalı + 2. esir hücresi (pusu)
   acidPool(L, 38, 43, F3);
   L.fill(39, 41, 42, 41, O);
-  L.addObjective('cell', 60, F3, { say: 'ESİR: KURTULDUK! ÇIKIŞ ROGAR MERDİVENİNDE!' });
+  L.addObjective('cell', 60, F3, { say: 'ESIR: KURTULDUK! CIKIS ROGAR MERDIVENINDE!' });
   L.addAmbush('sewerAmbush3', 52, { x: 48 * TS, y: 32 * TS, w: 22 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'drop' },

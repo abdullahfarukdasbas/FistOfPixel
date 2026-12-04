@@ -158,7 +158,7 @@ export function buildStation() {
       { type: 'ninja', side: 'drop', delay: 0.9 },
     ],
   ], { groundY: UP * TS });
-  L.addObjective('console', 120, UP, { opens: 'control', say: 'KONTROL SENDE! KAPILAR AÇILIYOR...' });
+  L.addObjective('console', 120, UP, { opens: 'control', say: 'KONTROL SENDE! KAPILAR ACILIYOR...' });
   L.place('pickup:chicken', 96, UP);
   L.setExit(88, UP);
 

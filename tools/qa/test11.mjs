@@ -33,7 +33,7 @@ for (const [sid, s] of Object.entries(STORY)) {
     if (l.who === 'hero' && l.pose) for (const c of ['rook', 'kira', 'titan']) if (!sprites.get(`${c}_${l.pose}`)) missing.push(`${sid}:${c}_${l.pose}`);
     const texts = typeof l.text === 'object' ? Object.values(l.text) : [l.text];
     for (const t of texts) {
-      if (/[^A-ZÇŞĞÖÜİ0-9 .,:;!?\-+'()/{}%]/.test(t)) missing.push(`${sid}: bad glyph in "${t}"`);
+      if (/[^A-Z0-9 .,:;!?\-+'()/{}%]/.test(t)) missing.push(`${sid}: bad glyph in "${t}"`);
       if (t.replace('{HERO}', 'TITAN').length > 58 * 3) missing.push(`${sid}: too long "${t}"`);
     }
   }
@@ -59,7 +59,7 @@ assert(C.index === 1, 'second ENTER advances to next line');
 while (C.line && C.line.who !== 'milo') { await tap('Enter'); await tap('Enter'); }
 assert(C.lineText.startsWith('ROOK!') && C.other === 'milo', '{HERO} replaced with ROOK, merchant Milo slides in');
 await tap('Enter'); await tap('Enter');
-assert(C.line.who === 'hero' && C.lineText.includes('KÖYÜME'), 'ROOK speaks his own intro line');
+assert(C.line.who === 'hero' && C.lineText.includes('KOYUMA'), 'ROOK speaks his own intro line');
 for (let i = 0; i < 20 && top() === 'cutscene'; i++) { await tap('Enter'); await run(2); }
 await run(50);
 assert(top() === 'level' && game.scenes.top.levelId === 'village', 'after the last line Bölüm 1 starts');
@@ -79,7 +79,7 @@ game.scenes.push('cutscene', { id: 'glacier', character: 'kira' });
 await run(3);
 C = game.scenes.top;
 const kiraLine = C._text(STORY.glacier.lines[2]);
-assert(C.heroName === 'KIRA' && kiraLine.includes('YAVAŞLATMAZ'), 'Kira gets her own line (' + kiraLine + ')');
+assert(C.heroName === 'KIRA' && kiraLine.includes('YAVASLATMAZ'), 'Kira gets her own line (' + kiraLine + ')');
 C.character = 'titan';
 assert(C._text(STORY.glacier.lines[2]).includes('ZIRHIMIN'), 'Titan gets his own line');
 await tap('Escape'); await run(5);

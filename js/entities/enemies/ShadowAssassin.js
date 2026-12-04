@@ -494,7 +494,7 @@ export class ShadowAssassin extends EnemyBase {
       nav: { cooldown: 0.9, airSpeed: 155, range: 96 },
     }, bank, STATES, 'stalk');
     this.isBoss = true;
-    this.name = 'GÖLGE SUİKASTÇI';
+    this.name = 'GOLGE SUIKASTCI';
     this.phase = 1;
     this.phaseMarks = [0.5];
     this.displayHp = this.hp;

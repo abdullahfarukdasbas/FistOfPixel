@@ -59,9 +59,9 @@ export function buildForest() {
   // ---------------- Başlangıç + yol ayrımı: Milo (0-24) ----------------
   L.addShop(13, MID);
   L.addFriend('hasan', 9, MID, [
-    'BENİ KÖYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
-    'ÜST YOL HIZLI AMA KÖPRÜLER ÇÜRÜK. DURMADAN KOŞ!',
-    'SİSİN ARDINDA BİR ŞEY PARLIYOR... ALT YOLA İNİNCE SOLA BAK.',
+    'BENI KOYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
+    'UST YOL HIZLI AMA KOPRULER CURUK. DURMADAN KOS!',
+    'SISIN ARDINDA BIR SEY PARLIYOR... ALT YOLA ININCE SOLA BAK.',
   ], [{ type: 'apple', count: 2 }]);
   L.place('crate', 4, MID);
   L.place('pot', 7, MID);

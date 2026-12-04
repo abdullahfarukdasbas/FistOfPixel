@@ -116,7 +116,7 @@ export function buildCastle() {
       ],
     ],
   });
-  L.addObjective('key', 6, DN, { opens: 'innerGate', event: 'shortcut', say: 'ANAHTAR SENDE! KISA YOL AÇILDI' });
+  L.addObjective('key', 6, DN, { opens: 'innerGate', event: 'shortcut', say: 'ANAHTAR SENDE! KISA YOL ACILDI' });
   L.objectiveLabel = 'ANAHTAR';
   L.addDecor('torch', 5, 21);
 

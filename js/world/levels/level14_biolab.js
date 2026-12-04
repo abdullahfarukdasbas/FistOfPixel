@@ -66,7 +66,7 @@ export function buildBiolab() {
   L.addSecret(47, GR, 2, 1, { silent: true });
   L.addCrystal(51, 15);
   L.placeCoins(49, 50, 15, 1);
-  L.addObjective('breaker', 55, GR, { say: 'ŞALTER 1 AÇIK! ACİL IŞIK' });
+  L.addObjective('breaker', 55, GR, { say: 'SALTER 1 ACIK! ACIL ISIK' });
 
   // ---------------- Düşük yerçekimi odası (58-81, KARANLIK) ----------------
   L.fill(58, 0, 81, 3, S);
@@ -113,11 +113,11 @@ export function buildBiolab() {
   L.addShop(108, GR);
   L.place('pickup:chicken', 106, GR);
   L.addFriend('ayse', 104, GR, [
-    'KARANLIKTAN KORKMA EVLADIM. ŞALTERLER KIRMIZI PARLAR.',
-    'MANTAR İZİNİ GÖRÜRSEN TAKİP ET. YERDE BİR KAPAK VAR.',
-    'SAĞDAKİ BÜYÜK CAM KAPSÜLÜN SOL DUVARINI KIR: KRİSTAL İÇERİDE!',
+    'KARANLIKTAN KORKMA EVLADIM. SALTERLER KIRMIZI PARLAR.',
+    'MANTAR IZINI GORURSEN TAKIP ET. YERDE BIR KAPAK VAR.',
+    'SAGDAKI BUYUK CAM KAPSULUN SOL DUVARINI KIR: KRISTAL ICERIDE!',
   ], [{ type: 'apple', count: 2 }]);
-  L.addObjective('breaker', 113, GR, { say: 'ŞALTER 2 AÇIK! BİRİ KALDI' });
+  L.addObjective('breaker', 113, GR, { say: 'SALTER 2 ACIK! BIRI KALDI' });
 
   // ---------------- Cam kapsül + şalter 3 (115-141, KARANLIK) ----------------
   L.fill(120, 7, 126, GR - 1, S);            // kapsül bloğu (üstünden geçilir)
@@ -130,7 +130,7 @@ export function buildBiolab() {
   L.fill(128, 0, 138, 1, S);
   L.addAcidDropper(131, 1, GR, { interval: 1.8, offset: 0.2 });
   L.addAcidDropper(135, 1, GR, { interval: 1.8, offset: 1.0 });
-  L.addObjective('breaker', 140, GR, { say: 'ŞALTER 3 AÇIK!' });
+  L.addObjective('breaker', 140, GR, { say: 'SALTER 3 ACIK!' });
 
   // ---------------- İkinci kapsül arenası (143-166, AYDINLIK) ----------------
   L.fill(147, 8, 150, 8, O);

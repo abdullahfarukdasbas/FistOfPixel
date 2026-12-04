@@ -1370,36 +1370,9 @@ return { Scene, SceneManager };
 })();
 if (__late["js/core/SceneManager.js"]) for (const f of __late["js/core/SceneManager.js"]) f();
 
-// ---- js/gfx/textFold.js ----
-__M["js/gfx/textFold.js"] = (function () {
-
-// GECICI: Turkce harfler icin henuz glif cizilmedi; glifi olmayan Turkce harf ASCII karsiligina
-// katlanir (Ç->C Ş->S Ğ->G Ö->O Ü->U İ->I ı->I). Eslesme 1'e 1 oldugundan metin genisligi/satir
-// kirma degismez. Gercek glif eklenirse (font tablosunda varsa) glif kazanir: bu yardimci yalnizca
-// glifi olmayan karakter icin cagrilmalidir.
-const TR_FOLD = {
-  'Ç': 'C', 'Ş': 'S', 'Ğ': 'G', 'Ö': 'O', 'Ü': 'U', 'İ': 'I', 'ı': 'I',
-  'ç': 'c', 'ş': 's', 'ğ': 'g', 'ö': 'o', 'ü': 'u',
-};
-
-/** Tek karakteri katla (Turkce degilse aynen dondurur). */
-function foldChar(ch) {
-  return TR_FOLD[ch] || ch;
-}
-
-/** Tum metni katla. */
-function foldText(str) {
-  return String(str).replace(/[ÇŞĞÖÜİıçşğöü]/g, (c) => TR_FOLD[c]);
-}
-
-return { TR_FOLD, foldChar, foldText };
-})();
-if (__late["js/gfx/textFold.js"]) for (const f of __late["js/gfx/textFold.js"]) f();
-
 // ---- js/gfx/Renderer.js ----
 __M["js/gfx/Renderer.js"] = (function () {
   const { CONFIG } = __M["js/config.js"];
-  const { foldChar } = __M["js/gfx/textFold.js"];
 // Pixel-perfect renderer.
 // - Canvas'ın iç çözünürlüğü sabit 384×216; CSS ile TAM SAYI katıyla büyütülür
 //   (bulanıklık veya düzensiz piksel olmaz). Pencereye sığmayan kısım letterbox olur.
@@ -1407,7 +1380,6 @@ __M["js/gfx/Renderer.js"] = (function () {
 // - Dünya çizimi için kamera ofseti + ekran sarsıntısı push/pop ile uygulanır;
 //   tüm koordinatlar tam sayıya yuvarlanır (alt-piksel titremesi olmaz).
 // - Harici font yok: 3×5 dahili küçük font (ipuçları, debug); başlık/HUD için ui/PixelFont.js (5×7).
-
 
 
 // 3×5 bitmap glif tablosu: her glif 5 satır, her satır 3 bit (soldan sağa).
@@ -1476,15 +1448,10 @@ const GLYPHS = {
   'x': [0, 0b101, 0b010, 0b101, 0],
 };
 
-
-// Türkçe harfler: gövde glifi + üstte (satır -1) ve/veya altta (satır 5) 1 satırlık işaret.
-// FONT_LINE 7 olduğundan işaretler satır aralığındaki 2 boş satıra düşer; yerleşim değişmez.
-// Glif dizisi 7 satır = [üst işaret, gövde x5, alt işaret]. Gerçek glif varsa katlama (textFold) devreye girmez.
-const TR_MARKS = {
-  'Ç': ['C', 0, 0b010], 'Ş': ['S', 0, 0b010], 'Ğ': ['G', 0b101, 0],
-  'Ö': ['O', 0b101, 0], 'Ü': ['U', 0b101, 0], 'İ': ['I', 0b010, 0],
+// Türkçe karakterleri en yakın glife eşle (3×5 boyutunda ayrı glif okunmaz)
+const ALIASES = {
+  'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'I': 'I',
 };
-for (const [ch, [base, up, down]] of Object.entries(TR_MARKS)) GLYPHS[ch] = [up, ...GLYPHS[base], down];
 
 const FONT_W = 3;
 const FONT_H = 5;
@@ -1785,17 +1752,16 @@ class Renderer {
     const chars = Object.keys(GLYPHS);
     const c = document.createElement('canvas');
     c.width = chars.length * FONT_ADVANCE;
-    c.height = FONT_H + 2; // üst/alt işaret satırları
+    c.height = FONT_H;
     const g = c.getContext('2d');
     g.fillStyle = color;
     const index = new Map();
     chars.forEach((ch, i) => {
       index.set(ch, i);
       const rows = GLYPHS[ch];
-      const oy = rows.length === FONT_H ? 1 : 0; // 5 satırlık glif gövde konumunda (satır 1)
-      for (let ry = 0; ry < rows.length; ry++) {
+      for (let ry = 0; ry < FONT_H; ry++) {
         for (let rx = 0; rx < FONT_W; rx++) {
-          if (rows[ry] & (1 << (FONT_W - 1 - rx))) g.fillRect(i * FONT_ADVANCE + rx, ry + oy, 1, 1);
+          if (rows[ry] & (1 << (FONT_W - 1 - rx))) g.fillRect(i * FONT_ADVANCE + rx, ry, 1, 1);
         }
       }
     });
@@ -1835,14 +1801,13 @@ class Renderer {
       if (align === 'center') cx = Math.round(x - lw / 2);
       else if (align === 'right') cx = Math.round(x - lw);
       for (const rawCh of line) {
-        let ch = rawCh;
-        let i = atlas.index.get(ch); // glif varsa o kazanir
-        if (i === undefined) { ch = foldChar(rawCh); i = atlas.index.get(ch); }
+        const ch = ALIASES[rawCh] || rawCh;
+        const i = atlas.index.get(ch);
         if (i !== undefined && ch !== ' ') {
           ctx.drawImage(
             atlas.canvas,
-            i * FONT_ADVANCE, 0, FONT_W, FONT_H + 2,
-            cx, cy - scale, FONT_W * scale, (FONT_H + 2) * scale
+            i * FONT_ADVANCE, 0, FONT_W, FONT_H,
+            cx, cy, FONT_W * scale, FONT_H * scale
           );
         }
         cx += FONT_ADVANCE * scale;
@@ -2860,15 +2825,15 @@ class SaveSystem {
       if (pk.shopDiscount === 0) {
         pk.shopDiscount = levelId === FP.HASAN_BONUS_LEVEL ? 2 : 1;
         msg = pk.shopDiscount === 2
-          ? `HASAN: DÜKKANLARDA %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} İNDİRİM!`
-          : `HASAN: DÜKKANLARDA %${Math.round(FP.HASAN_DISCOUNT * 100)} İNDİRİM!`;
+          ? `HASAN: DUKKANLARDA %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`
+          : `HASAN: DUKKANLARDA %${Math.round(FP.HASAN_DISCOUNT * 100)} INDIRIM!`;
       } else if (pk.shopDiscount === 1 && levelId === FP.HASAN_BONUS_LEVEL) {
         pk.shopDiscount = 2;
-        msg = `HASAN: EK %${Math.round(FP.HASAN_BONUS * 100)}! TOPLAM %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} İNDİRİM!`;
+        msg = `HASAN: EK %${Math.round(FP.HASAN_BONUS * 100)}! TOPLAM %${Math.round((FP.HASAN_DISCOUNT + FP.HASAN_BONUS) * 100)} INDIRIM!`;
       }
     } else if (id === 'ayse' && !pk.crystalCompass) {
       pk.crystalCompass = true;
-      msg = 'AYŞE TEYZE: KRİSTAL PUSULASI AÇILDI!';
+      msg = 'AYSE TEYZE: KRISTAL PUSULASI ACILDI!';
     }
     if (msg) this.flush();
     return msg;
@@ -5469,29 +5434,29 @@ __M["js/story/Story.js"] = (function () {
 //   pose : konuşanın o satırdaki pozu (ACTORS[...].poses / kahraman pozları)
 // Sahne: { theme, music, cast?, lines }
 //   cast : sahne açılırken sağda duran karakter (yoksa ilk konuşan yan karakter girer)
-// Yazım: Türkçe karakterler doğru yazılır (Ç Ş Ğ Ö Ü İ); font glifleri gelene dek gfx/textFold.js ASCII'ye katlar.
+// Yazım: PixelFont yalnızca büyük ASCII harf içerir; Türkçe karakter kullanılmaz.
 
 /** Yan karakterler: sprite öneki, boşta kareleri, isim rengi. */
 const ACTORS = Object.freeze({
-  milo: { name: 'TÜCCAR MİLO', color: '#feae34', frames: ['merchant0', 'merchant1'], poses: { wave: ['merchant2', 'merchant0'] } },
+  milo: { name: 'TUCCAR MILO', color: '#feae34', frames: ['merchant0', 'merchant1'], poses: { wave: ['merchant2', 'merchant0'] } },
   thug: { name: 'HAYDUT', color: '#e43b44', frames: ['thug_idle0', 'thug_idle1'], poses: { attack: ['thug_windup', 'thug_attack'] } },
-  gunner: { name: 'NİŞANCI', color: '#e43b44', frames: ['gunner_idle0', 'gunner_idle1'] },
-  ninja: { name: 'GÖLGE NİNJA', color: '#8b4bb8', frames: ['ninja_idle0', 'ninja_idle1'] },
+  gunner: { name: 'NISANCI', color: '#e43b44', frames: ['gunner_idle0', 'gunner_idle1'] },
+  ninja: { name: 'GOLGE NINJA', color: '#8b4bb8', frames: ['ninja_idle0', 'ninja_idle1'] },
   bomber: { name: 'BOMBACI', color: '#f77622', frames: ['bomber_idle0', 'bomber_idle1'], poses: { attack: ['bomber_windup', 'bomber_idle0'] } },
-  commander: { name: 'DEMİR KOMUTAN', color: '#ff6b2b', frames: ['boss1_idle0', 'boss1_idle1'], poses: { roar: ['boss1_roar', 'boss1_idle0'] } },
-  champion: { name: 'KALKANLI ŞAMPİYON', color: '#feae34', frames: ['champion_idle0', 'champion_idle1'], poses: { hurt: ['champion_hurt', 'champion_hurt'] } },
-  emperor: { name: 'SİBER İMPARATOR', color: '#ff4d4d', frames: ['emperor1_idle0', 'emperor1_idle1'],
+  commander: { name: 'DEMIR KOMUTAN', color: '#ff6b2b', frames: ['boss1_idle0', 'boss1_idle1'], poses: { roar: ['boss1_roar', 'boss1_idle0'] } },
+  champion: { name: 'KALKANLI SAMPIYON', color: '#feae34', frames: ['champion_idle0', 'champion_idle1'], poses: { hurt: ['champion_hurt', 'champion_hurt'] } },
+  emperor: { name: 'SIBER IMPARATOR', color: '#ff4d4d', frames: ['emperor1_idle0', 'emperor1_idle1'],
     poses: { cast: ['emperor1_cast', 'emperor1_idle0'], roar: ['emperor1_roar', 'emperor1_idle1'] } },
-  shadow: { name: 'GÖLGE SUİKASTÇI', color: '#ff7aff', frames: ['shadow1_idle0', 'shadow1_idle1'], poses: { clone: ['shadow1_clone', 'shadow1_idle0'] } },
-  omega: { name: 'OMEGA ÇEKİRDEK', color: '#c85aff', frames: ['omega1_idle0', 'omega1_idle1'], float: 22, poses: { charge: ['omega1_charge', 'omega1_idle1'] } },
+  shadow: { name: 'GOLGE SUIKASTCI', color: '#ff7aff', frames: ['shadow1_idle0', 'shadow1_idle1'], poses: { clone: ['shadow1_clone', 'shadow1_idle0'] } },
+  omega: { name: 'OMEGA CEKIRDEK', color: '#c85aff', frames: ['omega1_idle0', 'omega1_idle1'], float: 22, poses: { charge: ['omega1_charge', 'omega1_idle1'] } },
   // F5 boss sonrası sahneler: yenik pozlar
-  commanderDown: { name: 'DEMİR KOMUTAN', color: '#ff6b2b', frames: ['boss1_hurt', 'boss1_hurt'] },
-  emperorDown: { name: 'SİBER İMPARATOR', color: '#ff4d4d', frames: ['emperor3_hurt', 'emperor3_hurt'] },
-  shadowDown: { name: 'GÖLGE SUİKASTÇI', color: '#ff7aff', frames: ['shadow2_hurt', 'shadow2_hurt'] },
+  commanderDown: { name: 'DEMIR KOMUTAN', color: '#ff6b2b', frames: ['boss1_hurt', 'boss1_hurt'] },
+  emperorDown: { name: 'SIBER IMPARATOR', color: '#ff4d4d', frames: ['emperor3_hurt', 'emperor3_hurt'] },
+  shadowDown: { name: 'GOLGE SUIKASTCI', color: '#ff7aff', frames: ['shadow2_hurt', 'shadow2_hurt'] },
   // F5 yan karakterler: köyde kurtarılan köylüler (villagerSprites)
-  hasan: { name: 'ÇİFTÇİ HASAN', color: '#9ad04a', frames: ['villager0_idle0', 'villager0_idle1'],
+  hasan: { name: 'CIFTCI HASAN', color: '#9ad04a', frames: ['villager0_idle0', 'villager0_idle1'],
     poses: { wave: ['villager0_wave0', 'villager0_wave1'], cheer: ['villager0_cheer', 'villager0_idle0'] } },
-  ayse: { name: 'AYŞE TEYZE', color: '#ff7a6a', frames: ['villager1_idle0', 'villager1_idle1'],
+  ayse: { name: 'AYSE TEYZE', color: '#ff7a6a', frames: ['villager1_idle0', 'villager1_idle1'],
     poses: { wave: ['villager1_wave0', 'villager1_wave1'], cheer: ['villager1_cheer', 'villager1_idle0'] } },
   osman: { name: 'OSMAN DEDE', color: '#d8d4e8', frames: ['villager2_idle0', 'villager2_idle1'],
     poses: { wave: ['villager2_wave0', 'villager2_wave1'], cheer: ['villager2_cheer', 'villager2_idle0'] } },
@@ -5500,7 +5465,7 @@ const ACTORS = Object.freeze({
 /** Yan karakterlerin oyun içi tipleri (köylü modeli) — Level.addFriend ve kafesler aynı sırayı kullanır. */
 const FRIENDS = Object.freeze({
   hasan: Object.freeze({ type: 0, name: 'HASAN' }),
-  ayse: Object.freeze({ type: 1, name: 'AYŞE TEYZE' }),
+  ayse: Object.freeze({ type: 1, name: 'AYSE TEYZE' }),
   osman: Object.freeze({ type: 2, name: 'OSMAN DEDE' }),
 });
 
@@ -5509,18 +5474,18 @@ const STORY = Object.freeze({
   village: {
     theme: 'village', music: 'village', cast: 'thug',
     lines: [
-      { who: 'n', text: 'PİKSEL VADİSİ... YILLARDIR HUZUR İÇİNDE YAŞAYAN KÜÇÜK BİR KÖY.' },
-      { who: 'n', text: 'TA Kİ BİR GECE GÖKYÜZÜNÜ DEMİR LEJYONUN ATEŞİ SARANA DEK.' },
-      { who: 'thug', pose: 'attack', text: 'KÖYÜ BOŞALTIN! İMPARATOR PİKSEL KRİSTALLERİNİ İSTİYOR!' },
-      { who: 'milo', pose: 'wave', text: '{HERO}! HAYDUTLAR KÖYLÜLERİ KAFESLERE KİLİTLEDİ! UCU DE KÖYDE BİR YERDE.' },
+      { who: 'n', text: 'PIKSEL VADISI... YILLARDIR HUZUR ICINDE YASAYAN KUCUK BIR KOY.' },
+      { who: 'n', text: 'TA KI BIR GECE GOKYUZUNU DEMIR LEJYONUN ATESI SARANA DEK.' },
+      { who: 'thug', pose: 'attack', text: 'KOYU BOSALTIN! IMPARATOR PIKSEL KRISTALLERINI ISTIYOR!' },
+      { who: 'milo', pose: 'wave', text: '{HERO}! HAYDUTLAR KOYLULERI KAFESLERE KILITLEDI! UCU DE KOYDE BIR YERDE.' },
       { who: 'hero', pose: 'guard', text: {
-        rook: 'KİMSE BENİM KÖYÜME DOKUNAMAZ. HADİ BAKALIM!',
-        kira: 'GÖLGELERDEN ÇIKMA VAKTI. HEPSİ BİRER BİRER DÜŞECEK.',
-        titan: 'ZIRHIM HAZIR. ONLARI BİR DUVAR GİBİ DURDURACAĞIM!',
+        rook: 'KIMSE BENIM KOYUMA DOKUNAMAZ. HADI BAKALIM!',
+        kira: 'GOLGELERDEN CIKMA VAKTI. HEPSI BIRER BIRER DUSECEK.',
+        titan: 'ZIRHIM HAZIR. ONLARI BIR DUVAR GIBI DURDURACAGIM!',
       } },
-      { who: 'milo', text: 'KAFESLERİ KIRMADAN KÖY ÇIKIŞI AÇILMAZ. EVLER YANIYOR, ÇATILARI KULLAN!' },
-      { who: 'milo', text: 'DÜKKANIM HEMEN ŞURADA. YOL BOYUNCA DA KURACAĞIM. ALTIN TOPLA, GÜÇLEN!' },
-      { who: 'n', text: 'HER BÖLÜMDE 3 PİKSEL KRİSTALİ SAKLI. ZOR YOLLARA BAK...' },
+      { who: 'milo', text: 'KAFESLERI KIRMADAN KOY CIKISI ACILMAZ. EVLER YANIYOR, CATILARI KULLAN!' },
+      { who: 'milo', text: 'DUKKANIM HEMEN SURADA. YOL BOYUNCA DA KURACAGIM. ALTIN TOPLA, GUCLEN!' },
+      { who: 'n', text: 'HER BOLUMDE 3 PIKSEL KRISTALI SAKLI. ZOR YOLLARA BAK...' },
     ],
   },
 
@@ -5528,72 +5493,72 @@ const STORY = Object.freeze({
   castle: {
     theme: 'castle', music: 'castle',
     lines: [
-      { who: 'n', text: 'HAYDUTLARIN İZİ, VADİYE TEPEDEN BAKAN ESKİ KALEYE ÇIKIYORDU.' },
-      { who: 'milo', text: 'İÇ KAPI KİLİTLİ. ANAHTAR ZİNDANDA, MUHAFIZ ODASINDA OLMALI.' },
-      { who: 'milo', text: 'SONRA ŞALTERLE ASMA KÖPRÜYÜ İNDİR. KOMUTAN AVLUNUN ARDINDA!' },
-      { who: 'commander', pose: 'roar', text: 'BİR KÖYLÜ MU? KALEMİ TEK BAŞINA Mİ ALACAK? HA HA HA!' },
-      { who: 'hero', pose: 'guard', text: 'KÖYLÜLERİ BIRAK, KOMUTAN. YOKSA O ZIRHI PARÇA PARÇA SÖKERİM.' },
+      { who: 'n', text: 'HAYDUTLARIN IZI, VADIYE TEPEDEN BAKAN ESKI KALEYE CIKIYORDU.' },
+      { who: 'milo', text: 'IC KAPI KILITLI. ANAHTAR ZINDANDA, MUHAFIZ ODASINDA OLMALI.' },
+      { who: 'milo', text: 'SONRA SALTERLE ASMA KOPRUYU INDIR. KOMUTAN AVLUNUN ARDINDA!' },
+      { who: 'commander', pose: 'roar', text: 'BIR KOYLU MU? KALEMI TEK BASINA MI ALACAK? HA HA HA!' },
+      { who: 'hero', pose: 'guard', text: 'KOYLULERI BIRAK, KOMUTAN. YOKSA O ZIRHI PARCA PARCA SOKERIM.' },
     ],
   },
   sewer: {
     theme: 'sewer', music: 'sewer',
     lines: [
-      { who: 'n', text: 'DEMİR KOMUTAN DÜŞTÜ... AMA KÖYLÜLER KALEDE DEĞİLDİ.' },
-      { who: 'milo', text: 'ZİNDANDAKİ BİR MAHKUM KONUŞTU: ESİRLERİ KANALİZASYONDAN KAÇIRMIŞLAR!' },
-      { who: 'hero', text: 'O ZAMAN AŞAĞI İNİYORUZ. KOKUSU DA ÇABASI.' },
-      { who: 'milo', text: 'İKİ ESİR HÜCRESİ VAR. BİRİNİ AÇINCA SİFON KAPAĞI DA AÇILIR, EN DİBE İNERSİN.' },
-      { who: 'n', text: 'ASİT HAVUZLARINA DİKKAT... BURADA TEK YANLIŞ ADIM, SON ADIMDIR.' },
+      { who: 'n', text: 'DEMIR KOMUTAN DUSTU... AMA KOYLULER KALEDE DEGILDI.' },
+      { who: 'milo', text: 'ZINDANDAKI BIR MAHKUM KONUSTU: ESIRLERI KANALIZASYONDAN KACIRMISLAR!' },
+      { who: 'hero', text: 'O ZAMAN ASAGI INIYORUZ. KOKUSU DA CABASI.' },
+      { who: 'milo', text: 'IKI ESIR HUCRESI VAR. BIRINI ACINCA SIFON KAPAGI DA ACILIR, EN DIBE INERSIN.' },
+      { who: 'n', text: 'ASIT HAVUZLARINA DIKKAT... BURADA TEK YANLIS ADIM, SON ADIMDIR.' },
     ],
   },
   forest: {
     theme: 'forest', music: 'forest',
     lines: [
-      { who: 'n', text: 'KANALİZASYONUN ÇIKIŞI, SİSLE KAPLI KADIM BİR ORMANA AÇILIYORDU.' },
-      { who: 'gunner', text: 'ŞAMPİYONA HABER VERİN! TAKİPÇİ ORMANA GİRDİ!' },
-      { who: 'milo', text: 'İKİ YOL VAR: AĞAÇ TEPELERİ HIZLI AMA KÖPRÜLER ÇÜRÜK. ALT YOL GÜVENLİ AMA UZUN.' },
-      { who: 'champion', text: 'KALKANIMI HİÇBİR YUMRUK DELEMEDİ. SENİNKİ DE DELEMEYECEK.' },
-      { who: 'hero', pose: 'guard', text: 'ÖNDEN DELEMİYORSAM... ARKANA GEÇERİM.' },
+      { who: 'n', text: 'KANALIZASYONUN CIKISI, SISLE KAPLI KADIM BIR ORMANA ACILIYORDU.' },
+      { who: 'gunner', text: 'SAMPIYONA HABER VERIN! TAKIPCI ORMANA GIRDI!' },
+      { who: 'milo', text: 'IKI YOL VAR: AGAC TEPELERI HIZLI AMA KOPRULER CURUK. ALT YOL GUVENLI AMA UZUN.' },
+      { who: 'champion', text: 'KALKANIMI HICBIR YUMRUK DELEMEDI. SENINKI DE DELEMEYECEK.' },
+      { who: 'hero', pose: 'guard', text: 'ONDEN DELEMIYORSAM... ARKANA GECERIM.' },
     ],
   },
   train: {
     theme: 'train', music: 'train',
     lines: [
-      { who: 'n', text: 'ŞAMPİYONUN SÖZLERİ DOĞRU ÇIKTI: ZIRHLI TREN İSTASYONDAN AYRILMAK ÜZEREYDİ.' },
-      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! SON VAGONA KADAR İLERLE, LOKOMOTİFTEKİ FRENİ ÇEK!' },
-      { who: 'hero', text: 'BİLETİM YOK AMA YUMRUĞUM VAR.' },
-      { who: 'n', text: 'ARKA VAGONLARDA PATLAYICI YÜKLÜ... VE FİTİL ÇOKTAN YANIYORDU.' },
+      { who: 'n', text: 'SAMPIYONUN SOZLERI DOGRU CIKTI: ZIRHLI TREN ISTASYONDAN AYRILMAK UZEREYDI.' },
+      { who: 'milo', pose: 'wave', text: 'TREN KALKIYOR! SON VAGONA KADAR ILERLE, LOKOMOTIFTEKI FRENI CEK!' },
+      { who: 'hero', text: 'BILETIM YOK AMA YUMRUGUM VAR.' },
+      { who: 'n', text: 'ARKA VAGONLARDA PATLAYICI YUKLU... VE FITIL COKTAN YANIYORDU.' },
     ],
   },
   factory: {
     theme: 'factory', music: 'factory',
     lines: [
-      { who: 'n', text: 'ZIRHLI TREN, DUMANLAR İÇİNDEKİ DEMİR FABRİKAYA GİRDİ.' },
-      { who: 'milo', text: 'ESİRLERİ BURADA ÇALIŞTIRIYORLAR... PİKSEL KRİSTALLERİNİ İŞLEMEK İÇİN.' },
-      { who: 'hero', text: 'KRİSTALLER NE İSE YARIYOR?' },
-      { who: 'milo', text: 'BİLMİYORUM. AMA HEPSİ GÖKYÜZÜ KULESİNE TAŞINIYOR.' },
-      { who: 'milo', text: 'DÖRT KANATTA DÖRT JENERATÖR VAR. HEPSİNİ PATLAT, FABRİKA DURSUN!' },
-      { who: 'n', text: 'HER JENERATÖRLE IŞIKLAR BİRAZ DAHA SÖNECEK... VE MAKİNELER YAVAŞLAYACAK.' },
+      { who: 'n', text: 'ZIRHLI TREN, DUMANLAR ICINDEKI DEMIR FABRIKAYA GIRDI.' },
+      { who: 'milo', text: 'ESIRLERI BURADA CALISTIRIYORLAR... PIKSEL KRISTALLERINI ISLEMEK ICIN.' },
+      { who: 'hero', text: 'KRISTALLER NE ISE YARIYOR?' },
+      { who: 'milo', text: 'BILMIYORUM. AMA HEPSI GOKYUZU KULESINE TASINIYOR.' },
+      { who: 'milo', text: 'DORT KANATTA DORT JENERATOR VAR. HEPSINI PATLAT, FABRIKA DURSUN!' },
+      { who: 'n', text: 'HER JENERATORLE ISIKLAR BIRAZ DAHA SONECEK... VE MAKINELER YAVASLAYACAK.' },
     ],
   },
   skytower: {
     theme: 'sky_tower', music: 'skytower',
     lines: [
-      { who: 'n', text: 'ESİRLER SERBEST KALDI. AMA KRİSTALLER ÇOKTAN YUKARI GÖNDERİLMİŞTİ.' },
-      { who: 'milo', text: 'KULE BULUTLARI DELİYOR. İSKELELERİ TIRMAN, RÜZGARA KAPILMA!' },
-      { who: 'milo', text: 'ORTADAKİ YUK ASANSÖRÜ ZIRVEYE ÇIKAR. AMA HER KATTA DURUR... SAVUN ONU!' },
-      { who: 'ninja', text: 'İMPARATORUN GÖLGELERİ SENİ ZIRVEDE BEKLİYOR.' },
-      { who: 'hero', pose: 'punch', text: 'HER BASAMAKTA BİR NİNJA... GÜZEL BİR ISINMA OLUR.' },
+      { who: 'n', text: 'ESIRLER SERBEST KALDI. AMA KRISTALLER COKTAN YUKARI GONDERILMISTI.' },
+      { who: 'milo', text: 'KULE BULUTLARI DELIYOR. ISKELELERI TIRMAN, RUZGARA KAPILMA!' },
+      { who: 'milo', text: 'ORTADAKI YUK ASANSORU ZIRVEYE CIKAR. AMA HER KATTA DURUR... SAVUN ONU!' },
+      { who: 'ninja', text: 'IMPARATORUN GOLGELERI SENI ZIRVEDE BEKLIYOR.' },
+      { who: 'hero', pose: 'punch', text: 'HER BASAMAKTA BIR NINJA... GUZEL BIR ISINMA OLUR.' },
     ],
   },
   citadel: {
     theme: 'imperial_citadel', music: 'citadel', cast: 'emperor',
     lines: [
-      { who: 'n', text: 'KULENİN TEPESİNDEN, KIZIL GÖK ALTINDAKİ İMPARATORLUK KALESİ GÖRÜNDÜ.' },
-      { who: 'emperor', pose: 'cast', text: 'DEMEK KRİSTALLERİMİN PEŞİNDEKİ O İNATÇI KÖYLÜ SENSİN.' },
-      { who: 'emperor', pose: 'roar', text: 'OMEGA ÇEKİRDEĞİ UYANDIĞINDA BU DÜNYA BENİM DÜZENİMLE İŞLEYECEK!' },
-      { who: 'emperor', text: 'TAHTIMA ULAŞMAK İSTİYORSAN ÜÇ MUHAFIZ SINAVIMI GEÇ. TABII YAŞARSAN.' },
-      { who: 'hero', pose: 'guard', text: 'SENİN DÜZENİN ATEŞ VE ZİNCİR. BUGÜN BİTİYOR.' },
-      { who: 'milo', text: 'HER SINAVIN SONUNDA BİR MÜHÜR VAR. KIR, KAPI AÇILSIN. SON DÜKKANIM TAHTIN ÖNÜNDE.' },
+      { who: 'n', text: 'KULENIN TEPESINDEN, KIZIL GOK ALTINDAKI IMPARATORLUK KALESI GORUNDU.' },
+      { who: 'emperor', pose: 'cast', text: 'DEMEK KRISTALLERIMIN PESINDEKI O INATCI KOYLU SENSIN.' },
+      { who: 'emperor', pose: 'roar', text: 'OMEGA CEKIRDEGI UYANDIGINDA BU DUNYA BENIM DUZENIMLE ISLEYECEK!' },
+      { who: 'emperor', text: 'TAHTIMA ULASMAK ISTIYORSAN UC MUHAFIZ SINAVIMI GEC. TABII YASARSAN.' },
+      { who: 'hero', pose: 'guard', text: 'SENIN DUZENIN ATES VE ZINCIR. BUGUN BITIYOR.' },
+      { who: 'milo', text: 'HER SINAVIN SONUNDA BIR MUHUR VAR. KIR, KAPI ACILSIN. SON DUKKANIM TAHTIN ONUNDE.' },
     ],
   },
 
@@ -5601,84 +5566,84 @@ const STORY = Object.freeze({
   desert: {
     theme: 'desert', music: 'desert', act: 'KISIM 2',
     lines: [
-      { who: 'n', text: 'SİBER İMPARATOR DÜŞTÜ. AMA TAHT ODASINDA ESKİ BİR HARİTA BULUNDU...' },
-      { who: 'milo', text: 'HARİTA ÜÇ PARÇAYA YIRTILMIŞ. PARÇALARI BUL, TAPINAĞIN KAPISI AÇILSIN!' },
-      { who: 'milo', text: 'DÜKKANIMI VAHAYA KURDUM. KUM FIRTINASI GELİRSE YAKININDA KAL.' },
-      { who: 'n', text: 'İMPARATOR SADECE BİR PİYONDU. ASIL EMİRLER ÇOKTAN BAŞKA YERDEN GELİYORDU.' },
-      { who: 'bomber', pose: 'attack', text: 'İMPARATOR Mİ? KİMİN UMURUNDA! ARTIK ÇEKİRDEK EMİR VERİYOR!' },
-      { who: 'hero', text: 'BİR MAKİNE Mİ? ...O ZAMAN FİŞİNİ ÇEKERİZ.' },
+      { who: 'n', text: 'SIBER IMPARATOR DUSTU. AMA TAHT ODASINDA ESKI BIR HARITA BULUNDU...' },
+      { who: 'milo', text: 'HARITA UC PARCAYA YIRTILMIS. PARCALARI BUL, TAPINAGIN KAPISI ACILSIN!' },
+      { who: 'milo', text: 'DUKKANIMI VAHAYA KURDUM. KUM FIRTINASI GELIRSE YAKININDA KAL.' },
+      { who: 'n', text: 'IMPARATOR SADECE BIR PIYONDU. ASIL EMIRLER COKTAN BASKA YERDEN GELIYORDU.' },
+      { who: 'bomber', pose: 'attack', text: 'IMPARATOR MI? KIMIN UMURUNDA! ARTIK CEKIRDEK EMIR VERIYOR!' },
+      { who: 'hero', text: 'BIR MAKINE MI? ...O ZAMAN FISINI CEKERIZ.' },
     ],
   },
   harbor: {
     theme: 'harbor', music: 'harbor',
     lines: [
-      { who: 'n', text: 'ÇÖLDEKİ İZLER, KRİSTALLERİN GEMİYLE KAÇIRILDIĞI GECE LİMANINA ULAŞIYORDU.' },
-      { who: 'milo', text: 'BEŞ KARGO ÇEKİRDEĞİN PARÇALARIYLA DOLU. GEMİ KALKMADAN HEPSİNİ PATLAT!' },
-      { who: 'milo', text: 'ZAMAN YOK, DÜKKAN DA YOK. DRONLARA DİKKAT!' },
-      { who: 'hero', pose: 'uppercut', text: 'UÇAN TENEKELER... APARKATIM ONLARI BEKLİYOR.' },
+      { who: 'n', text: 'COLDEKI IZLER, KRISTALLERIN GEMIYLE KACIRILDIGI GECE LIMANINA ULASIYORDU.' },
+      { who: 'milo', text: 'BES KARGO CEKIRDEGIN PARCALARIYLA DOLU. GEMI KALKMADAN HEPSINI PATLAT!' },
+      { who: 'milo', text: 'ZAMAN YOK, DUKKAN DA YOK. DRONLARA DIKKAT!' },
+      { who: 'hero', pose: 'uppercut', text: 'UCAN TENEKELER... APARKATIM ONLARI BEKLIYOR.' },
     ],
   },
   glacier: {
     theme: 'glacier', music: 'glacier',
     lines: [
-      { who: 'n', text: 'SON GEMİ KUZEYE, BUZUL ZIRVESİNDEKİ GİZLİ ÜSSE DOĞRU YOL ALDI.' },
-      { who: 'milo', text: 'ZIRVEDEKİ ÜSTE ALARM VAR. ÇALARSA DAĞ ÇÖKER... ÇIĞ GELİRSE ARKANA BAKMADAN KOŞ!' },
+      { who: 'n', text: 'SON GEMI KUZEYE, BUZUL ZIRVESINDEKI GIZLI USSE DOGRU YOL ALDI.' },
+      { who: 'milo', text: 'ZIRVEDEKI USTE ALARM VAR. CALARSA DAG COKER... CIG GELIRSE ARKANA BAKMADAN KOS!' },
       { who: 'hero', text: {
-        rook: 'SOĞUK MU? ISINANA KADAR DÖVÜŞÜRÜM.',
-        kira: 'SOĞUK BENİ YAVAŞLATMAZ. ONLARI YAVAŞLATIR.',
-        titan: 'ZIRHIMIN İÇİ SICAK. ONLARINKİ DEĞİL.',
+        rook: 'SOGUK MU? ISINANA KADAR DOVUSURUM.',
+        kira: 'SOGUK BENI YAVASLATMAZ. ONLARI YAVASLATIR.',
+        titan: 'ZIRHIMIN ICI SICAK. ONLARINKI DEGIL.',
       } },
     ],
   },
   neoncity: {
     theme: 'neon_city', music: 'neoncity', cast: 'shadow',
     lines: [
-      { who: 'n', text: 'BUZUL ÜSSÜNDEKİ SİNYAL, NEON IŞIKLI BİR ŞEHRİN ÇATILARINA UZANIYORDU.' },
-      { who: 'shadow', text: 'SENİ KULEDEN BERİ İZLİYORUM, {HERO}.' },
-      { who: 'shadow', pose: 'clone', text: 'OMEGA SENİ DURDURMAM İÇİN BANA YENİ BİR BEDEN VERDİ. HATTA İKİ.' },
-      { who: 'hero', pose: 'guard', text: 'YENİ BEDEN, ESKİ HATA: KARŞINA BENİ ALMAK.' },
-      { who: 'shadow', text: 'YAKALAYABİLİRSEN... ÇATILARDA BEKLİYORUM.' },
-      { who: 'milo', text: 'KAMYONETİMLE ŞEHRE GİRDİM. BOSS ÇATISINDAN ÖNCE BENİ BUL!' },
+      { who: 'n', text: 'BUZUL USSUNDEKI SINYAL, NEON ISIKLI BIR SEHRIN CATILARINA UZANIYORDU.' },
+      { who: 'shadow', text: 'SENI KULEDEN BERI IZLIYORUM, {HERO}.' },
+      { who: 'shadow', pose: 'clone', text: 'OMEGA SENI DURDURMAM ICIN BANA YENI BIR BEDEN VERDI. HATTA IKI.' },
+      { who: 'hero', pose: 'guard', text: 'YENI BEDEN, ESKI HATA: KARSINA BENI ALMAK.' },
+      { who: 'shadow', text: 'YAKALAYABILIRSEN... CATILARDA BEKLIYORUM.' },
+      { who: 'milo', text: 'KAMYONETIMLE SEHRE GIRDIM. BOSS CATISINDAN ONCE BENI BUL!' },
     ],
   },
   volcano: {
     theme: 'volcano', music: 'volcano',
     lines: [
-      { who: 'n', text: 'KOORDİNATLAR, ATEŞ SOLUYAN BİR DAĞIN İÇİNDEKİ MADENİ GÖSTERİYORDU.' },
-      { who: 'milo', text: 'ÇEKİRDEK ENERJİSİNİ MAGMADAN EMİYOR. ÇIKIŞ ŞAFTIN TEPESİNDE!' },
-      { who: 'milo', text: 'VAGONA BİN, RAYLARI GEÇ. ŞAFTA GİRİNCE LAV YÜKSELİR... DURMAK YOK!' },
-      { who: 'hero', text: 'SICAK BİR GÜN OLACAK.' },
+      { who: 'n', text: 'KOORDINATLAR, ATES SOLUYAN BIR DAGIN ICINDEKI MADENI GOSTERIYORDU.' },
+      { who: 'milo', text: 'CEKIRDEK ENERJISINI MAGMADAN EMIYOR. CIKIS SAFTIN TEPESINDE!' },
+      { who: 'milo', text: 'VAGONA BIN, RAYLARI GEC. SAFTA GIRINCE LAV YUKSELIR... DURMAK YOK!' },
+      { who: 'hero', text: 'SICAK BIR GUN OLACAK.' },
     ],
   },
   biolab: {
     theme: 'biolab', music: 'biolab',
     lines: [
-      { who: 'n', text: 'MADENİN DERİNLİKLERİNDE, CAM KAPSÜLLERLE DOLU BİR LABORATUVAR VARDI.' },
-      { who: 'milo', text: 'ASKERLERİ KAPSÜLLERDE ÜRETİYORLAR... CAMLAR KIRILMADAN ACELE ET!' },
-      { who: 'n', text: 'BİRDEN IŞIKLAR SÖNDÜ. KARANLIKTA YALNIZCA EL FENERİ KALDI.' },
-      { who: 'milo', text: 'ÜÇ GÜÇ ŞALTERİNİ AÇ! HER BİRİ IŞIĞI BİRAZ GERİ GETİRİR.' },
-      { who: 'hero', pose: 'jump', text: 'KENDİMİ HAFIF HİSSEDİYORUM. YUMRUKLARIM DEĞİL AMA.' },
+      { who: 'n', text: 'MADENIN DERINLIKLERINDE, CAM KAPSULLERLE DOLU BIR LABORATUVAR VARDI.' },
+      { who: 'milo', text: 'ASKERLERI KAPSULLERDE URETIYORLAR... CAMLAR KIRILMADAN ACELE ET!' },
+      { who: 'n', text: 'BIRDEN ISIKLAR SONDU. KARANLIKTA YALNIZCA EL FENERI KALDI.' },
+      { who: 'milo', text: 'UC GUC SALTERINI AC! HER BIRI ISIGI BIRAZ GERI GETIRIR.' },
+      { who: 'hero', pose: 'jump', text: 'KENDIMI HAFIF HISSEDIYORUM. YUMRUKLARIM DEGIL AMA.' },
     ],
   },
   station: {
     theme: 'space_station', music: 'station',
     lines: [
-      { who: 'n', text: 'LABORATUVARIN ROKET RAMPASI TEK BİR YERE GİDİYORDU: YÖRÜNGEDEKİ UZAY İSTASYONU.' },
-      { who: 'milo', text: 'KONTROL ODASI KİLİTLİ. İSTASYONUN ETRAFINDAN DOLAŞ, PANELE ULAŞ.' },
-      { who: 'milo', text: 'HAVA KİLİDİ AÇILINCA HER ŞEY UZAYA ÇEKİLİR... ZEMİNE TUTUN!' },
-      { who: 'milo', text: 'BEN BURADA KALIYORUM {HERO}. O KAPSÜLE SADECE SEN SIĞARSIN.' },
-      { who: 'milo', pose: 'wave', text: 'DÖNDÜĞÜNDE SANA BEDAVA TAVUK VAR. SÖZ!' },
-      { who: 'hero', text: 'BU SÖZÜ TUTUYORUM, MİLO.' },
+      { who: 'n', text: 'LABORATUVARIN ROKET RAMPASI TEK BIR YERE GIDIYORDU: YORUNGEDEKI UZAY ISTASYONU.' },
+      { who: 'milo', text: 'KONTROL ODASI KILITLI. ISTASYONUN ETRAFINDAN DOLAS, PANELE ULAS.' },
+      { who: 'milo', text: 'HAVA KILIDI ACILINCA HER SEY UZAYA CEKILIR... ZEMINE TUTUN!' },
+      { who: 'milo', text: 'BEN BURADA KALIYORUM {HERO}. O KAPSULE SADECE SEN SIGARSIN.' },
+      { who: 'milo', pose: 'wave', text: 'DONDUGUNDE SANA BEDAVA TAVUK VAR. SOZ!' },
+      { who: 'hero', text: 'BU SOZU TUTUYORUM, MILO.' },
     ],
   },
   omega: {
     theme: 'omega_reactor', music: 'omega', cast: 'omega',
     lines: [
-      { who: 'n', text: 'İSTASYONUN KALBİNDE, MOR BİR IŞIKLA ATAN OMEGA REAKTÖRÜ UYANIYORDU.' },
-      { who: 'omega', text: '...YABANCI TESPİT EDİLDİ. KOD ADI: {HERO}.' },
-      { who: 'omega', pose: 'charge', text: 'TÜM KRİSTALLER EMİLDİ. VADI, YENİ DÜZENİN İLK PİKSELİ OLACAK.' },
-      { who: 'hero', pose: 'guard', text: 'O VADI BENİM EVİM. VE EVİMDE KURALLARI BEN KOYARIM.' },
-      { who: 'n', text: 'REAKTÖR AŞIRI ISINIYOR! SAYAÇ BİTMEDEN ÇEKİRDEĞE İN!' },
+      { who: 'n', text: 'ISTASYONUN KALBINDE, MOR BIR ISIKLA ATAN OMEGA REAKTORU UYANIYORDU.' },
+      { who: 'omega', text: '...YABANCI TESPIT EDILDI. KOD ADI: {HERO}.' },
+      { who: 'omega', pose: 'charge', text: 'TUM KRISTALLER EMILDI. VADI, YENI DUZENIN ILK PIKSELI OLACAK.' },
+      { who: 'hero', pose: 'guard', text: 'O VADI BENIM EVIM. VE EVIMDE KURALLARI BEN KOYARIM.' },
+      { who: 'n', text: 'REAKTOR ASIRI ISINIYOR! SAYAC BITMEDEN CEKIRDEGE IN!' },
     ],
   },
 
@@ -5687,39 +5652,39 @@ const STORY = Object.freeze({
   after_castle: {
     theme: 'castle', music: 'castle', cast: 'commanderDown',
     lines: [
-      { who: 'commanderDown', text: 'BU... İMKANSIZ. BİR KÖYLÜYE Mİ YENİLDİM?' },
-      { who: 'hero', pose: 'guard', text: 'KÖYLÜLER NEREDE, KOMUTAN? SON KEZ SORUYORUM.' },
-      { who: 'commanderDown', text: 'ÇOK GEÇ... ESİRLERİ ZİNDANIN ALTINDAN, KANALİZASYONDAN GÖTÜRDÜLER...' },
-      { who: 'n', text: 'KOMUTANIN ZIRHI SUSTU. ZİNDANIN DİBİNDEN AKAN SU SESİ GELİYORDU.' },
+      { who: 'commanderDown', text: 'BU... IMKANSIZ. BIR KOYLUYE MI YENILDIM?' },
+      { who: 'hero', pose: 'guard', text: 'KOYLULER NEREDE, KOMUTAN? SON KEZ SORUYORUM.' },
+      { who: 'commanderDown', text: 'COK GEC... ESIRLERI ZINDANIN ALTINDAN, KANALIZASYONDAN GOTURDULER...' },
+      { who: 'n', text: 'KOMUTANIN ZIRHI SUSTU. ZINDANIN DIBINDEN AKAN SU SESI GELIYORDU.' },
     ],
   },
   after_forest: {
     theme: 'forest', music: 'forest', cast: 'champion',
     lines: [
-      { who: 'champion', pose: 'hurt', text: 'ARKAMA... GEÇTİN. YILLARDIR KİMSE BUNU BAŞARAMAMIŞTI.' },
-      { who: 'hero', text: 'KALKANIN SAĞLAM ŞAMPİYON. AMA SIRTIN HEP AÇIKTI.' },
-      { who: 'champion', pose: 'hurt', text: 'ONURLU BİR DÖVÜŞTÜ. SANA BORCUM BU: ESİRLER ZIRHLI TRENDE.' },
-      { who: 'champion', pose: 'hurt', text: 'TREN ŞAFAKTA FABRİKAYA KALKIYOR. KOŞ!' },
+      { who: 'champion', pose: 'hurt', text: 'ARKAMA... GECTIN. YILLARDIR KIMSE BUNU BASARAMAMISTI.' },
+      { who: 'hero', text: 'KALKANIN SAGLAM SAMPIYON. AMA SIRTIN HEP ACIKTI.' },
+      { who: 'champion', pose: 'hurt', text: 'ONURLU BIR DOVUSTU. SANA BORCUM BU: ESIRLER ZIRHLI TRENDE.' },
+      { who: 'champion', pose: 'hurt', text: 'TREN SAFAKTA FABRIKAYA KALKIYOR. KOS!' },
     ],
   },
   after_citadel: {
     theme: 'imperial_citadel', music: 'citadel', cast: 'emperorDown',
     lines: [
-      { who: 'emperorDown', text: 'BEN... İMPARATORUM... DİZ ÇÖKMEZ...' },
-      { who: 'emperorDown', text: 'APTAL KÖYLÜ. BEN SADECE BİR KAPIYDIM. OMEGA ÇOKTAN UYANDI!' },
-      { who: 'hero', pose: 'guard', text: 'O ZAMAN SIRADAKİ KAPIYI DA KIRARIM.' },
-      { who: 'hasan', pose: 'cheer', text: '{HERO}! KALENİN ZİNDANLARI BOŞALDI, HERKES KURTULDU!' },
-      { who: 'ayse', pose: 'wave', text: 'KÖYE DÖNÜYORUZ EVLADIM. AMA YOLUN AÇIK OLSUN, SENİ BEKLEYECEĞİZ.' },
-      { who: 'n', text: 'AMA İMPARATORUN SON SÖZLERİ KULAKLARDA ÇINLIYORDU...' },
+      { who: 'emperorDown', text: 'BEN... IMPARATORUM... DIZ COKMEZ...' },
+      { who: 'emperorDown', text: 'APTAL KOYLU. BEN SADECE BIR KAPIYDIM. OMEGA COKTAN UYANDI!' },
+      { who: 'hero', pose: 'guard', text: 'O ZAMAN SIRADAKI KAPIYI DA KIRARIM.' },
+      { who: 'hasan', pose: 'cheer', text: '{HERO}! KALENIN ZINDANLARI BOSALDI, HERKES KURTULDU!' },
+      { who: 'ayse', pose: 'wave', text: 'KOYE DONUYORUZ EVLADIM. AMA YOLUN ACIK OLSUN, SENI BEKLEYECEGIZ.' },
+      { who: 'n', text: 'AMA IMPARATORUN SON SOZLERI KULAKLARDA CINLIYORDU...' },
     ],
   },
   after_neoncity: {
     theme: 'neon_city', music: 'neoncity', cast: 'shadowDown',
     lines: [
-      { who: 'shadowDown', text: 'BEDENİM... DAĞILIYOR. OMEGA BANA BİR ÖMÜR VAAT ETMİŞTİ.' },
-      { who: 'hero', text: 'NEDEN BANA SAVAŞTIN?' },
-      { who: 'shadowDown', text: 'O BENİ DE ZİNCİRLEDİ. AL ŞU KOORDİNATI: VOLKANİK MADEN. ORADA BESLENİYOR.' },
-      { who: 'shadowDown', text: 'BİTİR ONU, {HERO}... BENİM YAPAMADIĞIMI YAP.' },
+      { who: 'shadowDown', text: 'BEDENIM... DAGILIYOR. OMEGA BANA BIR OMUR VAAT ETMISTI.' },
+      { who: 'hero', text: 'NEDEN BANA SAVASTIN?' },
+      { who: 'shadowDown', text: 'O BENI DE ZINCIRLEDI. AL SU KOORDINATI: VOLKANIK MADEN. ORADA BESLENIYOR.' },
+      { who: 'shadowDown', text: 'BITIR ONU, {HERO}... BENIM YAPAMADIGIMI YAP.' },
     ],
   },
 
@@ -5727,18 +5692,18 @@ const STORY = Object.freeze({
   ending: {
     theme: 'village', music: 'title', title: 'SON',
     lines: [
-      { who: 'n', text: 'OMEGA ÇEKİRDEĞİ SÖNDÜ. KRİSTALLER IŞIKLARINI VADİYE GERİ VERDİ.' },
-      { who: 'milo', pose: 'wave', text: '{HERO}! KÖYLÜLER EVE DÖNDÜ... HERKES SENİ BEKLİYOR!' },
+      { who: 'n', text: 'OMEGA CEKIRDEGI SONDU. KRISTALLER ISIKLARINI VADIYE GERI VERDI.' },
+      { who: 'milo', pose: 'wave', text: '{HERO}! KOYLULER EVE DONDU... HERKES SENI BEKLIYOR!' },
       { who: 'hero', text: {
-        rook: 'BANDANAMI ASIYORUM... ŞİMDİLİK.',
-        kira: 'GÖLGELER YİNE SESSİZ. TAM SEVDİĞİM GİBİ.',
-        titan: 'ZIRHI ÇIKARMA VAKTI. AMA HEP YAKINIMDA DURACAK.',
+        rook: 'BANDANAMI ASIYORUM... SIMDILIK.',
+        kira: 'GOLGELER YINE SESSIZ. TAM SEVDIGIM GIBI.',
+        titan: 'ZIRHI CIKARMA VAKTI. AMA HEP YAKINIMDA DURACAK.',
       } },
-      { who: 'hasan', pose: 'cheer', text: 'TARLALAR YENİDEN YEŞERİYOR! HASAT SENİN ŞEREFİNE, {HERO}!' },
-      { who: 'ayse', pose: 'wave', text: 'KÖYÜN BÜTÜN KAPILARI SANA AÇIK EVLADIM. HER AKŞAM SOFRAMIZDASIN.' },
-      { who: 'osman', text: 'YETMİŞ YILDIR BU VADİDEYİM. BÖYLE BİR KAHRAMAN GÖRMEDİM.' },
-      { who: 'milo', text: 'VE SÖZ VERDİĞİM GİBİ... BEDAVA TAVUK!' },
-      { who: 'n', text: 'PİKSEL VADİSİNDE HUZUR YENİDEN DOĞDU. SON... YA DA?' },
+      { who: 'hasan', pose: 'cheer', text: 'TARLALAR YENIDEN YESERIYOR! HASAT SENIN SEREFINE, {HERO}!' },
+      { who: 'ayse', pose: 'wave', text: 'KOYUN BUTUN KAPILARI SANA ACIK EVLADIM. HER AKSAM SOFRAMIZDASIN.' },
+      { who: 'osman', text: 'YETMIS YILDIR BU VADIDEYIM. BOYLE BIR KAHRAMAN GORMEDIM.' },
+      { who: 'milo', text: 'VE SOZ VERDIGIM GIBI... BEDAVA TAVUK!' },
+      { who: 'n', text: 'PIKSEL VADISINDE HUZUR YENIDEN DOGDU. SON... YA DA?' },
     ],
   },
 
@@ -5746,10 +5711,10 @@ const STORY = Object.freeze({
   nightmare_end: {
     theme: 'omega_reactor', music: 'omega', title: 'KABUS', cast: 'omega',
     lines: [
-      { who: 'n', text: 'KABUS HİKAYESİ BİTTİ. OMEGA ÇEKİRDEĞİN SON YANKISI DE SUSTU.' },
-      { who: 'omega', text: 'SENİ... DAHA SERT BİR KABUSTA DENEDİM. YİNE DE AYAKTA KALDIN.' },
-      { who: 'hero', text: 'HER KABUSUN BİR SABAHI VAR. BU SABAH BENİM.' },
-      { who: 'n', text: 'PİKSEL VADİSİ ARTIK GERÇEKTEN GÜVENDE. KABUS FETHEDİLDİ!' },
+      { who: 'n', text: 'KABUS HIKAYESI BITTI. OMEGA CEKIRDEGIN SON YANKISI DE SUSTU.' },
+      { who: 'omega', text: 'SENI... DAHA SERT BIR KABUSTA DENEDIM. YINE DE AYAKTA KALDIN.' },
+      { who: 'hero', text: 'HER KABUSUN BIR SABAHI VAR. BU SABAH BENIM.' },
+      { who: 'n', text: 'PIKSEL VADISI ARTIK GERCEKTEN GUVENDE. KABUS FETHEDILDI!' },
     ],
   },
 });
@@ -6569,14 +6534,13 @@ if (__late["js/gfx/Palette.js"]) for (const f of __late["js/gfx/Palette.js"]) f(
 
 // ---- js/ui/PixelFont.js ----
 __M["js/ui/PixelFont.js"] = (function () {
-  const { foldChar } = __M["js/gfx/textFold.js"];
+
 // 5×7 bitmap piksel font (harici font dosyası yok).
 // Glifler offscreen canvas'a fillRect ile bir kez çizilir; renk başına bir atlas
 // önbelleğe alınır. Büyük harf, rakam, noktalama; Türkçe harfler en yakın glife eşlenir.
 //
 //   PixelFont.draw(r, 'SKOR 120', x, y, color, { align, shadow, outline, scale })
 //   PixelFont.measure(text, scale) → { w, h }
-
 
 const G = {
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
@@ -6646,26 +6610,12 @@ const G = {
   '}': ['.....', '..#..', '...#.', '#####', '...#.', '..#..', '.....'],
 };
 
-
-// Türkçe harfler: gövde glifi + üstte (satır -1) ve/veya altta (satır 7) 1 satırlık işaret.
-// LINE_H 9 olduğundan işaretler satır aralığındaki 2 boş satıra düşer; yerleşim değişmez.
-// Glif dizisi 9 satır = [üst işaret, gövde x7, alt işaret]. Gerçek glif varsa katlama (textFold) devreye girmez.
-const BLANK = '.....';
-const TR_MARKS = {
-  'Ç': ['C', BLANK, '..#..'], 'Ş': ['S', BLANK, '..#..'], 'Ğ': ['G', '#...#', BLANK],
-  'Ö': ['O', '.#.#.', BLANK], 'Ü': ['U', '.#.#.', BLANK], 'İ': ['I', '..#..', BLANK],
-};
-for (const [ch, [base, up, down]] of Object.entries(TR_MARKS)) G[ch] = [up, ...G[base], down];
+const ALIAS = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'ç': 'C', 'ğ': 'G', 'ı': 'I', 'ö': 'O', 'ş': 'S', 'ü': 'U' };
 
 const GLYPH_W = 5;
 const GLYPH_H = 7;
 const ADVANCE = 6;
 const LINE_H = 9;
-// Cok satirli hikaye/konusma metni: Turkce isaretler govdenin 1 satir ustunde/altinda (satir -1 ve 7).
-// Alt isaret govde+7, sonraki satirin ust isareti govde+pitch-1: arada en az 1 bos satir icin pitch >= 10;
-// golge (sag-alt, +1) varsa alt isaretin golgesi de bosluga girer: pitch >= 11.
-const TEXT_PITCH = 10;
-const TEXT_PITCH_SHADOW = 11;
 
 const CHARS = Object.keys(G);
 const INDEX = new Map(CHARS.map((c, i) => [c, i]));
@@ -6676,15 +6626,14 @@ function atlas(color) {
   if (a) return a;
   a = document.createElement('canvas');
   a.width = CHARS.length * ADVANCE;
-  a.height = GLYPH_H + 2; // üst/alt işaret satırları
+  a.height = GLYPH_H;
   const g = a.getContext('2d');
   g.fillStyle = color;
   CHARS.forEach((ch, i) => {
     const rows = G[ch];
-    const oy = rows.length === GLYPH_H ? 1 : 0;
-    for (let y = 0; y < rows.length; y++) {
+    for (let y = 0; y < GLYPH_H; y++) {
       const row = rows[y];
-      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y + oy, 1, 1);
+      for (let x = 0; x < GLYPH_W; x++) if (row[x] === '#') g.fillRect(i * ADVANCE + x, y, 1, 1);
     }
   });
   atlases.set(color, a);
@@ -6692,11 +6641,10 @@ function atlas(color) {
 }
 
 function norm(ch) {
-  if (INDEX.has(ch)) return ch; // glif varsa o kazanir
-  const up = ch.toUpperCase(); // ç->Ç, ı->I ...
-  if (INDEX.has(up)) return up;
-  const f = foldChar(up); // glifi olmayan Turkce harf -> ASCII
-  return INDEX.has(f) ? f : '?';
+  if (ALIAS[ch]) return ALIAS[ch];
+  if (ch === 'x') return 'x';
+  const up = ch.toUpperCase();
+  return INDEX.has(up) ? up : '?';
 }
 
 function lineWidth(line, scale) {
@@ -6704,14 +6652,14 @@ function lineWidth(line, scale) {
 }
 
 const PixelFont = {
-  measure(text, scale = 1, lineH = LINE_H) {
+  measure(text, scale = 1) {
     const lines = String(text).split('\n');
     let w = 0;
     for (const l of lines) w = Math.max(w, lineWidth(l, scale));
-    return { w, h: (lines.length * lineH - (lineH - GLYPH_H)) * scale };
+    return { w, h: (lines.length * LINE_H - (LINE_H - GLYPH_H)) * scale };
   },
 
-  _raw(r, text, x, y, color, align, scale, lineH = LINE_H) {
+  _raw(r, text, x, y, color, align, scale) {
     const img = atlas(color);
     const ctx = r.ctx;
     const lines = String(text).split('\n');
@@ -6724,11 +6672,11 @@ const PixelFont = {
       for (const raw of line) {
         if (raw !== ' ') {
           const i = INDEX.get(norm(raw));
-          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H + 2, cx, cy - scale, GLYPH_W * scale, (GLYPH_H + 2) * scale);
+          ctx.drawImage(img, i * ADVANCE, 0, GLYPH_W, GLYPH_H, cx, cy, GLYPH_W * scale, GLYPH_H * scale);
         }
         cx += ADVANCE * scale;
       }
-      cy += lineH * scale;
+      cy += LINE_H * scale;
     }
   },
 
@@ -6739,26 +6687,20 @@ const PixelFont = {
    * @param {string} [opt.shadow]   sağ-alt gölge rengi
    * @param {string} [opt.outline]  4 yönlü dış hat rengi
    * @param {number} [opt.scale]
-   * @param {number} [opt.lineH]   satir araligi (varsayilan LINE_H)
    */
   draw(r, text, x, y, color, opt = {}) {
-    const { align = 'left', shadow = null, outline = null, scale = 1, lineH = LINE_H } = opt;
+    const { align = 'left', shadow = null, outline = null, scale = 1 } = opt;
     if (outline) {
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale, lineH);
+        this._raw(r, text, x + dx * scale, y + dy * scale, outline, align, scale);
       }
     }
-    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale, lineH);
-    this._raw(r, text, x, y, color, align, scale, lineH);
+    if (shadow) this._raw(r, text, x + scale, y + scale, shadow, align, scale);
+    this._raw(r, text, x, y, color, align, scale);
   },
 };
 
-/** Karakterin gerçek glifi var mı (katlama gerekmez)? Test/teşhis için. */
-function hasGlyph(ch) {
-  return INDEX.has(ch);
-}
-
-return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, TEXT_PITCH, TEXT_PITCH_SHADOW, PixelFont, hasGlyph };
+return { GLYPH_W, GLYPH_H, ADVANCE, LINE_H, PixelFont };
 })();
 if (__late["js/ui/PixelFont.js"]) for (const f of __late["js/ui/PixelFont.js"]) f();
 
@@ -17160,7 +17102,7 @@ function buildVillage() {
   // ---------------- B) Meydan: pusu + 1. kafes (16-33) ----------------
   house(L, 19, 23, 10);                      // alçak ev: zıplama eğitimi
   L.place('pot', 21, 10);
-  L.addObjective('cage', 29, GR, { say: 'HASAN: SAĞ OL EVLAT! AYŞE TEYZE VE OSMAN DEDE İLERİDE!' });
+  L.addObjective('cage', 29, GR, { say: 'HASAN: SAG OL EVLAT! AYSE TEYZE VE OSMAN DEDE ILERIDE!' });
   L.addAmbush('villageAmbush1', 24, { x: 16 * TS, y: 0, w: 20 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'right' },
@@ -17178,7 +17120,7 @@ function buildVillage() {
 
   // ---------------- D) Tarla: 2. pusu + 2. kafes + sandık çukuru (44-62) ----------------
   L.fill(49, 9, 52, 9, O);
-  L.addObjective('cage', 55, GR, { say: 'AYŞE TEYZE: ALLAH RAZI OLSUN! ÇATILARA ÇIK, EVLER YANIYOR!' });
+  L.addObjective('cage', 55, GR, { say: 'AYSE TEYZE: ALLAH RAZI OLSUN! CATILARA CIK, EVLER YANIYOR!' });
   L.addAmbush('villageAmbush2', 46, { x: 43 * TS, y: 0, w: 22 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'right' },
@@ -17213,7 +17155,7 @@ function buildVillage() {
   L.fill(80, 3, 81, 3, O);
   L.addCrystal(81, 3);
   L.placeCoins(70, 74, 8, 1);
-  L.addObjective('cage', 92, 8, { say: 'OSMAN DEDE: YAŞLI KEMİKLERİM SAĞOLSUN... KÖY ÇIKIŞINI TUTMUŞLAR!' });
+  L.addObjective('cage', 92, 8, { say: 'OSMAN DEDE: YASLI KEMIKLERIM SAGOLSUN... KOY CIKISINI TUTMUSLAR!' });
   // Çökme: oyuncu sokağa girince yanan ev molozla yolu kapatır
   L.addTrigger(65, 0, 65, 15, 'collapse');
   L.featureEvents.collapse = {
@@ -17460,7 +17402,7 @@ function buildCastle() {
       ],
     ],
   });
-  L.addObjective('key', 6, DN, { opens: 'innerGate', event: 'shortcut', say: 'ANAHTAR SENDE! KISA YOL AÇILDI' });
+  L.addObjective('key', 6, DN, { opens: 'innerGate', event: 'shortcut', say: 'ANAHTAR SENDE! KISA YOL ACILDI' });
   L.objectiveLabel = 'ANAHTAR';
   L.addDecor('torch', 5, 21);
 
@@ -17666,7 +17608,7 @@ function buildSewer() {
     ],
   ], { groundY: F2 * TS });
   // 1. hücre kırılınca sifon kapısı açılır (geri dönüşü olmayan aşağı yol ancak o zaman açılır)
-  L.addObjective('cell', 104, F2, { say: 'ESİR: SAĞ OL! DİĞERİ EN ALTTA, SİFONUN DİBİNDE!', opens: 'siphon' });
+  L.addObjective('cell', 104, F2, { say: 'ESIR: SAG OL! DIGERI EN ALTTA, SIFONUN DIBINDE!', opens: 'siphon' });
   L.addGate('siphon', 55, 17, 55, F2 - 1);
   L.placeCoins(96, 99, F2, 1);
   L.place('crate', 109, F2);
@@ -17702,7 +17644,7 @@ function buildSewer() {
   // Küçük asit kanalı + 2. esir hücresi (pusu)
   acidPool(L, 38, 43, F3);
   L.fill(39, 41, 42, 41, O);
-  L.addObjective('cell', 60, F3, { say: 'ESİR: KURTULDUK! ÇIKIŞ ROGAR MERDİVENİNDE!' });
+  L.addObjective('cell', 60, F3, { say: 'ESIR: KURTULDUK! CIKIS ROGAR MERDIVENINDE!' });
   L.addAmbush('sewerAmbush3', 52, { x: 48 * TS, y: 32 * TS, w: 22 * TS, h: 16 * TS }, [
     [
       { type: 'thug', side: 'drop' },
@@ -17851,9 +17793,9 @@ function buildForest() {
   // ---------------- Başlangıç + yol ayrımı: Milo (0-24) ----------------
   L.addShop(13, MID);
   L.addFriend('hasan', 9, MID, [
-    'BENİ KÖYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
-    'ÜST YOL HIZLI AMA KÖPRÜLER ÇÜRÜK. DURMADAN KOŞ!',
-    'SİSİN ARDINDA BİR ŞEY PARLIYOR... ALT YOLA İNİNCE SOLA BAK.',
+    'BENI KOYDE SEN KURTARDIN! AL, YOLDA LAZIM OLUR.',
+    'UST YOL HIZLI AMA KOPRULER CURUK. DURMADAN KOS!',
+    'SISIN ARDINDA BIR SEY PARLIYOR... ALT YOLA ININCE SOLA BAK.',
   ], [{ type: 'apple', count: 2 }]);
   L.place('crate', 4, MID);
   L.place('pot', 7, MID);
@@ -18156,7 +18098,7 @@ function buildTrain() {
   L.fill(89, DECK - 3, 91, DECK - 1, T.EMPTY);
   L.addDecor('cabRecess', 89, DECK - 3, { w: 3, h: 3 });
   L.setExit(90, DECK);
-  L.addObjective('brake', 88, DECK, { event: 'brake', say: 'FREN ÇEKİLDİ! KABİNE GİR!' });
+  L.addObjective('brake', 88, DECK, { event: 'brake', say: 'FREN CEKILDI! KABINE GIR!' });
   L.addCrystal(94, 5);
   L.featureEvents.brake = { banner: 'TREN DURUYOR!', trauma: 1, ring: false };
 
@@ -18246,9 +18188,9 @@ function buildFactory() {
   L.setExit(82, DN);
   L.place('pickup:chicken', 76, DN);
   L.addFriend('ayse', 73, DN, [
-    'EVLADIM! BENİ DE BURAYA GETİRMİŞLERDİ, KAÇTIM.',
-    'MİLOYA SENDEN BAHSETTİM. AL ŞU ALTINLARI.',
-    'SOL SAHANLIKTAN KANCAYA, ORADAN VİNÇ KİRİŞİNE ZIPLA: KRİSTAL!',
+    'EVLADIM! BENI DE BURAYA GETIRMISLERDI, KACTIM.',
+    'MILOYA SENDEN BAHSETTIM. AL SU ALTINLARI.',
+    'SOL SAHANLIKTAN KANCAYA, ORADAN VINC KIRISINE ZIPLA: KRISTAL!',
   ], [{ type: 'coin', count: 8 }]);
   // Kat merdiveni (iki yanda tek yönlü sahanlıklar) + üst geçit
   for (const [x0, row] of [[63, 21], [67, 18], [63, 15], [83, 21], [79, 18], [83, 15]]) L.fill(x0, row, x0 + 3, row, O);
@@ -18633,7 +18575,7 @@ function buildCitadel() {
       { type: 'brute', side: 'left', delay: 0.5 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 34, GR, { opens: 'g1', say: 'BİRİNCİ MÜHÜR KIRILDI!' });
+  L.addObjective('seal', 34, GR, { opens: 'g1', say: 'BIRINCI MUHUR KIRILDI!' });
   L.addGate('g1', 36, 4, 36, 11);
 
   // ================= SINAV 2 — LAZER (37-61) =================
@@ -18651,7 +18593,7 @@ function buildCitadel() {
       { type: 'ninja', side: 'right', delay: 1.2 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 60, GR, { opens: 'g2', say: 'İKİNCİ MÜHÜR KIRILDI!' });
+  L.addObjective('seal', 60, GR, { opens: 'g2', say: 'IKINCI MUHUR KIRILDI!' });
   L.addGate('g2', 62, 4, 62, 11);
   // ================= SINAV 3 — LAV (63-87) =================
   L.fill(66, GR, 70, GR + 3, T.EMPTY);
@@ -18672,7 +18614,7 @@ function buildCitadel() {
       { type: 'ninja', side: 'drop', delay: 1.0 },
     ],
   ], { groundY: GR * TS });
-  L.addObjective('seal', 86, GR, { opens: 'g3', say: 'SON MÜHÜR! TAHT ODASI AÇIK' });
+  L.addObjective('seal', 86, GR, { opens: 'g3', say: 'SON MUHUR! TAHT ODASI ACIK' });
   L.addGate('g3', 88, 4, 88, 11);
 
   // ---------------- Son dükkân (89-99) ----------------
@@ -18774,7 +18716,7 @@ function buildDesert() {
   L.fill(2, 14, 12, 14, S);
   L.fill(12, 15, 12, 17, S);
   L.fillBack(2, 15, 11, GR - 1, B.STONE);
-  L.addObjective('map', 5, GR, { say: 'HARİTA PARÇASI! TAPINAK DOĞUDA...' });
+  L.addObjective('map', 5, GR, { say: 'HARITA PARCASI! TAPINAK DOGUDA...' });
   L.place('pot', 9, GR);
   L.addDecor('torch', 7, 16);
   // Devrik sütunlar
@@ -18809,9 +18751,9 @@ function buildDesert() {
   L.addDecor('obelisk', 61, 17);
   L.place('pickup:chicken', 64, GR);
   L.addFriend('osman', 62, GR, [
-    'GENÇKEN BU ÇÖLÜ YAYAN GEÇTİM. HARİTA DOĞRU SÖYLER.',
-    'FIRTINA KOPUNCA YÜKSEK SÜTUNUN TEPESİNE BAK.',
-    'KUMUN HER YERİ SAĞLAM DEĞİLDİR. BAZEN BATTIĞIN YER BİR KAPIDIR.',
+    'GENCKEN BU COLU YAYAN GECTIM. HARITA DOGRU SOYLER.',
+    'FIRTINA KOPUNCA YUKSEK SUTUNUN TEPESINE BAK.',
+    'KUMUN HER YERI SAGLAM DEGILDIR. BAZEN BATTIGIN YER BIR KAPIDIR.',
   ], [{ type: 'chicken', count: 1 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: kum altı depo odası (altın + can); kapak yalnızca Osman'la konuşunca açılır
   L.fill(61, 21, 69, 23, T.EMPTY);
@@ -18831,7 +18773,7 @@ function buildDesert() {
 
   // ================= PİRAMİT (82-100) =================
   for (const [x0, x1, r0] of [[82, 100, 18], [84, 98, 16], [86, 96, 14], [88, 94, 12], [90, 92, 10]]) L.fill(x0, r0, x1, r0 + 1, G);
-  L.addObjective('map', 91, 10, { say: 'İKİNCİ PARÇA! SON PARÇA DOĞU KUMULLARINDA' });
+  L.addObjective('map', 91, 10, { say: 'IKINCI PARCA! SON PARCA DOGU KUMULLARINDA' });
   L.addAmbush('pyramid', 86, { x: 80 * TS, y: 2 * TS, w: 24 * TS, h: 20 * TS }, [
     [
       { type: 'bomber', side: 'fixed', x: 93.5 * TS, y: 12 * TS },
@@ -18865,7 +18807,7 @@ function buildDesert() {
   L.fill(140, 12, 146, GR - 1, S);
   L.fill(135, 17, 137, 17, O);
   L.fill(137, 14, 139, 14, O);
-  L.addObjective('map', 144, 12, { say: 'SON PARÇA! TAPINAK KAPISI AÇILIYOR!' });
+  L.addObjective('map', 144, 12, { say: 'SON PARCA! TAPINAK KAPISI ACILIYOR!' });
   // Kristal 3: tapınak çatısı (kuleden atla)
   L.fill(147, 10, 148, 10, O);
   L.addCrystal(165, 8);
@@ -19027,7 +18969,7 @@ function buildHarbor() {
   // ---------------- Konteyner sahası (35-63) ----------------
   L.fill(42, 11, 47, GR - 1, S);             // yığın 1 (üstünde kargo 1)
   L.fill(39, 13, 41, 13, O);
-  L.addObjective('cargo', 45, 11, { say: 'KARGO PATLADI! DÖRDÜ KALDI' });
+  L.addObjective('cargo', 45, 11, { say: 'KARGO PATLADI! DORDU KALDI' });
   L.fill(52, 8, 58, GR - 1, S);              // yüksek yığın (arkasında Kristal 2)
   L.fill(49, 12, 51, 12, O);
   L.fill(50, 9, 51, 9, O);
@@ -19053,13 +18995,13 @@ function buildHarbor() {
   L.fill(70, 9, 73, 9, O);                   // kabinin altındaki basamak
   for (const row of [13, 10]) L.fill(64, row, 65, row, O);
   L.addCrystal(72, 6);
-  L.addObjective('cargo', 76, GR, { say: 'BİR KARGO DAHA!' });
+  L.addObjective('cargo', 76, GR, { say: 'BIR KARGO DAHA!' });
 
   // ---------------- Vinç boşluğu 2 (81-104) ----------------
   L.fill(81, GR, 104, 23, T.EMPTY);
   L.addPlatform({ path: [{ x: 82 * TS, y: 15 * TS }, { x: 89 * TS, y: 14 * TS }], w: 3 * TS, speed: 52, wait: 0.4 });
   L.fill(92, 12, 94, 23, S);                 // konteyner adası (kargo 3)
-  L.addObjective('cargo', 93, 12, { say: 'İKİSİ GEMİDE!' });
+  L.addObjective('cargo', 93, 12, { say: 'IKISI GEMIDE!' });
   L.addPlatform({ path: [{ x: 96 * TS, y: 14 * TS }, { x: 102 * TS, y: 15 * TS }], w: 3 * TS, speed: 54, wait: 0.4 });
   L.addDecor('craneHook', 86, 3, { len: 46 });
   L.addDecor('craneHook', 99, 2, { len: 50 });
@@ -19096,7 +19038,7 @@ function buildHarbor() {
   L.fill(141, 6, 143, 6, O);
   L.fill(137, 3, 139, 3, O);
   L.addCrystal(138, 3);
-  L.addObjective('cargo', 133, DECK, { say: 'SON KARGO KÖPRÜ ÜSTÜNDE!' });
+  L.addObjective('cargo', 133, DECK, { say: 'SON KARGO KOPRU USTUNDE!' });
   // Köprü üstü (kaptan köşkü)
   L.fill(160, 5, 168, DECK - 1, S);
   L.fill(157, 9, 159, 9, O);
@@ -19666,9 +19608,9 @@ function buildVolcano() {
   L.place('crate', 3, GR);
   L.place('pickup:apple', 17, GR);
   L.addFriend('hasan', 15, GR, [
-    'BİZİ BU MADENDE ÇALIŞTIRDILAR! ŞİMDİ SIRA ONLARDA.',
-    'VAGONDAYKEN YUKARI BAK, TAVANDA BİR OYUK VAR.',
-    'ŞAFTTA LAV YÜKSELİR. YAN ODAYA GİRECEKSEN HIZLI OL!',
+    'BIZI BU MADENDE CALISTIRDILAR! SIMDI SIRA ONLARDA.',
+    'VAGONDAYKEN YUKARI BAK, TAVANDA BIR OYUK VAR.',
+    'SAFTTA LAV YUKSELIR. YAN ODAYA GIRECEKSEN HIZLI OL!',
   ], [{ type: 'ammo_pistol', count: 1 }]);
 
   // ---------------- Vagon tüneli + lav hendeği (22-89) ----------------
@@ -19791,7 +19733,7 @@ __M["js/world/LevelFeatures.js"] = (function () {
   const { bus } = __M["js/core/EventBus.js"];
   const { aabbOverlap } = __M["js/core/MathUtil.js"];
   const { PAL } = __M["js/gfx/Palette.js"];
-  const { PixelFont, TEXT_PITCH } = __M["js/ui/PixelFont.js"];
+  const { PixelFont } = __M["js/ui/PixelFont.js"];
   const { drawVillager } = __M["js/gfx/sprites/villagerSprites.js"];
   const { FRIENDS } = __M["js/story/Story.js"];
   const { diff } = __M["js/core/Difficulty.js"];
@@ -19847,36 +19789,27 @@ const OBJECTIVE_KINDS = Object.freeze({
   map: { w: 14, h: 14, touch: true },
 });
 
-/** Balon metin genişliği (px); kutu = bu + 8 kenar boşluğu ≈ 184 px. */
-const BUBBLE_TEXT_W = 176;
-
-/** Balon yerleşimi (çizimsiz; test de kullanır): { rows, name, w, h }. */
-function layoutSpeechBubble(text) {
+/**
+ * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
+ * ("KOYLU:" / "ESIR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
+ */
+function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   let name = '';
   let body = text;
-  const m = /^([A-ZÇŞĞÖÜİ ]{2,16}):\s*(.*)$/.exec(text);
+  const m = /^([A-Z ]{2,16}):\s*(.*)$/.exec(text);
   if (m) {
     body = m[2];
-    if (!['KOYLU', 'KÖYLÜ', 'ESIR', 'ESİR'].includes(m[1])) name = m[1];
+    if (m[1] !== 'KOYLU' && m[1] !== 'ESIR') name = m[1];
   }
   const lines = [];
   for (const word of body.split(' ')) {
     const last = lines[lines.length - 1];
-    if (last && PixelFont.measure(`${last} ${word}`).w <= BUBBLE_TEXT_W) lines[lines.length - 1] = `${last} ${word}`;
+    if (last && PixelFont.measure(`${last} ${word}`).w <= 118) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   const rows = name ? [name, ...lines] : lines;
   const w = Math.max(...rows.map((l) => PixelFont.measure(l).w)) + 8;
-  const h = rows.length * TEXT_PITCH + 5;
-  return { rows, name, w, h };
-}
-
-/**
- * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
- * ("KÖYLÜ:" / "ESİR:" önekleri atılır). Sözcüklere göre en fazla BUBBLE_TEXT_W px genişlikte satır kırar.
- */
-function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
-  const { rows, name, w, h } = layoutSpeechBubble(text);
+  const h = rows.length * 9 + 5;
   // Ekran icinde kal (kamera dunyasindan ekrana cevrilmis koordinatla cagrilir)
   const x0 = Math.max(2, Math.min(r.width - w - 2, cx - Math.round(w / 2)));
   const y0 = Math.max(2, tipY - 2 - h);
@@ -19889,7 +19822,7 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   r.rect(cx, y0 + h + 2, 1, 2, PAL.speechEdge);
   rows.forEach((l, i) => {
     const isName = name && i === 0;
-    PixelFont.draw(r, l, cx, y0 + 3 + i * TEXT_PITCH, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
+    PixelFont.draw(r, l, cx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
   });
   r.setAlpha(1);
   return { x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 };
@@ -20624,7 +20557,7 @@ class LevelFeatures {
     if (f.opens && !f.opened) {
       f.opened = true;
       if (this.gate(f.opens) && this.gate(f.opens).state === 'closed') {
-        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BİLİRİM!', x: f.x, y: f.y - 20 });
+        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BILIRIM!', x: f.x, y: f.y - 20 });
         this._openGate(f.opens);
       }
     }
@@ -21178,7 +21111,7 @@ function drawDarkness(r, sx, sy, radius, alpha = 0.94) {
   r.setAlpha(1);
 }
 
-return { OBJECTIVE_KINDS, BUBBLE_TEXT_W, layoutSpeechBubble, LevelFeatures, drawDarkness };
+return { OBJECTIVE_KINDS, LevelFeatures, drawDarkness };
 })();
 if (__late["js/world/LevelFeatures.js"]) for (const f of __late["js/world/LevelFeatures.js"]) f();
 
@@ -21258,7 +21191,7 @@ function buildBiolab() {
   L.addSecret(47, GR, 2, 1, { silent: true });
   L.addCrystal(51, 15);
   L.placeCoins(49, 50, 15, 1);
-  L.addObjective('breaker', 55, GR, { say: 'ŞALTER 1 AÇIK! ACİL IŞIK' });
+  L.addObjective('breaker', 55, GR, { say: 'SALTER 1 ACIK! ACIL ISIK' });
 
   // ---------------- Düşük yerçekimi odası (58-81, KARANLIK) ----------------
   L.fill(58, 0, 81, 3, S);
@@ -21305,11 +21238,11 @@ function buildBiolab() {
   L.addShop(108, GR);
   L.place('pickup:chicken', 106, GR);
   L.addFriend('ayse', 104, GR, [
-    'KARANLIKTAN KORKMA EVLADIM. ŞALTERLER KIRMIZI PARLAR.',
-    'MANTAR İZİNİ GÖRÜRSEN TAKİP ET. YERDE BİR KAPAK VAR.',
-    'SAĞDAKİ BÜYÜK CAM KAPSÜLÜN SOL DUVARINI KIR: KRİSTAL İÇERİDE!',
+    'KARANLIKTAN KORKMA EVLADIM. SALTERLER KIRMIZI PARLAR.',
+    'MANTAR IZINI GORURSEN TAKIP ET. YERDE BIR KAPAK VAR.',
+    'SAGDAKI BUYUK CAM KAPSULUN SOL DUVARINI KIR: KRISTAL ICERIDE!',
   ], [{ type: 'apple', count: 2 }]);
-  L.addObjective('breaker', 113, GR, { say: 'ŞALTER 2 AÇIK! BİRİ KALDI' });
+  L.addObjective('breaker', 113, GR, { say: 'SALTER 2 ACIK! BIRI KALDI' });
 
   // ---------------- Cam kapsül + şalter 3 (115-141, KARANLIK) ----------------
   L.fill(120, 7, 126, GR - 1, S);            // kapsül bloğu (üstünden geçilir)
@@ -21322,7 +21255,7 @@ function buildBiolab() {
   L.fill(128, 0, 138, 1, S);
   L.addAcidDropper(131, 1, GR, { interval: 1.8, offset: 0.2 });
   L.addAcidDropper(135, 1, GR, { interval: 1.8, offset: 1.0 });
-  L.addObjective('breaker', 140, GR, { say: 'ŞALTER 3 AÇIK!' });
+  L.addObjective('breaker', 140, GR, { say: 'SALTER 3 ACIK!' });
 
   // ---------------- İkinci kapsül arenası (143-166, AYDINLIK) ----------------
   L.fill(147, 8, 150, 8, O);
@@ -21593,7 +21526,7 @@ function buildStation() {
       { type: 'ninja', side: 'drop', delay: 0.9 },
     ],
   ], { groundY: UP * TS });
-  L.addObjective('console', 120, UP, { opens: 'control', say: 'KONTROL SENDE! KAPILAR AÇILIYOR...' });
+  L.addObjective('console', 120, UP, { opens: 'control', say: 'KONTROL SENDE! KAPILAR ACILIYOR...' });
   L.place('pickup:chicken', 96, UP);
   L.setExit(88, UP);
 
@@ -21760,8 +21693,8 @@ function buildOmega() {
   L.addDecor('reactorPillar', 148, GR - 3);
   L.place('pickup:chicken', 139, GR);
   L.addFriend('osman', 137, GR, [
-    'SON KAPIYA GELDİN EVLAT. BÜTÜN KÖY SENİ BEKLİYOR.',
-    'O ÇEKİRDEK BİZDEN KORKUYOR. SENDEN DAHA ÇOK.',
+    'SON KAPIYA GELDIN EVLAT. BUTUN KOY SENI BEKLIYOR.',
+    'O CEKIRDEK BIZDEN KORKUYOR. SENDEN DAHA COK.',
     'YEN ONU... SONRA EVE GEL. SOFRAN HAZIR.',
   ], [{ type: 'coin', count: 6 }], { opens: 'osmanHatch' });
   // Osman Dede'nin kilitli kapağı: reaktör altı depo odası (altın + can); yalnızca Osman'la konuşunca açılır
@@ -34148,7 +34081,7 @@ class ShadowAssassin extends EnemyBase {
       nav: { cooldown: 0.9, airSpeed: 155, range: 96 },
     }, bank, STATES, 'stalk');
     this.isBoss = true;
-    this.name = 'GÖLGE SUİKASTÇI';
+    this.name = 'GOLGE SUIKASTCI';
     this.phase = 1;
     this.phaseMarks = [0.5];
     this.displayHp = this.hp;
@@ -36569,7 +36502,7 @@ __M["js/story/BossLines.js"] = (function () {
   const { MINIBOSS_PAL } = __M["js/gfx/Palette.js"];
 // Boss sonrası kısa son sözler (oyun içi konuşma kutusu, 2 satır).
 // Anahtar = boss düşman tipi (ana bosslar: boss, champion, emperor, shadow, omega; mini bosslar: snowcart, cranebot, foreman).
-// Yazım kuralı: Türkçe karakterler doğru yazılır (PixelFont geçici olarak ASCII'ye katlar, bkz. gfx/textFold.js), satır başına en çok CONFIG.BOSS_DIALOGUE.MAX_CHARS karakter.
+// Yazım kuralı: PixelFont büyük ASCII (Türkçe karakter yok), satır başına en çok CONFIG.BOSS_DIALOGUE.MAX_CHARS karakter.
 // sprite: portre için kullanılan boss karesi (yenik poz); color: isim / çerçeve vurgusu (Palette → MINIBOSS_PAL.dialog).
 
 
@@ -36578,37 +36511,37 @@ const D = MINIBOSS_PAL.dialog;
 const BOSS_LINES = Object.freeze({
   // ---------------- Ana bosslar ----------------
   boss: Object.freeze({
-    name: 'DEMİR KOMUTAN', color: D.boss, sprite: 'boss1_hurt', main: true, voice: 'commander',
-    lines: Object.freeze(['ZIRHIM... ÇÖKÜYOR... NASIL?', 'İMPARATOR SENİ HİÇ BAĞIŞLAMAZ.']),
+    name: 'DEMIR KOMUTAN', color: D.boss, sprite: 'boss1_hurt', main: true, voice: 'commander',
+    lines: Object.freeze(['ZIRHIM... COKUYOR... NASIL?', 'IMPARATOR SENI HIC BAGISLAMAZ.']),
   }),
   champion: Object.freeze({
-    name: 'KALKANLI ŞAMPİYON', color: D.champion, sprite: 'champion_hurt', main: true, voice: 'champion',
-    lines: Object.freeze(['KALKANIM KIRILDI, ONURUM DEĞİL.', 'GEÇ. YOL ARTIK SANA AÇIK.']),
+    name: 'KALKANLI SAMPIYON', color: D.champion, sprite: 'champion_hurt', main: true, voice: 'champion',
+    lines: Object.freeze(['KALKANIM KIRILDI, ONURUM DEGIL.', 'GEC. YOL ARTIK SANA ACIK.']),
   }),
   emperor: Object.freeze({
-    name: 'SİBER İMPARATOR', color: D.emperor, sprite: 'emperor3_hurt', main: true, voice: 'emperor',
-    lines: Object.freeze(['TAHTIM YIKILDI AMA OYUN BİTMEDİ.', 'OMEGA SENİ BEKLİYOR, KAHRAMAN.']),
+    name: 'SIBER IMPARATOR', color: D.emperor, sprite: 'emperor3_hurt', main: true, voice: 'emperor',
+    lines: Object.freeze(['TAHTIM YIKILDI AMA OYUN BITMEDI.', 'OMEGA SENI BEKLIYOR, KAHRAMAN.']),
   }),
   shadow: Object.freeze({
-    name: 'GÖLGE SUİKASTÇI', color: D.shadowAss, sprite: 'shadow2_hurt', main: true, voice: 'shadow',
-    lines: Object.freeze(['GÖLGEDEN KAÇAN GÖLGEYE DÜŞER.', 'İMPARATORUN KALESİ SENİ BEKLER.']),
+    name: 'GOLGE SUIKASTCI', color: D.shadowAss, sprite: 'shadow2_hurt', main: true, voice: 'shadow',
+    lines: Object.freeze(['GOLGEDEN KACAN GOLGEYE DUSER.', 'IMPARATORUN KALESI SENI BEKLER.']),
   }),
   omega: Object.freeze({
-    name: 'OMEGA ÇEKİRDEK', color: D.omega, sprite: 'omega1_idle0', main: true, voice: 'omega',
-    lines: Object.freeze(['ENERJİM SÖNÜYOR... SESSİZLİK...', 'PİKSEL DÜNYASI ARTIK SENİN.']),
+    name: 'OMEGA CEKIRDEK', color: D.omega, sprite: 'omega1_idle0', main: true, voice: 'omega',
+    lines: Object.freeze(['ENERJIM SONUYOR... SESSIZLIK...', 'PIKSEL DUNYASI ARTIK SENIN.']),
   }),
   // ---------------- Mini bosslar ----------------
   snowcart: Object.freeze({
     name: 'KAR ARABALI KOMUTAN', color: D.snowcart, sprite: 'snowcart2_hurt', main: false, voice: 'snowcart',
-    lines: Object.freeze(['ARABAM PARÇALANDI... BUZ ERİDİ.', 'TELEFERİK SENİN, KAHRAMAN. GEÇ.']),
+    lines: Object.freeze(['ARABAM PARCALANDI... BUZ ERIDI.', 'TELEFERIK SENIN, KAHRAMAN. GEC.']),
   }),
   cranebot: Object.freeze({
-    name: 'VİNÇ OPERATÖRÜ ROBOT', color: D.cranebot, sprite: 'cranebot2_hurt', main: false, voice: 'cranebot',
-    lines: Object.freeze(['BAĞLANTI KOPTU... VİNÇ DURDU.', 'KONTEYNER... KONTEYNER... HATA.']),
+    name: 'VINC OPERATORU ROBOT', color: D.cranebot, sprite: 'cranebot2_hurt', main: false, voice: 'cranebot',
+    lines: Object.freeze(['BAGLANTI KOPTU... VINC DURDU.', 'KONTEYNER... KONTEYNER... HATA.']),
   }),
   foreman: Object.freeze({
-    name: 'USTABAŞI', color: D.foreman, sprite: 'foreman2_hurt', main: false, voice: 'foreman',
-    lines: Object.freeze(['VARDIYA BİTTİ... BEN DE BİTTİM.', 'KALAN JENERATÖRLER SENİN, USTA.']),
+    name: 'USTABASI', color: D.foreman, sprite: 'foreman2_hurt', main: false, voice: 'foreman',
+    lines: Object.freeze(['VARDIYA BITTI... BEN DE BITTIM.', 'KALAN JENERATORLER SENIN, USTA.']),
   }),
 });
 
@@ -41718,7 +41651,7 @@ __M["js/scenes/CutsceneScene.js"] = (function () {
   const { skinFor } = __M["js/gfx/Costumes.js"];
   const { levelInfo } = __M["js/world/LevelList.js"];
   const { STORY, ACTORS } = __M["js/story/Story.js"];
-  const { PixelFont, ADVANCE, TEXT_PITCH_SHADOW } = __M["js/ui/PixelFont.js"];
+  const { PixelFont, ADVANCE, LINE_H } = __M["js/ui/PixelFont.js"];
 // Bölümler arası ara sahne (hikaye): sinematik siyah bantlar, girilecek bölümün temasında paralaks,
 // solda seçili kahraman, sağda konuşan yan karakter (Tüccar Milo, düşmanlar, boss'lar),
 // alt kısımda isim etiketli, daktilo efektli diyalog kutusu.
@@ -41739,14 +41672,7 @@ __M["js/scenes/CutsceneScene.js"] = (function () {
 const GROUND_Y = 138;
 const BAR_H = 14;
 const BOX_Y = 156;
-const BOX_H = 46;          // en az; satir sayisi artarsa boxH() yukari buyutur (alt kenar sabit)
-const TEXT_TOP = 9;
-
-/** Kutu yuksekligi: ust bosluk + satirlar + son satirin alt isareti/golgesi + alt bosluk. */
-function cutsceneBoxH(rowCount) {
-  return Math.max(BOX_H, TEXT_TOP + (Math.max(1, rowCount) - 1) * TEXT_PITCH_SHADOW + 7 + 2 + 5);
-}
-const CUTSCENE_BOX_BOTTOM = BOX_Y + BOX_H;
+const BOX_H = 46;
 const TEXT_X = 16;
 const TEXT_W = CONFIG.VIEW_W - 32;
 const CHARS_PER_SEC = 48;
@@ -41992,38 +41918,36 @@ class CutsceneScene extends Scene {
     const color = narr ? PAL.stoneLight : line.who === 'hero' ? PAL.white : a ? a.color : PAL.white;
     const name = narr ? '' : line.who === 'hero' ? this.heroName : a ? a.name : '';
 
-    const boxH = cutsceneBoxH(this.lineRows.length);
-    const boxY = CUTSCENE_BOX_BOTTOM - boxH;
-    r.rect(8, boxY, W - 16, boxH, PAL.outline);
-    r.rect(9, boxY + 1, W - 18, boxH - 2, narr ? '#140e1e' : '#1e1630');
-    r.rect(9, boxY + 1, W - 18, 1, narr ? '#3a3450' : color);
+    r.rect(8, BOX_Y, W - 16, BOX_H, PAL.outline);
+    r.rect(9, BOX_Y + 1, W - 18, BOX_H - 2, narr ? '#140e1e' : '#1e1630');
+    r.rect(9, BOX_Y + 1, W - 18, 1, narr ? '#3a3450' : color);
 
     if (name) {
       const nw = PixelFont.measure(name).w + 10;
       const nx = line.who === 'hero' ? 14 : W - 14 - nw;
-      r.rect(nx - 1, boxY - 7, nw + 2, 11, PAL.outline);
-      r.rect(nx, boxY - 6, nw, 9, '#2e2446');
-      r.rect(nx, boxY - 6, nw, 1, color);
-      PixelFont.draw(r, name, nx + 5, boxY - 5, color, { shadow: PAL.outline });
+      r.rect(nx - 1, BOX_Y - 7, nw + 2, 11, PAL.outline);
+      r.rect(nx, BOX_Y - 6, nw, 9, '#2e2446');
+      r.rect(nx, BOX_Y - 6, nw, 1, color);
+      PixelFont.draw(r, name, nx + 5, BOX_Y - 5, color, { shadow: PAL.outline });
     }
 
     // Daktilo: gösterilen karakter sayısına göre satırları kes
     let left = Math.floor(this.shown);
-    const y0 = boxY + TEXT_TOP;
+    const y0 = BOX_Y + 9;
     this.lineRows.forEach((row, i) => {
       if (left <= 0) return;
       const part = row.slice(0, left);
       left -= row.length + 1;
-      PixelFont.draw(r, part, TEXT_X, y0 + i * TEXT_PITCH_SHADOW, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
+      PixelFont.draw(r, part, TEXT_X, y0 + i * LINE_H, narr ? PAL.yellow : PAL.white, { shadow: PAL.outline });
     });
 
     if (this.shown >= this.lineText.length && Math.floor(this.t * 3) % 2 === 0) {
-      PixelFont.draw(r, '>', W - 18, CUTSCENE_BOX_BOTTOM - 11, PAL.gold, { shadow: PAL.outline });
+      PixelFont.draw(r, '>', W - 18, BOX_Y + BOX_H - 11, PAL.gold, { shadow: PAL.outline });
     }
   }
 }
 
-return { cutsceneBoxH, CUTSCENE_BOX_BOTTOM, wrap, CutsceneScene };
+return { CutsceneScene };
 })();
 if (__late["js/scenes/CutsceneScene.js"]) for (const f of __late["js/scenes/CutsceneScene.js"]) f();
 

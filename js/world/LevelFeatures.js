@@ -10,7 +10,7 @@ import { CONFIG } from '../config.js';
 import { bus } from '../core/EventBus.js';
 import { aabbOverlap } from '../core/MathUtil.js';
 import { PAL } from '../gfx/Palette.js';
-import { PixelFont, TEXT_PITCH } from '../ui/PixelFont.js';
+import { PixelFont } from '../ui/PixelFont.js';
 import { drawVillager } from '../gfx/sprites/villagerSprites.js';
 import { FRIENDS } from '../story/Story.js';
 import { diff } from '../core/Difficulty.js';
@@ -50,36 +50,27 @@ export const OBJECTIVE_KINDS = Object.freeze({
   map: { w: 14, h: 14, touch: true },
 });
 
-/** Balon metin genişliği (px); kutu = bu + 8 kenar boşluğu ≈ 184 px. */
-export const BUBBLE_TEXT_W = 176;
-
-/** Balon yerleşimi (çizimsiz; test de kullanır): { rows, name, w, h }. */
-export function layoutSpeechBubble(text) {
+/**
+ * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
+ * ("KOYLU:" / "ESIR:" önekleri atılır). Sözcüklere göre en fazla ~118 px genişlikte satır kırar.
+ */
+function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   let name = '';
   let body = text;
-  const m = /^([A-ZÇŞĞÖÜİ ]{2,16}):\s*(.*)$/.exec(text);
+  const m = /^([A-Z ]{2,16}):\s*(.*)$/.exec(text);
   if (m) {
     body = m[2];
-    if (!['KOYLU', 'KÖYLÜ', 'ESIR', 'ESİR'].includes(m[1])) name = m[1];
+    if (m[1] !== 'KOYLU' && m[1] !== 'ESIR') name = m[1];
   }
   const lines = [];
   for (const word of body.split(' ')) {
     const last = lines[lines.length - 1];
-    if (last && PixelFont.measure(`${last} ${word}`).w <= BUBBLE_TEXT_W) lines[lines.length - 1] = `${last} ${word}`;
+    if (last && PixelFont.measure(`${last} ${word}`).w <= 118) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   const rows = name ? [name, ...lines] : lines;
   const w = Math.max(...rows.map((l) => PixelFont.measure(l).w)) + 8;
-  const h = rows.length * TEXT_PITCH + 5;
-  return { rows, name, w, h };
-}
-
-/**
- * F5 konuşma balonu: kuyruk ucu (cx, tipY). "AD: söz" biçiminde ad altın renkte ayrı satırda yazılır
- * ("KÖYLÜ:" / "ESİR:" önekleri atılır). Sözcüklere göre en fazla BUBBLE_TEXT_W px genişlikte satır kırar.
- */
-function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
-  const { rows, name, w, h } = layoutSpeechBubble(text);
+  const h = rows.length * 9 + 5;
   // Ekran icinde kal (kamera dunyasindan ekrana cevrilmis koordinatla cagrilir)
   const x0 = Math.max(2, Math.min(r.width - w - 2, cx - Math.round(w / 2)));
   const y0 = Math.max(2, tipY - 2 - h);
@@ -92,7 +83,7 @@ function drawSpeechBubble(r, cx, tipY, text, alpha = 1) {
   r.rect(cx, y0 + h + 2, 1, 2, PAL.speechEdge);
   rows.forEach((l, i) => {
     const isName = name && i === 0;
-    PixelFont.draw(r, l, cx, y0 + 3 + i * TEXT_PITCH, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
+    PixelFont.draw(r, l, cx, y0 + 3 + i * 9, isName ? PAL.goldDark : PAL.speechEdge, { align: 'center' });
   });
   r.setAlpha(1);
   return { x: x0 - 1, y: y0 - 1, w: w + 2, h: h + 2 };
@@ -827,7 +818,7 @@ export class LevelFeatures {
     if (f.opens && !f.opened) {
       f.opened = true;
       if (this.gate(f.opens) && this.gate(f.opens).state === 'closed') {
-        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BİLİRİM!', x: f.x, y: f.y - 20 });
+        bus.emit('perk:open', { id: f.id, text: 'OSMAN: BU KAPIYI BILIRIM!', x: f.x, y: f.y - 20 });
         this._openGate(f.opens);
       }
     }
