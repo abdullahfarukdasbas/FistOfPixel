@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html css js _site/
+          rm -f _site/js/bundle.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
